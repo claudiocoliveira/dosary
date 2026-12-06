@@ -13,7 +13,7 @@
   <a href="https://github.com/claudiocoliveira/dosary/releases"><img alt="Release" src="https://img.shields.io/github/v/release/claudiocoliveira/dosary?style=for-the-badge&color=23705D"></a>
   <a href="https://hacs.xyz"><img alt="HACS Custom" src="https://img.shields.io/badge/HACS-Custom-41BDF5?style=for-the-badge&logo=homeassistantcommunitystore&logoColor=white"></a>
   <img alt="Home Assistant 2026.3+" src="https://img.shields.io/badge/Home%20Assistant-2026.3%2B-18BCF2?style=for-the-badge&logo=homeassistant&logoColor=white">
-  <a href="LICENSE"><img alt="License MIT" src="https://img.shields.io/github/license/claudiocoliveira/dosary?style=for-the-badge&color=7A4E9E"></a>
+  <a href="LICENSE"><img alt="License MIT" src="https://img.shields.io/badge/license-MIT-7A4E9E?style=for-the-badge"></a>
   <a href="https://github.com/claudiocoliveira/dosary/actions/workflows/validate.yml"><img alt="Validate" src="https://img.shields.io/github/actions/workflow/status/claudiocoliveira/dosary/validate.yml?style=for-the-badge&label=validate"></a>
 </p>
 
