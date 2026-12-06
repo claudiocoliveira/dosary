@@ -1,0 +1,14 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Dosary",
+        "description": "Adiciona uma página à barra lateral para registar quem tomou que medicamento e quando, com lembretes. Os registos são guardados em /config/dosary/doses.csv."
+      }
+    },
+    "abort": {
+      "already_configured": "O Dosary já está configurado.",
+      "single_instance_allowed": "O Dosary já está configurado."
+    }
+  }
+}

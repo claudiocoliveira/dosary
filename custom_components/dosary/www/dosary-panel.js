@@ -1,0 +1,2524 @@
+const OTHER = "__other__";
+const PAGE = 40;
+const LANGUAGES = ["de", "en", "es", "fr", "it", "pt"];
+const DEFAULT_LANGUAGE = "en";
+const UNITS = ["mg", "g", "mcg", "ml", "drops", "tablets", "capsules", "sachets", "puffs", "iu"];
+const PERSON_COLORS = ["#23705D", "#7A4E9E", "#B4572E", "#2F6DA8", "#A23E63", "#6B7A1F", "#8A5A1C", "#2E7F86"];
+const I18N_BASE = new URL("./i18n/", import.meta.url);
+
+const STYLE = `
+  :host {
+    --paper: #F3F6F5;
+    --surface: #FFFFFF;
+    --sunk: #EAF0EE;
+    --ink: #1D2B2A;
+    --muted: #5F6F6C;
+    --line: #DCE4E2;
+    --primary: #23705D;
+    --primary-ink: #FFFFFF;
+    --primary-soft: #E2F0EB;
+    --amber: #9A5B0C;
+    --amber-soft: #FBEFDD;
+    --danger: #B3261E;
+    --focus: #2F6DA8;
+    --radius-lg: 20px;
+    --radius-md: 14px;
+    --font: "Segoe UI Variable Text", "SF Pro Text", -apple-system, system-ui, Roboto, "Helvetica Neue", sans-serif;
+    display: block;
+    min-height: 100vh;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font);
+    font-size: 16px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+  :host(.dark) {
+    --paper: #111816;
+    --surface: #18211F;
+    --sunk: #202B28;
+    --ink: #E6EEEB;
+    --muted: #9AABA6;
+    --line: #2B3734;
+    --primary: #5DB89D;
+    --primary-ink: #0C1A15;
+    --primary-soft: #1C352E;
+    --amber: #E8A84E;
+    --amber-soft: #382A16;
+    --danger: #F2867D;
+    --focus: #8AB8E8;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  button, input, select { font: inherit; color: inherit; }
+  :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+  /* top bar */
+  .bar {
+    position: sticky; top: 0; z-index: 3;
+    background: var(--paper);
+    padding-top: env(safe-area-inset-top);
+    border-bottom: 1px solid var(--line);
+  }
+  .bar-inner { max-width: 1180px; margin: 0 auto; display: flex; align-items: center; gap: 4px; padding: 6px 12px 0; }
+  .brand { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; padding: 8px 4px; }
+  .brand svg { width: 28px; height: 28px; color: var(--primary); flex: none; }
+  .brand span { font-size: 21px; font-weight: 650; letter-spacing: -0.01em; }
+  .icon-btn { background: none; border: 0; width: 44px; height: 44px; border-radius: 12px; cursor: pointer; color: var(--muted); display: grid; place-items: center; }
+  .icon-btn:hover { background: var(--sunk); color: var(--ink); }
+  .icon-btn svg { width: 24px; height: 24px; fill: currentColor; }
+  nav { max-width: 1180px; margin: 0 auto; display: flex; gap: 4px; padding: 0 12px; overflow-x: auto; scrollbar-width: none; }
+  nav button {
+    background: none; border: 0; cursor: pointer; white-space: nowrap;
+    padding: 12px 14px 13px; font-size: 15px; font-weight: 550; color: var(--muted);
+    border-bottom: 3px solid transparent;
+  }
+  @media (max-width: 520px) { nav { gap: 0; padding: 0 4px; } nav button { flex: 1 0 auto; padding: 12px 8px 13px; font-size: 14px; } }
+  nav button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--primary); }
+
+  main { max-width: 1180px; margin: 0 auto; padding: 20px 16px 120px; }
+  section[hidden] { display: none !important; }
+
+  /* layout */
+  .split { display: grid; gap: 20px; align-items: start; }
+  @media (min-width: 760px) {
+    .split { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 28px; }
+    .split.even { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    .sticky { position: sticky; top: 116px; }
+    main { padding-bottom: 48px; }
+  }
+  .settings-grid { display: grid; gap: 20px; }
+  @media (min-width: 760px) { .settings-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; } }
+
+  .panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 20px; }
+  .panel + .panel { margin-top: 20px; }
+  h2 { font-size: 17px; font-weight: 650; margin: 0 0 14px; letter-spacing: -0.005em; }
+  .panel-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+  .panel-head h2 { margin: 0; }
+
+  /* form */
+  .step { padding: 4px 0 18px; }
+  .step + .step { border-top: 1px solid var(--line); padding-top: 18px; }
+  .step-label { display: block; font-size: 14px; font-weight: 600; color: var(--muted); margin-bottom: 10px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 8px;
+    min-height: 44px; padding: 0 16px; border-radius: 999px; cursor: pointer;
+    background: var(--sunk); border: 1px solid transparent; font-size: 16px; font-weight: 500;
+  }
+  .chip:hover { border-color: var(--line); }
+  .chip[aria-pressed="true"] { background: var(--primary); color: var(--primary-ink); }
+  .chip.person { padding-left: 6px; }
+  .chip.ghost { background: none; border: 1px dashed var(--line); color: var(--muted); }
+  .chip.small { min-height: 36px; padding: 0 12px; font-size: 15px; }
+  .avatar {
+    width: 32px; height: 32px; border-radius: 50%; flex: none;
+    display: grid; place-items: center; font-size: 13px; font-weight: 700; color: #fff;
+    background: var(--c, var(--primary));
+  }
+  .chip[aria-pressed="true"] .avatar { box-shadow: 0 0 0 2px var(--primary-ink); }
+  .avatar.sm { width: 22px; height: 22px; font-size: 11px; }
+
+  .field { display: block; width: 100%; min-height: 48px; padding: 10px 14px; border-radius: 12px; background: var(--sunk); border: 1px solid transparent; font-size: 17px; -webkit-appearance: none; appearance: none; }
+  .field:focus { border-color: var(--primary); outline: none; }
+  select.field {
+    padding-right: 38px;
+    background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+    background-position: calc(100% - 20px) 52%, calc(100% - 14px) 52%;
+    background-size: 6px 6px; background-repeat: no-repeat;
+  }
+  .new-name { margin-top: 10px; max-width: 360px; }
+  .hint { font-size: 14px; color: var(--muted); margin-top: 10px; }
+  .field::placeholder { color: var(--muted); opacity: .5; font-weight: 400; }
+  .hint.warn { color: var(--amber); }
+  .dose-row { display: flex; gap: 10px; align-items: stretch; flex-wrap: wrap; }
+  .dose-row .amount { width: 140px; font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .dose-row select { width: auto; min-width: 150px; }
+  .recent { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
+  .recent span { font-size: 14px; color: var(--muted); margin-right: 2px; }
+
+  .when-btn { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 16px; border-radius: 12px; background: var(--sunk); border: 0; cursor: pointer; font-size: 17px; font-weight: 550; }
+  .when-btn small { color: var(--primary); font-size: 14px; font-weight: 600; }
+  .when-edit { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; align-items: center; }
+  .when-edit .field { width: auto; flex: 1 1 150px; }
+  .link { background: none; border: 0; padding: 6px 2px; min-height: 40px; color: var(--primary); font-weight: 600; font-size: 15px; cursor: pointer; }
+  .link.danger { color: var(--danger); }
+
+  /* ticket */
+  .ticket {
+    margin-top: 6px; border-radius: var(--radius-md);
+    background: var(--primary-soft); padding: 18px;
+    display: grid; gap: 14px;
+  }
+  .ticket .sentence { font-size: 22px; line-height: 1.25; font-weight: 600; letter-spacing: -0.012em; }
+  .ticket .sentence .soft { color: var(--muted); font-weight: 500; }
+  .ticket .notice { font-size: 14px; color: var(--amber); background: var(--amber-soft); border-radius: 10px; padding: 10px 12px; }
+  .ticket .notice:empty { display: none; }
+  .btn {
+    min-height: 54px; border: 0; border-radius: 14px; cursor: pointer;
+    padding: 0 22px; font-size: 18px; font-weight: 650;
+    background: var(--primary); color: var(--primary-ink);
+  }
+  .btn:disabled { opacity: .55; cursor: default; }
+  .btn.quiet { background: var(--sunk); color: var(--ink); font-weight: 600; font-size: 16px; min-height: 46px; }
+  .btn.danger { background: var(--danger); color: #fff; }
+  .editing-bar { display: none; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; margin: -4px 0 14px; padding: 10px 14px; border-radius: 12px; background: var(--amber-soft); color: var(--amber); font-weight: 600; font-size: 15px; }
+  .is-editing .editing-bar { display: flex; }
+  .bar-actions { display: flex; gap: 16px; flex-wrap: wrap; justify-content: flex-end; flex: none; }
+
+  @media (max-width: 759px) {
+    .ticket-dock { position: sticky; bottom: 0; z-index: 2; padding: 12px 0 calc(12px + env(safe-area-inset-bottom)); margin: 0 -20px -20px; background: var(--surface); border-radius: 0 0 var(--radius-lg) var(--radius-lg); }
+    .ticket-dock .ticket { margin: 0 12px; }
+    .ticket .sentence { font-size: 19px; }
+  }
+
+  /* timeline */
+  .day-head { font-size: 14px; font-weight: 650; color: var(--muted); margin: 22px 0 6px; }
+  .day-head:first-child { margin-top: 0; }
+  .dose { display: grid; grid-template-columns: 58px 1fr auto; gap: 4px 12px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .dose:last-child { border-bottom: 0; }
+  .dose .t { font-size: 19px; font-weight: 650; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+  .dose .what { min-width: 0; }
+  .dose .what .name { overflow-wrap: anywhere; }
+  .dose .what strong { font-weight: 600; }
+  .dose .what .amount { color: var(--muted); font-weight: 500; }
+  .dose .who { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); margin-top: 3px; flex-wrap: wrap; }
+  .dose .actions { display: flex; gap: 14px; }
+  .dose .note { font-size: 14px; color: var(--ink); margin-top: 4px; overflow-wrap: anywhere; }
+  .dose.skipped .what strong { color: var(--muted); font-weight: 500; text-decoration: line-through; text-decoration-thickness: 1px; }
+  .dose.skipped .t { color: var(--muted); }
+  .tag { display: inline-block; font-size: 12px; font-weight: 650; padding: 2px 8px; border-radius: 999px; background: var(--amber-soft); color: var(--amber); margin-left: 6px; vertical-align: 2px; text-decoration: none; }
+  .compact .dose { grid-template-columns: 58px 1fr; }
+  .compact .dose .actions { grid-column: 2; }
+  .compact .dose .actions .link { padding-top: 2px; }
+  .empty { color: var(--muted); padding: 8px 0; }
+  .upcoming { display: grid; grid-template-columns: 58px 1fr; gap: 4px 12px; padding: 10px 0; border-bottom: 1px solid var(--line); align-items: center; }
+  .upcoming:last-child { border-bottom: 0; }
+  .upcoming .t { font-weight: 650; font-variant-numeric: tabular-nums; }
+  .upcoming .d { font-size: 13px; color: var(--muted); }
+
+  .filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .hist-filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
+  .hist-filters label { display: grid; gap: 4px; font-size: 13px; font-weight: 600; color: var(--muted); min-width: 0; }
+  .hist-filters .field { min-height: 44px; font-size: 16px; }
+  .hist-filters .wide { grid-column: 1 / -1; }
+  .hist-filters .period:not(.with-day) { grid-column: 1 / -1; }
+  @media (min-width: 760px) {
+    .hist-filters { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .hist-filters .wide, .hist-filters .period:not(.with-day) { grid-column: auto; }
+  }
+  .hist-count { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 14px; color: var(--muted); margin-bottom: 8px; }
+  .more { display: block; margin: 14px auto 0; }
+
+  /* reminders */
+  .rem-actions { display: grid; gap: 8px; justify-items: end; }
+  .rem { display: grid; grid-template-columns: auto 1fr auto; gap: 14px; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--line); }
+  .rem:last-child { border-bottom: 0; }
+  .rem.off .rem-body { opacity: .5; }
+  .rem-body strong { font-weight: 600; }
+  .rem-body .sub { display: block; font-size: 14px; color: var(--muted); }
+  .switch { position: relative; width: 48px; height: 28px; flex: none; }
+  .switch input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+  .switch span { position: absolute; inset: 0; border-radius: 999px; background: var(--line); transition: background .15s; pointer-events: none; }
+  .switch span::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: transform .15s; box-shadow: 0 1px 2px rgba(0,0,0,.25); }
+  .switch input:checked + span { background: var(--primary); }
+  .switch input:checked + span::after { transform: translateX(20px); }
+  .switch input:focus-visible + span { outline: 3px solid var(--focus); outline-offset: 2px; }
+  .form-grid { display: grid; gap: 14px; }
+  .form-grid label { display: grid; gap: 6px; font-size: 14px; font-weight: 600; color: var(--muted); }
+  .form-grid .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+  /* settings */
+  .seg { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: 14px; background: var(--sunk); }
+  .seg button { border: 0; background: none; border-radius: 10px; min-height: 40px; padding: 0 14px; cursor: pointer; font-weight: 550; color: var(--muted); }
+  .seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.12); }
+  .check { display: flex; align-items: center; gap: 12px; padding: 10px 0; cursor: pointer; }
+  .check input { width: 22px; height: 22px; accent-color: var(--primary); flex: none; margin: 0; }
+  .check .sub { font-size: 13px; color: var(--muted); display: block; }
+  .row-item { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .row-item:last-child { border-bottom: 0; }
+  .row-item .grow { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 550; }
+  .rename-row { gap: 12px; }
+  .rename-row .field { min-height: 42px; font-size: 16px; }
+  .med-limits { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 0 0 14px; border-bottom: 1px solid var(--line); }
+  .med-limits label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); font-weight: 600; }
+  .med-limits .field { min-height: 42px; font-size: 16px; }
+  .add-row { display: flex; gap: 10px; margin-top: 14px; }
+  .add-row .field { flex: 1; }
+  .prose { font-size: 14px; color: var(--muted); margin: 0 0 12px; }
+  .prose strong { color: var(--ink); font-weight: 600; }
+
+  /* help + reminder step */
+  .with-help { display: flex; align-items: center; gap: 8px; }
+  .with-help > :first-child { margin-bottom: 0; }
+  h2.with-help { margin-bottom: 14px; }
+  .help {
+    width: 22px; height: 22px; min-height: 0; padding: 0; flex: none; border-radius: 50%;
+    border: 1.5px solid var(--muted); background: none; color: var(--muted);
+    font-size: 13px; font-weight: 700; line-height: 1; cursor: pointer; display: inline-grid; place-items: center;
+  }
+  .help[aria-expanded="true"] { background: var(--primary); border-color: var(--primary); color: var(--primary-ink); }
+  .bubble {
+    position: relative; margin: 10px 0 12px; padding: 12px 14px; border-radius: 12px;
+    background: var(--sunk); color: var(--ink); font-size: 14px; line-height: 1.5; font-weight: 400;
+  }
+  .bubble::before { content: ""; position: absolute; top: -6px; left: 18px; width: 12px; height: 12px; background: var(--sunk); transform: rotate(45deg); }
+  .toggle-row { display: flex; align-items: center; gap: 12px; cursor: pointer; font-size: 16px; font-weight: 550; }
+  .remind-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
+  .remind-fields label { display: grid; gap: 6px; font-size: 14px; font-weight: 600; color: var(--muted); }
+  /* Labels beside each other in a row: when one wraps to two lines, keep every field at its own
+     height and lined up at the bottom instead of stretching the shorter label's field. */
+  .remind-fields label, .hist-filters label, .form-grid label, .med-limits label { align-content: end; }
+  .ticket .extra { font-size: 15px; color: var(--muted); margin-top: -6px; }
+  .ticket .extra:empty { display: none; }
+  .sound-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .sound-row:last-of-type { border-bottom: 0; }
+  .sound-row .lbl { font-weight: 600; }
+  .sound-row .val { color: var(--muted); font-size: 14px; text-align: right; }
+
+  /* dialog + toast */
+  .scrim { position: fixed; inset: 0; z-index: 10; background: rgba(10, 20, 18, .45); display: grid; place-items: end center; padding: 16px; }
+  .scrim[hidden] { display: none; }
+  @media (min-width: 600px) { .scrim { place-items: center; } }
+  .dialog { width: min(440px, 100%); background: var(--surface); border-radius: var(--radius-lg); padding: 22px; box-shadow: 0 20px 50px rgba(0,0,0,.25); }
+  .dialog p { margin: 0 0 20px; font-size: 16px; white-space: pre-line; }
+  .dialog .buttons { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
+  .dialog .btn { min-height: 46px; font-size: 16px; }
+  .toast {
+    position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); z-index: 11;
+    transform: translate(-50%, 12px); opacity: 0; pointer-events: none;
+    background: var(--ink); color: var(--paper); padding: 12px 18px; border-radius: 14px;
+    font-size: 15px; width: max-content; max-width: min(92vw, 520px); text-align: center; transition: opacity .2s, transform .2s;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  .toast.has-action.show { pointer-events: auto; display: flex; align-items: center; gap: 14px; text-align: left; }
+  .toast-action { border: 0; background: none; color: var(--primary-soft); font-weight: 800; font-size: 15px; padding: 8px 4px; cursor: pointer; flex: none; }
+  @media (max-width: 759px) { .toast { bottom: calc(150px + env(safe-area-inset-bottom)); } }
+  @media (prefers-reduced-motion: reduce) { .toast, .switch span, .switch span::after { transition: none; } }
+`;
+
+const MENU_SVG = '<svg viewBox="0 0 24 24"><path d="M3 6h18v2H3V6m0 5h18v2H3v-2m0 5h18v2H3v-2z"/></svg>';
+const PILL_SVG = '<svg viewBox="0 0 24 24"><g transform="rotate(-45 12 12)"><rect x="2.5" y="8" width="19" height="8" rx="4" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M6.5 8.85h5.5v6.3H6.5a3.15 3.15 0 0 1 0-6.3z" fill="currentColor"/></g></svg>';
+const REFRESH_SVG = '<svg viewBox="0 0 24 24"><path d="M17.65 6.35A7.96 7.96 0 0 0 12 4a8 8 0 1 0 7.73 10h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>';
+
+const pad = (n) => String(n).padStart(2, "0");
+const toDateStr = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const toTimeStr = (d) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+const parseTakenAt = (s) => new Date(s.replace(" ", "T"));
+const toTakenAt = (d) => `${toDateStr(d)} ${toTimeStr(d)}`;
+const same = (a, b) => String(a).toLocaleLowerCase() === String(b).toLocaleLowerCase();
+const byName = (a, b) => a.localeCompare(b, undefined, { sensitivity: "base" });
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const initials = (name) => name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
+function colorFor(name) {
+  let h = 0;
+  for (const ch of name.toLocaleLowerCase()) h = (h * 31 + ch.codePointAt(0)) >>> 0;
+  return PERSON_COLORS[h % PERSON_COLORS.length];
+}
+
+async function loadLanguages() {
+  const out = {};
+  await Promise.all(LANGUAGES.map(async (lang) => {
+    try {
+      // Same version stamp as the panel script, so an update never reads old cached texts.
+      const url = new URL(`${lang}.json`, I18N_BASE);
+      url.search = new URL(import.meta.url).search;
+      const res = await fetch(url, { cache: "no-cache" });
+      out[lang] = res.ok ? await res.json() : {};
+    } catch (e) {
+      out[lang] = {};
+    }
+  }));
+  return out;
+}
+
+function lookup(dict, key) {
+  let node = dict;
+  for (const part of key.split(".")) {
+    if (!node || typeof node !== "object") return undefined;
+    node = node[part];
+  }
+  return typeof node === "string" ? node : undefined;
+}
+
+class DosaryPanel extends HTMLElement {
+  constructor() {
+    super();
+    this.attachShadow({ mode: "open" });
+    this._data = { entries: [], settings: { language: "auto", ios_sound: "", notify: [], people: [], medications: [], reminders: [] } };
+    this._i18n = {};
+    this._lang = DEFAULT_LANGUAGE;
+    this._tabName = "log";
+    this._shown = PAGE;
+    this._filter = "";
+    this._hf = { med: "", status: "", period: "", day: "", notes: "" };
+    this._renaming = "";
+    this._built = false;
+    this._busy = false;
+    this._resetForm();
+  }
+
+  _resetForm() {
+    this._form = {
+      person: this._lsGet("dosary.lastPerson"),
+      newPerson: false,
+      medication: this._lsGet("dosary.lastMedication"),
+      newMedication: false,
+      amount: "",
+      unit: "mg",
+      suggested: false,
+      doseTouched: false,
+      date: "",
+      time: "",
+      whenTouched: false,
+      whenOpen: false,
+      editing: null,
+      remindOn: false,
+      remindEvery: "",
+      remindDays: "",
+      notes: "",
+      status: "taken",
+    };
+  }
+
+  set hass(hass) {
+    const first = !this._hass;
+    this._hass = hass;
+    this.classList.toggle("dark", !!(hass.themes && hass.themes.darkMode));
+    if (first) this._init();
+  }
+
+  set narrow(v) {
+    this._narrow = v;
+    const b = this._built && this.$("menu");
+    if (b) b.hidden = !v;
+  }
+
+  set panel(_p) {}
+
+  async _init() {
+    this._i18n = await loadLanguages();
+    let error = null;
+    try {
+      this._data = await this._api("GET", "data");
+    } catch (err) {
+      error = err;
+    }
+    this._lang = this._resolveLanguage();
+    this._build();
+    if (error) this._toast(this.t("toast.load_failed", { error: this._errMsg(error) }));
+  }
+
+  connectedCallback() {
+    this._timer = setInterval(() => {
+      if (document.visibilityState === "visible" && this._built) this._load(true);
+    }, 30000);
+    this._clock = setInterval(() => {
+      if (this._built && !this._form.whenTouched) this._renderWhen();
+    }, 20000);
+    this._onVis = () => {
+      if (document.visibilityState !== "visible" || !this._built) return;
+      this._load(true);
+    };
+    document.addEventListener("visibilitychange", this._onVis);
+    this._onResizeBound = () => this._onResize();
+    window.addEventListener("resize", this._onResizeBound);
+  }
+
+  disconnectedCallback() {
+    clearInterval(this._timer);
+    clearInterval(this._clock);
+    document.removeEventListener("visibilitychange", this._onVis);
+    window.removeEventListener("resize", this._onResizeBound);
+  }
+
+  /* i18n */
+
+  _resolveLanguage() {
+    const chosen = this._data.settings.language;
+    if (LANGUAGES.includes(chosen)) return chosen;
+    const ha = String((this._hass && (this._hass.language || (this._hass.locale && this._hass.locale.language))) || "").split("-")[0].toLowerCase();
+    return LANGUAGES.includes(ha) ? ha : DEFAULT_LANGUAGE;
+  }
+
+  t(key, values) {
+    let text = lookup(this._i18n[this._lang], key) ?? lookup(this._i18n[DEFAULT_LANGUAGE], key) ?? key;
+    if (values) for (const [k, v] of Object.entries(values)) text = text.split(`{${k}}`).join(String(v));
+    return text;
+  }
+
+  get _locale() { return lookup(this._i18n[this._lang], "meta.locale") || "en-GB"; }
+
+  _unit(code) { return this.t(`units.${code}`); }
+
+  _doseText(amount, unit) {
+    if (!amount) return "";
+    const n = Number(amount);
+    const num = Number.isFinite(n) ? n.toLocaleString(this._locale, { maximumFractionDigits: 3 }) : amount;
+    return `${num} ${this._unit(unit)}`;
+  }
+
+  _fmtDuration(hours) {
+    const total = Math.round(hours * 60);
+    const h = Math.floor(total / 60), m = total % 60;
+    if (!h) return this.t("time.minutes_short", { m });
+    return m ? this.t("time.hours_minutes_short", { h, m: pad(m) }) : this.t("time.hours_short", { h });
+  }
+
+  _fmtShortDate(d) { return d.toLocaleDateString(this._locale, { day: "numeric", month: "short" }); }
+
+  _fmtWhen(d) {
+    const days = this._daysAgo(d);
+    if (days === 0) return this.t("time.today_at", { time: toTimeStr(d) });
+    if (days === 1) return this.t("time.yesterday_at", { time: toTimeStr(d) });
+    if (days === -1) return this.t("time.tomorrow_at", { time: toTimeStr(d) });
+    return this.t("time.date_at", { date: this._fmtShortDate(d), time: toTimeStr(d) });
+  }
+
+  _daysAgo(d) {
+    const a = new Date(); a.setHours(0, 0, 0, 0);
+    const b = new Date(d); b.setHours(0, 0, 0, 0);
+    return Math.round((a - b) / 86400000);
+  }
+
+  _ago(d) {
+    const diff = Date.now() - d.getTime();
+    if (diff < 0) return this.t("time.in", { duration: this._fmtDuration(-diff / 3600000) });
+    const min = Math.floor(diff / 60000);
+    if (min < 1) return this.t("time.just_now");
+    if (min < 60) return this.t("time.minutes_ago", { n: min });
+    if (min < 1440) return this.t("time.ago", { duration: this._fmtDuration(diff / 3600000) });
+    const days = Math.floor(min / 1440);
+    return days === 1 ? this.t("time.day_ago") : this.t("time.days_ago", { n: days });
+  }
+
+  _dayLabel(d) {
+    const days = this._daysAgo(d);
+    if (days === 0) return this.t("time.today");
+    if (days === 1) return this.t("time.yesterday");
+    const s = d.toLocaleDateString(this._locale, { weekday: "long", day: "numeric", month: "long" });
+    return s.charAt(0).toUpperCase() + s.slice(1);
+  }
+
+  /* plumbing */
+
+  $(id) { return this.shadowRoot.getElementById(id); }
+
+  _api(method, path, body) { return this._hass.callApi(method, `dosary/${path}`, body); }
+
+  _errMsg(err) {
+    if (!err) return this.t("toast.unknown_error");
+    if (err.body && err.body.message) return err.body.message;
+    if (err.message) return err.message;
+    if (typeof err.error === "string") return err.error;
+    return this.t("toast.no_connection");
+  }
+
+  _toast(msg, action) {
+    const el = this.$("toast");
+    if (!el) return;
+    el.textContent = msg;
+    if (action) {
+      const b = document.createElement("button");
+      b.className = "toast-action";
+      b.textContent = action.label;
+      b.addEventListener("click", () => { el.classList.remove("show"); action.run(); });
+      el.appendChild(b);
+    }
+    el.classList.toggle("has-action", !!action);
+    el.classList.add("show");
+    clearTimeout(this._toastTimer);
+    this._toastTimer = setTimeout(() => el.classList.remove("show"), action ? 6000 : 2800);
+  }
+
+  _confirm(message, confirmLabel, danger) {
+    return new Promise((resolve) => {
+      const scrim = this.$("dialog");
+      this.$("dialogText").textContent = message;
+      const ok = this.$("dialogOk");
+      ok.textContent = confirmLabel;
+      ok.classList.toggle("danger", !!danger);
+      scrim.hidden = false;
+      const prev = this.shadowRoot.activeElement;
+      ok.focus();
+      const done = (value) => {
+        scrim.hidden = true;
+        ok.onclick = null; this.$("dialogCancel").onclick = null; scrim.onkeydown = null; scrim.onclick = null;
+        if (prev && prev.focus) prev.focus();
+        resolve(value);
+      };
+      ok.onclick = () => done(true);
+      this.$("dialogCancel").onclick = () => done(false);
+      scrim.onclick = (e) => { if (e.target === scrim) done(false); };
+      scrim.onkeydown = (e) => { if (e.key === "Escape") done(false); };
+    });
+  }
+
+  async _load(quiet) {
+    try {
+      this._apply(await this._api("GET", "data"));
+    } catch (err) {
+      if (!quiet) this._toast(this.t("toast.load_failed", { error: this._errMsg(err) }));
+    }
+  }
+
+  _apply(data) {
+    if (!data || !Array.isArray(data.entries)) return;
+    this._data = data;
+    const lang = this._resolveLanguage();
+    if (lang !== this._lang) {
+      this._lang = lang;
+      this._build();
+    } else {
+      this._render();
+    }
+  }
+
+  get _settings() { return this._data.settings; }
+  _lsGet(k) { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } }
+  _lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* ignore */ } }
+  _people() { return [...this._settings.people].sort(byName); }
+  _medNames() { return this._settings.medications.map((m) => m.name).sort(byName); }
+  _medCfg(name) { return this._settings.medications.find((m) => same(m.name, name)); }
+  _sorted() { return [...this._data.entries].sort((a, b) => b.taken_at.localeCompare(a.taken_at)); }
+  _taken() { return this._sorted().filter((e) => (e.status || "taken") !== "skipped"); }
+
+  /* layout */
+
+  _html() {
+    const t = (k, v) => esc(this.t(k, v));
+    const tab = (id, key) => `<button role="tab" data-tab="${id}" aria-selected="false">${t(key)}</button>`;
+    return `
+      <div class="bar">
+        <div class="bar-inner">
+          <button class="icon-btn" id="menu" title="${t("app.menu")}" aria-label="${t("app.menu")}" hidden>${MENU_SVG}</button>
+          <div class="brand">${PILL_SVG}<span>Dosary</span></div>
+          <button class="icon-btn" id="refresh" title="${t("app.refresh")}" aria-label="${t("app.refresh")}">${REFRESH_SVG}</button>
+        </div>
+        <nav role="tablist">
+          ${tab("home", "nav.log")}${tab("log", "nav.log")}${tab("history", "nav.history")}${tab("reminders", "nav.reminders")}${tab("settings", "nav.settings")}
+        </nav>
+      </div>
+      <main>
+        <section id="tab-home" hidden><div id="home"></div></section>
+        <section id="tab-log">
+          <div class="split">
+            <div class="panel" id="formPanel">
+              <div class="editing-bar"><span id="editingText">${t("form.editing")}</span><span class="bar-actions"><button class="link" id="markTaken" hidden>${t("form.mark_taken")}</button><button class="link" id="cancelEdit">${t("form.cancel")}</button></span></div>
+              <div class="step">
+                <span class="step-label" id="lblWho">${t("form.who")}</span>
+                <div class="chips" id="personChips" role="group" aria-labelledby="lblWho"></div>
+                <input class="field new-name" id="newPerson" placeholder="${t("form.type_name")}" autocomplete="off" hidden>
+              </div>
+              <div class="step">
+                <span class="step-label" id="lblMed">${t("form.medication")}</span>
+                <div class="chips" id="medChips" role="group" aria-labelledby="lblMed"></div>
+                <input class="field new-name" id="newMed" placeholder="${t("form.medication_name")}" autocomplete="off" hidden>
+                <div class="hint" id="lastDose"></div>
+              </div>
+              <div class="step">
+                <span class="step-label">${t("form.dose")}</span>
+                <div class="dose-row">
+                  <input class="field amount" id="amount" type="text" inputmode="decimal" placeholder="—" aria-label="${t("form.dose_amount")}" autocomplete="off">
+                  <select class="field" id="unit" aria-label="${t("form.dose_unit")}"></select>
+                </div>
+                <div class="recent" id="recent"></div>
+              </div>
+              <div class="step">
+                <span class="step-label">${t("form.when")}</span>
+                <button class="when-btn" id="whenBtn" aria-expanded="false"><span id="whenText"></span><small>${t("form.change")}</small></button>
+                <div class="when-edit" id="whenEdit" hidden>
+                  <input class="field" type="date" id="date" aria-label="${t("form.date")}">
+                  <input class="field" type="time" id="time" aria-label="${t("form.time")}">
+                  <button class="link" id="setNow">${t("form.now")}</button>
+                </div>
+              </div>
+              <div class="step">
+                <label class="step-label" for="notes">${t("form.notes")}</label>
+                <input class="field" id="notes" maxlength="200" placeholder="${t("form.notes_placeholder")}" autocomplete="off">
+              </div>
+              <div class="step" id="remindStep">
+                <div class="with-help">
+                  <label class="toggle-row"><span class="switch"><input type="checkbox" id="remindOn"><span></span></span>${t("remind.toggle")}</label>
+                  ${this._helpButton("remind")}
+                </div>
+                ${this._helpBubble("remind")}
+                <div class="remind-fields" id="remindFields" hidden>
+                  <label>${t("remind.every")}<input class="field" type="number" id="remindEvery" min="0.25" max="168" step="0.5" inputmode="decimal" placeholder="${t("form.example", { value: "8" })}"></label>
+                  <label>${t("remind.days")}<input class="field" type="number" id="remindDays" min="1" max="365" step="1" inputmode="numeric" placeholder="${t("form.example", { value: "3" })}"></label>
+                </div>
+                <div class="hint" id="remindHint"></div>
+              </div>
+              <div class="ticket-dock">
+                <div class="ticket">
+                  <div class="sentence" id="sentence"></div>
+                  <div class="extra" id="ticketExtra"></div>
+                  <div class="notice" id="notice"></div>
+                  <button class="btn" id="save">${t("form.save")}</button>
+                </div>
+              </div>
+            </div>
+            <div class="sticky">
+              <div class="panel">
+                <h2>${t("today.title")}</h2>
+                <div id="todayList" class="compact"></div>
+              </div>
+              <div class="panel">
+                <h2>${t("today.upcoming")}</h2>
+                <div id="upcomingList"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section id="tab-history" hidden>
+          <div class="panel">
+            <div class="panel-head"><h2>${t("history.title")}</h2><button class="link" id="exportCsv">${t("history.export")}</button></div>
+            <div class="filters" id="filters"></div>
+            <div class="hist-filters" id="histFilters">
+              <label>${t("history.f_medication")}<select class="field" id="fMed"></select></label>
+              <label>${t("history.f_status")}<select class="field" id="fStatus">
+                <option value="">${t("history.f_all")}</option>
+                <option value="taken">${t("history.f_taken")}</option>
+                <option value="skipped">${t("history.f_skipped")}</option>
+              </select></label>
+              <label class="period" id="fPeriodField">${t("history.f_period")}<select class="field" id="fPeriod">
+                <option value="">${t("history.f_any_day")}</option>
+                <option value="today">${t("history.f_today")}</option>
+                <option value="yesterday">${t("history.f_yesterday")}</option>
+                <option value="7">${t("history.f_7")}</option>
+                <option value="30">${t("history.f_30")}</option>
+                <option value="day">${t("history.f_day")}</option>
+              </select></label>
+              <label id="fDayField" hidden>${t("history.f_date")}<input class="field" type="date" id="fDay"></label>
+              <label class="wide">${t("history.f_notes")}<input class="field" type="search" id="fNotes" placeholder="${t("form.example", { value: "38" })}" autocomplete="off"></label>
+            </div>
+            <div class="hist-count"><span id="histCount"></span><button class="link" id="fClear" hidden>${t("history.f_clear")}</button></div>
+            <div id="history"></div>
+            <button class="btn quiet more" id="showMore" hidden>${t("history.more")}</button>
+          </div>
+        </section>
+
+        <section id="tab-reminders" hidden>
+          <div class="split even">
+            <div class="panel">
+              <h2>${t("reminders.new")}</h2>
+              <div class="form-grid">
+                <div class="two">
+                  <label>${t("reminders.person")}<select class="field" id="rPerson"></select></label>
+                  <label>${t("reminders.medication")}<select class="field" id="rMed"></select></label>
+                </div>
+                <label>${t("reminders.when")}
+                  <select class="field" id="rMode">
+                    <option value="times">${t("reminders.mode_times")}</option>
+                    <option value="interval">${t("reminders.mode_interval")}</option>
+                  </select>
+                </label>
+                <label id="rTimesField">${t("reminders.times_label")}
+                  <input class="field" type="text" id="rTimes" placeholder="${t("reminders.times_placeholder")}" inputmode="numeric" autocomplete="off">
+                </label>
+                <label id="rIntervalField" hidden>${t("reminders.interval_label")}
+                  <input class="field" type="number" id="rInterval" min="0.25" max="168" step="0.25" inputmode="decimal" placeholder="${t("form.example", { value: "8" })}">
+                </label>
+                <label>${t("reminders.until")}<input class="field" type="date" id="rUntil"></label>
+                <button class="btn" id="addReminder">${t("reminders.add")}</button>
+              </div>
+            </div>
+            <div class="panel">
+              <h2>${t("reminders.list")}</h2>
+              <div id="reminders"></div>
+            </div>
+          </div>
+        </section>
+
+        <section id="tab-settings" hidden>
+          <div class="settings-grid">
+            <div>
+              <div class="panel">
+                <h2>${t("layout.title")}</h2>
+                <div class="seg" id="layoutSeg" role="group"></div>
+                <p class="prose" style="margin:12px 0 0">${t("layout.hint")}</p>
+              </div>
+              <div class="panel">
+                <h2>${t("settings.language_title")}</h2>
+                <div class="seg" id="languageSeg" role="group"></div>
+                <p class="prose" style="margin:12px 0 0">${t("settings.language_hint")}</p>
+              </div>
+              <div class="panel">
+                <h2>${t("settings.notify_title")}</h2>
+                <div id="notifyList"></div>
+                <p class="prose" id="notifyHint" style="margin-top:10px"></p>
+                <button class="btn quiet" id="testNotify">${t("settings.test")}</button>
+              </div>
+              <div class="panel">
+                <h2>${t("settings.sound_title")}</h2>
+                <div class="with-help" style="margin-bottom:6px">
+                  <label class="toggle-row"><span class="switch"><input type="checkbox" id="alarmMode"><span></span></span>${t("settings.alarm_toggle")}</label>
+                  ${this._helpButton("alarm")}
+                </div>
+                ${this._helpBubble("alarm")}
+                <div class="sound-row"><span class="with-help"><span class="lbl">Android</span>${this._helpButton("android_sound")}</span><span class="val">${t("settings.sound_android_value")}</span></div>
+                ${this._helpBubble("android_sound", { channel: "Dosary" })}
+                <div class="sound-row" style="border-bottom:0"><span class="with-help"><span class="lbl">iPhone</span>${this._helpButton("ios_sound")}</span><span class="val">${t("settings.sound_ios_value")}</span></div>
+                ${this._helpBubble("ios_sound")}
+                <div class="add-row" style="margin-top:4px">
+                  <input class="field" id="iosSound" placeholder="${t("settings.sound_placeholder")}" autocomplete="off" autocapitalize="off" spellcheck="false">
+                  <button class="btn quiet" id="saveIosSound">${t("settings.save")}</button>
+                </div>
+              </div>
+            </div>
+            <div>
+              <div class="panel">
+                <h2 class="with-help"><span>${t("settings.medications_title")}</span>${this._helpButton("limits")}</h2>
+                ${this._helpBubble("limits")}
+                <div id="medSettings"></div>
+                <div class="add-row">
+                  <input class="field" id="addMedName" placeholder="${t("settings.new_medication")}" autocomplete="off">
+                  <button class="btn quiet" id="addMed">${t("settings.add")}</button>
+                </div>
+              </div>
+              <div class="panel">
+                <h2>${t("settings.people_title")}</h2>
+                <div id="peopleSettings"></div>
+                <div class="add-row">
+                  <input class="field" id="addPersonName" placeholder="${t("settings.new_person")}" autocomplete="off">
+                  <button class="btn quiet" id="addPerson">${t("settings.add")}</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+      <div class="sheet-scrim" id="sheet" hidden>
+        <div class="sheet" id="sheetBody" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+          <div class="sheet-head"><h2 id="sheetTitle"></h2><button class="round-btn" id="sheetClose" aria-label="${t("layout.close")}">×</button></div>
+        </div>
+      </div>
+      <div class="scrim" id="dialog" hidden>
+        <div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="dialogText">
+          <p id="dialogText"></p>
+          <div class="buttons">
+            <button class="btn quiet" id="dialogCancel">${t("dialog.cancel")}</button>
+            <button class="btn" id="dialogOk"></button>
+          </div>
+        </div>
+      </div>
+      <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    `;
+  }
+
+  _helpButton(key) {
+    return `<button class="help" type="button" data-help="${key}" aria-expanded="false" aria-controls="help-${key}" aria-label="${esc(this.t("help.label"))}">?</button>`;
+  }
+
+  _helpBubble(key, values) {
+    return `<div class="bubble" id="help-${key}" role="note" hidden>${esc(this.t(`help.${key}`, values))}</div>`;
+  }
+
+  _toggleHelp(btn) {
+    const bubble = this.$(`help-${btn.dataset.help}`);
+    if (!bubble) return;
+    const open = bubble.hidden;
+    bubble.hidden = !open;
+    btn.setAttribute("aria-expanded", String(open));
+  }
+
+  _build() {
+    const root = this.shadowRoot;
+    root.innerHTML = `<style>${STYLE}${LAYOUT_STYLE}</style>${this._html()}`;
+    this._built = true;
+    this._settingsSig = "";
+    this.$("menu").hidden = !this._narrow;
+
+    this.$("menu").addEventListener("click", () => this.dispatchEvent(new CustomEvent("hass-toggle-menu", { bubbles: true, composed: true })));
+    this.$("refresh").addEventListener("click", () => this._load().then(() => this._toast(this.t("toast.refreshed"))));
+    root.querySelectorAll("nav button").forEach((b) => b.addEventListener("click", () => this._tab(b.dataset.tab)));
+
+    this.$("personChips").addEventListener("click", (e) => this._onPersonChip(e));
+    this.$("medChips").addEventListener("click", (e) => this._onMedChip(e));
+    this.$("newPerson").addEventListener("input", () => this._afterChoice(false));
+    this.$("newMed").addEventListener("input", () => this._afterChoice(true));
+    this.$("amount").addEventListener("input", () => { this._form.amount = this.$("amount").value.trim(); this._form.doseTouched = true; this._form.suggested = false; this._renderDoseHint(); this._renderTicket(); });
+    this.$("unit").addEventListener("change", () => { this._form.unit = this.$("unit").value; this._form.doseTouched = true; this._renderTicket(); });
+    this.$("recent").addEventListener("click", (e) => this._onRecentChip(e));
+    this.$("whenBtn").addEventListener("click", () => this._toggleWhen());
+    this.$("date").addEventListener("input", () => this._onWhenInput());
+    this.$("time").addEventListener("input", () => this._onWhenInput());
+    this.$("setNow").addEventListener("click", () => { this._form.whenTouched = false; this._renderWhen(); this._renderTicket(); });
+    this.$("save").addEventListener("click", () => this._save());
+    this.$("notes").addEventListener("input", () => { this._form.notes = this.$("notes").value; });
+    root.addEventListener("click", (e) => { const b = e.target.closest("button.help"); if (b) this._toggleHelp(b); });
+    this.$("remindOn").addEventListener("change", () => { this._form.remindOn = this.$("remindOn").checked; const ex = this._existingIntervalReminder(); if (this._form.remindOn && ex && !this._form.remindEvery) this._form.remindEvery = String(ex.interval_h); this._renderRemind(); this._renderTicket(); if (this._form.remindOn && !this.$("remindEvery").value) this.$("remindEvery").focus(); });
+    this.$("remindEvery").addEventListener("input", () => { this._form.remindEvery = this.$("remindEvery").value.trim(); this._renderTicket(); });
+    this.$("remindDays").addEventListener("input", () => { this._form.remindDays = this.$("remindDays").value.trim(); this._renderTicket(); });
+    this.$("cancelEdit").addEventListener("click", () => this._stopEdit());
+    this.$("markTaken").addEventListener("click", () => { this._form.status = "taken"; this._form.doseTouched = false; this._suggestDose(); this._renderLog(); });
+
+    this.$("filters").addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-filter]");
+      if (!b) return;
+      this._filter = b.dataset.filter;
+      this._shown = PAGE;
+      this._renderFilters();
+      this._renderHistory();
+    });
+    const onFilter = () => {
+      this._hf = {
+        med: this.$("fMed").value, status: this.$("fStatus").value, period: this.$("fPeriod").value,
+        day: this.$("fDay").value, notes: this.$("fNotes").value.trim(),
+      };
+      if (this._hf.period === "day" && !this._hf.day) { this._hf.day = toDateStr(new Date()); this.$("fDay").value = this._hf.day; }
+      this._shown = PAGE;
+      this._renderHistory();
+    };
+    ["fMed", "fStatus", "fPeriod", "fDay"].forEach((id) => this.$(id).addEventListener("change", onFilter));
+    this.$("fNotes").addEventListener("input", onFilter);
+    this.$("fClear").addEventListener("click", () => {
+      this._filter = "";
+      ["fMed", "fStatus", "fPeriod", "fDay", "fNotes"].forEach((id) => { this.$(id).value = ""; });
+      onFilter();
+      this._renderFilters();
+    });
+    this.$("showMore").addEventListener("click", () => { this._shown += PAGE; this._renderHistory(); });
+    this.$("exportCsv").addEventListener("click", () => this._exportCsv());
+    this.$("history").addEventListener("click", (e) => this._onEntryAction(e));
+    this.$("todayList").addEventListener("click", (e) => this._onEntryAction(e));
+
+    this.$("rMode").addEventListener("change", () => this._toggleMode());
+    this.$("addReminder").addEventListener("click", () => this._addReminder());
+    this.$("reminders").addEventListener("click", (e) => this._onReminderClick(e));
+    this.$("reminders").addEventListener("change", (e) => this._onReminderChange(e));
+
+    this.$("languageSeg").addEventListener("click", (e) => this._onLanguage(e));
+    this.$("notifyList").addEventListener("change", () => this._saveNotify());
+    this.$("testNotify").addEventListener("click", () => this._testNotify());
+    this.$("saveIosSound").addEventListener("click", () => this._saveIosSound());
+    this.$("alarmMode").addEventListener("change", async () => {
+      const next = this._clone();
+      next.alarm_mode = this.$("alarmMode").checked;
+      await this._saveSettings(next, next.alarm_mode ? "toast.alarm_on" : "toast.alarm_off");
+    });
+    this.$("iosSound").addEventListener("keydown", (e) => { if (e.key === "Enter") this._saveIosSound(); });
+    this.$("addMed").addEventListener("click", () => this._addSettingName("medication"));
+    this.$("addPerson").addEventListener("click", () => this._addSettingName("person"));
+    this.$("addMedName").addEventListener("keydown", (e) => { if (e.key === "Enter") this._addSettingName("medication"); });
+    this.$("addPersonName").addEventListener("keydown", (e) => { if (e.key === "Enter") this._addSettingName("person"); });
+    this.$("medSettings").addEventListener("change", (e) => this._onMedSettingChange(e));
+    this.$("medSettings").addEventListener("click", (e) => { if (!this._onRenameClick(e)) this._onRemoveName(e); });
+    this.$("medSettings").addEventListener("keydown", (e) => {
+      if (e.target.id !== "renameInput") return;
+      if (e.key === "Enter") { e.preventDefault(); this._renameMedication(this._renaming, e.target.value); }
+      if (e.key === "Escape") { this._renaming = ""; this._renderSettings(); }
+    });
+    this.$("peopleSettings").addEventListener("click", (e) => this._onRemoveName(e));
+
+    this.$("unit").innerHTML = UNITS.map((u) => `<option value="${u}">${esc(this._unit(u))}</option>`).join("");
+    this._formHome = this.$("formPanel").parentNode;
+    this.$("home").addEventListener("click", (e) => this._onHomeClick(e));
+    this.$("home").addEventListener("input", (e) => { if (e.target.id === "cNote" && this._c) this._c.note = e.target.value; });
+    this.$("layoutSeg").addEventListener("click", (e) => this._onLayoutPick(e));
+    this.$("sheetClose").addEventListener("click", () => this._closeSheet());
+    this.$("sheet").addEventListener("click", (e) => { if (e.target === this.$("sheet")) this._closeSheet(); });
+    this.$("sheet").addEventListener("keydown", (e) => { if (e.key === "Escape") this._closeSheet(); });
+    this._sheetOpen = false;
+    this._tab(this._tabName, true);
+    this._render();
+    this._applyLayout();
+  }
+
+  _tab(name, keepScroll) {
+    this._tabName = name;
+    this.shadowRoot.querySelectorAll("nav button").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.tab === name)));
+    ["home", "log", "history", "reminders", "settings"].forEach((n) => { this.$(`tab-${n}`).hidden = n !== name; });
+    if (name === "settings") this._renderNotify();
+    if (!keepScroll) window.scrollTo(0, 0);
+  }
+
+  _render() {
+    if (!this._built) return;
+    this._renderLog();
+    this._renderToday();
+    this._renderUpcoming();
+    this._renderFilters();
+    this._renderHistFilters();
+    this._renderHistory();
+    this._renderReminderSelects();
+    this._renderReminders();
+    this._renderHome();
+    const sig = JSON.stringify([this._settings.medications, this._settings.people, this._settings.notify, this._settings.ios_sound, this._settings.language, this._settings.alarm_mode]);
+    const active = this.shadowRoot.activeElement;
+    const typing = active && this.$("tab-settings").contains(active) && active.tagName === "INPUT" && active.type !== "checkbox";
+    if (sig !== this._settingsSig && !typing) {
+      this._settingsSig = sig;
+      this._renderSettings();
+    }
+  }
+
+  /* log form */
+
+  _person() { return this._form.newPerson ? this.$("newPerson").value.trim() : this._form.person; }
+  _medication() { return this._form.newMedication ? this.$("newMed").value.trim() : this._form.medication; }
+
+  _renderLog() {
+    const f = this._form;
+    if (f.person && !this._people().some((p) => same(p, f.person)) && !f.editing) f.person = "";
+    if (f.medication && !this._medNames().some((m) => same(m, f.medication)) && !f.editing) f.medication = "";
+    const people = this._people();
+    if (!people.length && !f.person) f.newPerson = true;
+    if (!this._medNames().length && !f.medication) f.newMedication = true;
+
+    this.$("personChips").innerHTML = people.map((p) => `
+      <button class="chip person" data-person="${esc(p)}" aria-pressed="${!f.newPerson && same(p, f.person)}">
+        <span class="avatar" style="--c:${colorFor(p)}">${esc(initials(p))}</span>${esc(p)}
+      </button>`).join("") +
+      `<button class="chip ghost" data-person="${OTHER}" aria-pressed="${f.newPerson}">${esc(this.t("form.other_person"))}</button>`;
+    this.$("newPerson").hidden = !f.newPerson;
+
+    this.$("medChips").innerHTML = this._medNames().map((m) => `
+      <button class="chip" data-med="${esc(m)}" aria-pressed="${!f.newMedication && same(m, f.medication)}">${esc(m)}</button>`).join("") +
+      `<button class="chip ghost" data-med="${OTHER}" aria-pressed="${f.newMedication}">${esc(this.t("form.other_medication"))}</button>`;
+    this.$("newMed").hidden = !f.newMedication;
+
+    if (!f.doseTouched && !f.editing) this._suggestDose();
+    if (this.shadowRoot.activeElement !== this.$("notes")) this.$("notes").value = f.notes;
+    this.$("amount").value = f.amount;
+    this.$("unit").value = f.unit;
+    this.$("formPanel").classList.toggle("is-editing", !!f.editing);
+    this.$("editingText").textContent = this.t(f.status === "skipped" ? "form.editing_skipped" : "form.editing");
+    this.$("markTaken").hidden = f.status !== "skipped";
+    this.$("save").textContent = this.t(f.editing ? "form.save_edit" : "form.save");
+    this._renderLastDose();
+    this._renderRecent();
+    this._renderDoseHint();
+    this._renderWhen();
+    this._renderRemind();
+    this._renderTicket();
+  }
+
+  /* After an edit, say when the next alert of this person's "every X hours" reminder now is. */
+  _editedToast(data, person, medication) {
+    const r = ((data && data.settings && data.settings.reminders) || [])
+      .find((x) => x.mode === "interval" && x.enabled && same(x.person, person) && same(x.medication, medication));
+    if (!r) return this.t("toast.updated");
+    const saved = this._data;
+    this._data = data;
+    const due = this._nextDue(r);
+    this._data = saved;
+    return due ? this.t("toast.updated_next", { when: this._fmtWhen(due) }) : this.t("toast.updated");
+  }
+
+  _existingIntervalReminder() {
+    const person = this._person(), medication = this._medication();
+    if (!person || !medication) return null;
+    return this._settings.reminders.find((r) => r.mode === "interval" && same(r.person, person) && same(r.medication, medication)) || null;
+  }
+
+  _remindValues() {
+    const every = parseFloat(String(this._form.remindEvery).replace(",", "."));
+    const days = parseFloat(String(this._form.remindDays).replace(",", "."));
+    return { every, days, valid: every >= 0.25 && every <= 168 && days >= 0.25 && days <= 365 };
+  }
+
+  _renderRemind() {
+    const f = this._form;
+    this.$("remindStep").hidden = !!f.editing;
+    this.$("remindOn").checked = f.remindOn;
+    this.$("remindFields").hidden = !f.remindOn;
+    if (this.shadowRoot.activeElement !== this.$("remindEvery")) this.$("remindEvery").value = f.remindEvery;
+    if (this.shadowRoot.activeElement !== this.$("remindDays")) this.$("remindDays").value = f.remindDays;
+    this._renderRemindHint();
+  }
+
+  /* An active interval reminder for this person and medication keeps running: it counts from the
+     latest dose, so logging this one moves the next alert without creating a new reminder. */
+  _renderRemindHint() {
+    const f = this._form;
+    const existing = this._existingIntervalReminder();
+    const hint = this.$("remindHint");
+    if (!existing || !existing.enabled || f.editing) { hint.textContent = ""; return; }
+    const ends = existing.ends_at ? parseTakenAt(existing.ends_at) : null;
+    const until = ends ? this.t("remind.until", { when: this._fmtWhen(ends) }) : "";
+    const values = { interval: this._fmtDuration(existing.interval_h), until };
+    if (f.remindOn) { hint.textContent = this.t("remind.replaces", values); return; }
+    const d = this._whenDate();
+    if (isNaN(d)) { hint.textContent = this.t("remind.existing", values); return; }
+    const last = this._sorted().find((e) => same(e.person, existing.person) && same(e.medication, existing.medication));
+    const base = last && parseTakenAt(last.taken_at) > d ? parseTakenAt(last.taken_at) : d;
+    const next = new Date(base.getTime() + existing.interval_h * 3600000);
+    hint.textContent = ends && next >= ends
+      ? this.t("remind.existing_last", values)
+      : this.t("remind.existing_next", { ...values, when: this._fmtWhen(next) });
+  }
+
+  _onPersonChip(e) {
+    const b = e.target.closest("button[data-person]");
+    if (!b) return;
+    const v = b.dataset.person;
+    if (v === OTHER) {
+      this._form.newPerson = true;
+      this._form.person = "";
+    } else {
+      this._form.newPerson = false;
+      this._form.person = v;
+    }
+    this._form.doseTouched = !!this._form.editing;
+    this._renderLog();
+    if (v === OTHER) this.$("newPerson").focus();
+  }
+
+  _onMedChip(e) {
+    const b = e.target.closest("button[data-med]");
+    if (!b) return;
+    const v = b.dataset.med;
+    if (v === OTHER) {
+      this._form.newMedication = true;
+      this._form.medication = "";
+    } else {
+      this._form.newMedication = false;
+      this._form.medication = v;
+    }
+    this._form.doseTouched = !!this._form.editing;
+    this._renderLog();
+    if (v === OTHER) this.$("newMed").focus();
+  }
+
+  _afterChoice(isMed) {
+    if (isMed && !this._form.doseTouched) {
+      this._suggestDose();
+      this.$("amount").value = this._form.amount;
+      this.$("unit").value = this._form.unit;
+      this._renderRecent();
+      this._renderDoseHint();
+    }
+    this._renderLastDose();
+    this._renderTicket();
+  }
+
+  _suggestDose() {
+    const person = this._person();
+    const medication = this._medication();
+    const f = this._form;
+    f.suggested = false;
+    if (!medication) { f.amount = ""; return; }
+    const withDose = this._sorted().filter((e) => e.dose_amount && same(e.medication, medication));
+    const pick = withDose.find((e) => person && same(e.person, person)) || withDose[0];
+    if (pick) {
+      f.amount = pick.dose_amount;
+      f.unit = pick.dose_unit || f.unit;
+      f.suggested = true;
+    } else {
+      f.amount = "";
+    }
+  }
+
+  _renderRecent() {
+    const medication = this._medication();
+    const box = this.$("recent");
+    if (!medication) { box.innerHTML = ""; return; }
+    const seen = new Set();
+    const doses = [];
+    for (const e of this._sorted()) {
+      if (!e.dose_amount || !same(e.medication, medication)) continue;
+      const key = `${e.dose_amount}|${e.dose_unit}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      doses.push(e);
+      if (doses.length === 4) break;
+    }
+    if (doses.length < 2 && !(doses.length === 1 && (doses[0].dose_amount !== this._form.amount || doses[0].dose_unit !== this._form.unit))) {
+      box.innerHTML = "";
+      return;
+    }
+    box.innerHTML = `<span>${esc(this.t("form.recent_doses"))}</span>` + doses.map((e) => `
+      <button class="chip small" data-amount="${esc(e.dose_amount)}" data-unit="${esc(e.dose_unit)}"
+        aria-pressed="${e.dose_amount === this._form.amount && e.dose_unit === this._form.unit}">${esc(this._doseText(e.dose_amount, e.dose_unit))}</button>`).join("");
+  }
+
+  _onRecentChip(e) {
+    const b = e.target.closest("button[data-amount]");
+    if (!b) return;
+    this._form.amount = b.dataset.amount;
+    this._form.unit = b.dataset.unit;
+    this._form.doseTouched = true;
+    this._form.suggested = false;
+    this.$("amount").value = this._form.amount;
+    this.$("unit").value = this._form.unit;
+    this._renderRecent();
+    this._renderDoseHint();
+    this._renderTicket();
+  }
+
+  _renderDoseHint() {
+    const rec = this.$("recent");
+    let hint = rec.querySelector(".suggested");
+    if (this._form.suggested && this._form.amount) {
+      if (!hint) {
+        hint = document.createElement("span");
+        hint.className = "suggested";
+        rec.prepend(hint);
+      }
+      hint.textContent = this.t("form.suggested");
+      hint.style.flexBasis = "100%";
+    } else if (hint) {
+      hint.remove();
+    }
+  }
+
+  _whenDate() {
+    if (!this._form.whenTouched) return new Date();
+    return new Date(`${this._form.date}T${this._form.time}`);
+  }
+
+  _renderWhen() {
+    const f = this._form;
+    if (!f.whenTouched) {
+      const now = new Date();
+      f.date = toDateStr(now);
+      f.time = toTimeStr(now);
+    }
+    this.$("date").value = f.date;
+    this.$("time").value = f.time;
+    const d = this._whenDate();
+    this.$("whenText").textContent = isNaN(d) ? "—" : (f.whenTouched ? this._fmtWhen(d) : this.t("form.now_at", { time: toTimeStr(d) }));
+    this.$("whenEdit").hidden = !f.whenOpen;
+    this.$("whenBtn").setAttribute("aria-expanded", String(f.whenOpen));
+  }
+
+  _toggleWhen() {
+    this._form.whenOpen = !this._form.whenOpen;
+    this._renderWhen();
+    if (this._form.whenOpen) this.$("time").focus();
+  }
+
+  _onWhenInput() {
+    this._form.date = this.$("date").value;
+    this._form.time = this.$("time").value;
+    this._form.whenTouched = true;
+    this._renderWhen();
+    this._renderLastDose();
+    this._renderTicket();
+  }
+
+  _renderLastDose() {
+    const el = this.$("lastDose");
+    const person = this._person();
+    const medication = this._medication();
+    el.classList.remove("warn");
+    if (!medication) { el.textContent = ""; return; }
+    const last = this._taken().find((e) => same(e.medication, medication) && e.id !== this._form.editing && (!person || same(e.person, person)));
+    if (!last) {
+      el.textContent = person ? this.t("last.none_for", { medication, person }) : this.t("last.none");
+      return;
+    }
+    const d = parseTakenAt(last.taken_at);
+    const dose = last.dose_amount ? `, ${this._doseText(last.dose_amount, last.dose_unit)}` : "";
+    const label = person ? this.t("last.label_for", { person }) : this.t("last.label");
+    el.textContent = `${label}: ${this._ago(d)} (${this._fmtWhen(d)}${dose})`;
+  }
+
+  _renderTicket() {
+    const person = this._person();
+    const medication = this._medication();
+    const d = this._whenDate();
+    const s = this.$("sentence");
+    if (!person || !medication) {
+      s.innerHTML = `<span class="soft">${esc(this.t("summary.pick"))}</span>`;
+    } else {
+      const dose = this._form.amount && Number(this._form.amount.replace(",", ".")) > 0 ? ` ${this._doseText(this._form.amount.replace(",", "."), this._form.unit)}` : "";
+      s.innerHTML = esc(this.t("summary.sentence", { medication: medication + dose, person, when: isNaN(d) ? "" : this._fmtWhen(d) }));
+    }
+    const extra = this.$("ticketExtra");
+    const rv = this._remindValues();
+    if (this._form.remindOn && !this._form.editing && person && medication && rv.valid && !isNaN(d)) {
+      const end = new Date(d.getTime() + rv.days * 86400000);
+      extra.textContent = this.t("remind.summary", { interval: this._fmtDuration(rv.every), when: this._fmtWhen(end) });
+    } else {
+      extra.textContent = "";
+    }
+    this._renderRemindHint();
+    const warning = person && medication && !isNaN(d) ? this._doseWarning(person, medication, d) : "";
+    this.$("notice").textContent = warning;
+    this.$("save").disabled = this._busy;
+  }
+
+  _doseWarning(person, medication, when) {
+    const cfg = this._medCfg(medication);
+    if (!cfg) return "";
+    const doses = this._data.entries
+      .filter((e) => (e.status || "taken") !== "skipped" && e.id !== this._form.editing && same(e.person, person) && same(e.medication, medication))
+      .map((e) => parseTakenAt(e.taken_at));
+    const msgs = [];
+    if (cfg.min_interval_h > 0) {
+      const minMs = cfg.min_interval_h * 3600000;
+      const close = doses.filter((d) => Math.abs(when - d) < minMs).sort((a, b) => Math.abs(when - a) - Math.abs(when - b))[0];
+      if (close) {
+        msgs.push(this.t("warn.interval", {
+          person, medication, when: this._fmtWhen(close),
+          gap: this._fmtDuration(Math.abs(when - close) / 3600000), min: this._fmtDuration(cfg.min_interval_h),
+        }));
+      }
+    }
+    if (cfg.max_per_day > 0) {
+      const count = doses.filter((d) => d <= when && when - d < 86400000).length + 1;
+      if (count > cfg.max_per_day) msgs.push(this.t("warn.max", { person, medication, count, max: cfg.max_per_day }));
+    }
+    return msgs.join(" ");
+  }
+
+  async _save() {
+    if (this._busy) return;
+    const person = this._person();
+    const medication = this._medication();
+    if (!person) { this._toast(this.t("toast.need_person")); return; }
+    if (!medication) { this._toast(this.t("toast.need_medication")); return; }
+    const d = this._whenDate();
+    if (isNaN(d)) { this._toast(this.t("toast.need_when")); return; }
+    const amount = this._form.amount.replace(",", ".");
+    if (amount && !(Number(amount) > 0)) { this._toast(this.t("toast.bad_dose")); return; }
+
+    const rv = this._remindValues();
+    if (this._form.remindOn && !this._form.editing && !rv.valid) { this._toast(this.t("toast.bad_reminder")); return; }
+    const warning = this._doseWarning(person, medication, d);
+    if (warning && !(await this._confirm(`${warning}\n\n${this.t("warn.continue")}`, this.t("dialog.log_anyway")))) return;
+
+    const body = {
+      person, medication, taken_at: `${toDateStr(d)} ${toTimeStr(d)}`,
+      dose_amount: amount, dose_unit: amount ? this._form.unit : "",
+      notes: this._form.notes.trim(), status: this._form.status || "taken",
+    };
+    const withReminder = this._form.remindOn && !this._form.editing;
+    if (withReminder) body.reminder = { interval_h: rv.every, days: rv.days };
+    this._busy = true;
+    this.$("save").disabled = true;
+    try {
+      const editing = this._form.editing;
+      const data = editing
+        ? await this._api("PUT", `entries/${encodeURIComponent(editing)}`, body)
+        : await this._api("POST", "entries", body);
+      this._lsSet("dosary.lastPerson", person);
+      this._lsSet("dosary.lastMedication", medication);
+      this._toast(editing ? this._editedToast(data, person, medication) : this.t(withReminder ? "toast.logged_with_reminder" : "toast.logged", { medication, person, time: toTimeStr(d) }));
+      this._resetForm();
+      this._form.person = person;
+      this._form.medication = medication;
+      this._busy = false;
+      if (this._sheetOpen) this._closeSheet(true);
+      if (this._c && this._lay === "c") this._c = { step: 1 };
+      this._apply(data);
+    } catch (err) {
+      this._toast(this.t("toast.not_saved", { error: this._errMsg(err) }));
+    } finally {
+      this._busy = false;
+      if (this._built) this.$("save").disabled = false;
+    }
+  }
+
+  _startEdit(id) {
+    const e = this._data.entries.find((x) => x.id === id);
+    if (!e) return;
+    const d = parseTakenAt(e.taken_at);
+    this._form = {
+      person: e.person, newPerson: false, medication: e.medication, newMedication: false,
+      amount: e.dose_amount || "", unit: e.dose_unit || "mg", suggested: false, doseTouched: true,
+      date: toDateStr(d), time: toTimeStr(d), whenTouched: true, whenOpen: true, editing: id,
+      remindOn: false, remindEvery: "", remindDays: "", notes: e.notes || "", status: e.status || "taken",
+    };
+    if (!this._people().some((p) => same(p, e.person))) { this._form.newPerson = true; }
+    if (!this._medNames().some((m) => same(m, e.medication))) { this._form.newMedication = true; }
+    if (this._isNew()) { if (this._formInline()) this._tab("home", true); }
+    else this._tab("log", true);
+    this._renderLog();
+    if (this._form.newPerson) this.$("newPerson").value = e.person;
+    if (this._form.newMedication) this.$("newMed").value = e.medication;
+    this._renderTicket();
+    if (this._isNew()) this._openSheet();
+    else this.$("formPanel").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  _stopEdit() {
+    if (this._sheetOpen) { this._sheetOpen = false; this.$("sheet").hidden = true; this._placeForm(); }
+    const { person, medication } = this._form;
+    this._resetForm();
+    this._form.person = person;
+    this._form.medication = medication;
+    this._renderLog();
+  }
+
+  async _delete(id) {
+    const e = this._data.entries.find((x) => x.id === id);
+    if (!e) return;
+    const when = this._fmtWhen(parseTakenAt(e.taken_at));
+    const ok = await this._confirm(this.t("confirm.delete_entry", { medication: e.medication, person: e.person, when }), this.t("dialog.delete"), true);
+    if (!ok) return;
+    try {
+      this._apply(await this._api("DELETE", `entries/${encodeURIComponent(id)}`));
+      if (this._form.editing === id) this._stopEdit();
+      this._toast(this.t("toast.deleted"));
+    } catch (err) {
+      this._toast(this.t("toast.not_deleted", { error: this._errMsg(err) }));
+    }
+  }
+
+  _onEntryAction(e) {
+    const b = e.target.closest("button");
+    if (!b) return;
+    if (b.dataset.edit) this._startEdit(b.dataset.edit);
+    if (b.dataset.del) this._delete(b.dataset.del);
+  }
+
+  /* lists */
+
+  _doseRow(e, withActions) {
+    const d = parseTakenAt(e.taken_at);
+    const skipped = e.status === "skipped";
+    const dose = skipped
+      ? `<span class="tag">${esc(this.t("history.skipped"))}</span>`
+      : e.dose_amount ? ` <span class="amount">${esc(this._doseText(e.dose_amount, e.dose_unit))}</span>` : "";
+    const note = e.notes ? `<div class="note">${esc(e.notes)}</div>` : "";
+    const by = e.logged_by && !same(e.logged_by, e.person) ? `<span>${esc(this.t("history.logged_by", { name: e.logged_by }))}</span>` : "";
+    const actions = withActions ? `<div class="actions">
+        <button class="link" data-edit="${esc(e.id)}">${esc(this.t("history.edit"))}</button>
+        <button class="link danger" data-del="${esc(e.id)}">${esc(this.t("history.delete"))}</button>
+      </div>` : "<div></div>";
+    return `<div class="dose${skipped ? " skipped" : ""}">
+      <span class="t">${toTimeStr(d)}</span>
+      <div class="what"><div class="name"><strong>${esc(e.medication)}</strong>${dose}</div>
+        <div class="who"><span class="avatar sm" style="--c:${colorFor(e.person)}">${esc(initials(e.person))}</span><span>${esc(e.person)}</span>${by}</div>
+        ${note}
+      </div>
+      ${actions}
+    </div>`;
+  }
+
+  _renderToday() {
+    const today = toDateStr(new Date());
+    const list = this._sorted().filter((e) => e.taken_at.startsWith(today));
+    this.$("todayList").innerHTML = list.length
+      ? list.map((e) => this._doseRow(e, true)).join("")
+      : `<div class="empty">${esc(this.t("today.empty"))}</div>`;
+  }
+
+  _nextDue(r, keepSkipped = false) {
+    const now = new Date();
+    const mine = this._mySkip(r);
+    const skipped = (d) => !keepSkipped && mine && toTakenAt(d) === mine;
+    if (!r.enabled) return null;
+    if (r.until && toDateStr(now) > r.until) return null;
+    if (r.mode === "interval") {
+      const last = this._sorted().find((e) => same(e.person, r.person) && same(e.medication, r.medication));
+      if (!last) return null;
+      const step = r.interval_h * 3600000;
+      let due = new Date(parseTakenAt(last.taken_at).getTime() + step);
+      while (due <= now || skipped(due)) due = new Date(due.getTime() + step);
+      if (r.ends_at && due >= parseTakenAt(r.ends_at)) return null;
+      return due;
+    }
+    for (let off = 0; off < 3; off++) {
+      for (const tm of r.times) {
+        const d = new Date(now); d.setDate(d.getDate() + off);
+        const [hh, mm] = tm.split(":").map(Number);
+        d.setHours(hh, mm, 0, 0);
+        if (d > now && !skipped(d) && (!r.until || toDateStr(d) <= r.until)) return d;
+      }
+    }
+    return null;
+  }
+
+  _renderUpcoming() {
+    const limit = Date.now() + 86400000;
+    const items = this._settings.reminders
+      .map((r) => ({ r, due: this._nextDue(r) }))
+      .filter((x) => x.due && x.due.getTime() <= limit)
+      .sort((a, b) => a.due - b.due);
+    this.$("upcomingList").innerHTML = items.length ? items.map(({ r, due }) => `
+      <div class="upcoming">
+        <span class="t">${toTimeStr(due)}</span>
+        <div>${esc(this.t("reminders.for", { medication: r.medication, person: r.person }))}
+          ${this._daysAgo(due) !== 0 ? `<div class="d">${esc(this._dayLabel(due))}</div>` : ""}</div>
+      </div>`).join("") : `<div class="empty">${esc(this.t("today.no_upcoming"))}</div>`;
+  }
+
+  _renderFilters() {
+    const people = this._people();
+    if (this._filter && !people.some((p) => same(p, this._filter))) this._filter = "";
+    this.$("filters").innerHTML =
+      `<button class="chip small" data-filter="" aria-pressed="${!this._filter}">${esc(this.t("history.all_people"))}</button>` +
+      people.map((p) => `<button class="chip small person" data-filter="${esc(p)}" aria-pressed="${same(p, this._filter)}">
+        <span class="avatar sm" style="--c:${colorFor(p)}">${esc(initials(p))}</span>${esc(p)}</button>`).join("");
+  }
+
+  _renderHistFilters() {
+    const meds = [...new Set([...this._medNames(), ...this._data.entries.map((e) => e.medication)])].sort(byName);
+    const sel = this.$("fMed");
+    if (this._hf.med && !meds.some((m) => same(m, this._hf.med))) this._hf.med = "";
+    sel.innerHTML = `<option value="">${esc(this.t("history.f_all_meds"))}</option>` + meds.map((m) => `<option value="${esc(m)}">${esc(m)}</option>`).join("");
+    sel.value = this._hf.med;
+    this.$("fStatus").value = this._hf.status;
+    this.$("fPeriod").value = this._hf.period;
+    this.$("fDay").value = this._hf.day;
+    if (this.shadowRoot.activeElement !== this.$("fNotes")) this.$("fNotes").value = this._hf.notes;
+  }
+
+  /* Entries that match the person chip and the history filters. */
+  _filtered() {
+    const f = this._hf;
+    let from = "", to = "";
+    const day = (offset) => { const d = new Date(); d.setDate(d.getDate() + offset); return toDateStr(d); };
+    if (f.period === "today") from = to = day(0);
+    else if (f.period === "yesterday") from = to = day(-1);
+    else if (f.period === "7") from = day(-6);
+    else if (f.period === "30") from = day(-29);
+    else if (f.period === "day" && f.day) from = to = f.day;
+    const notes = f.notes.toLocaleLowerCase();
+    return this._sorted().filter((e) => {
+      const date = e.taken_at.slice(0, 10);
+      const status = e.status === "skipped" ? "skipped" : "taken";
+      return (!this._filter || same(e.person, this._filter))
+        && (!f.med || same(e.medication, f.med))
+        && (!f.status || status === f.status)
+        && (!from || date >= from) && (!to || date <= to)
+        && (!notes || String(e.notes || "").toLocaleLowerCase().includes(notes));
+    });
+  }
+
+  _renderHistory() {
+    const box = this.$("history");
+    this.$("fDayField").hidden = this._hf.period !== "day";
+    this.$("fPeriodField").classList.toggle("with-day", this._hf.period === "day");
+    const active = !!(this._filter || this._hf.med || this._hf.status || this._hf.period || this._hf.notes);
+    const list = this._filtered();
+    this.$("fClear").hidden = !active;
+    this.$("histCount").textContent = this._data.entries.length
+      ? this.t(list.length === 1 ? "history.count_one" : "history.count", { n: list.length })
+      : "";
+    if (!list.length) {
+      box.innerHTML = `<div class="empty">${esc(this.t(this._data.entries.length ? "history.no_match" : "history.empty"))}</div>`;
+      this.$("showMore").hidden = true;
+      return;
+    }
+    let html = "", current = "";
+    list.slice(0, this._shown).forEach((e) => {
+      const label = this._dayLabel(parseTakenAt(e.taken_at));
+      if (label !== current) { html += `<div class="day-head">${esc(label)}</div>`; current = label; }
+      html += this._doseRow(e, true);
+    });
+    box.innerHTML = html;
+    this.$("showMore").hidden = list.length <= this._shown;
+  }
+
+  _exportCsv() {
+    const rows = [["date", "time", "person", "medication", "dose", "unit", "status", "notes", "logged_by"].map((k) => this.t(`csv.${k}`))];
+    this._filtered().forEach((e) => {
+      const [date, time] = e.taken_at.split(" ");
+      const status = this.t(e.status === "skipped" ? "csv.status_skipped" : "csv.status_taken");
+      rows.push([date, time, e.person, e.medication, e.dose_amount || "", e.dose_amount ? this._unit(e.dose_unit) : "", status, e.notes || "", e.logged_by || ""]);
+    });
+    const csv = "﻿" + rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(";")).join("\r\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `${this.t("csv.filename")}-${toDateStr(new Date())}.csv`;
+    this.shadowRoot.appendChild(a);
+    a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  }
+
+  /* reminders */
+
+  _renderReminderSelects() {
+    const fill = (sel, names) => {
+      const cur = sel.value;
+      sel.innerHTML = `<option value="" disabled>${esc(this.t("form.choose"))}</option>` + names.map((n) => `<option value="${esc(n)}">${esc(n)}</option>`).join("");
+      sel.value = names.includes(cur) ? cur : "";
+      if (!sel.value) sel.selectedIndex = 0;
+    };
+    fill(this.$("rPerson"), this._people());
+    fill(this.$("rMed"), this._medNames());
+  }
+
+  _toggleMode() {
+    const times = this.$("rMode").value === "times";
+    this.$("rTimesField").hidden = !times;
+    this.$("rIntervalField").hidden = times;
+  }
+
+  _parseTimes(text) {
+    const parts = text.split(/[,;\s]+/).map((s) => s.trim()).filter(Boolean);
+    const out = [];
+    for (const p of parts) {
+      const m = p.match(/^(\d{1,2})(?:[:h.](\d{2}))?$/);
+      if (!m) return null;
+      const h = +m[1], mi = m[2] ? +m[2] : 0;
+      if (h > 23 || mi > 59) return null;
+      out.push(`${pad(h)}:${pad(mi)}`);
+    }
+    return [...new Set(out)].sort();
+  }
+
+  async _saveSettings(next, okKey) {
+    try {
+      this._apply(await this._api("PUT", "settings", next));
+      if (okKey) this._toast(this.t(okKey));
+      return true;
+    } catch (err) {
+      this._toast(this.t("toast.not_saved", { error: this._errMsg(err) }));
+      return false;
+    }
+  }
+
+  _clone() { return JSON.parse(JSON.stringify(this._settings)); }
+
+  async _addReminder() {
+    const person = this.$("rPerson").value;
+    const medication = this.$("rMed").value;
+    const mode = this.$("rMode").value;
+    if (!person) { this._toast(this.t("toast.choose_person")); return; }
+    if (!medication) { this._toast(this.t("toast.choose_medication")); return; }
+    const r = { id: Date.now().toString(36), person, medication, mode, enabled: true, until: this.$("rUntil").value || "", times: [], interval_h: 0 };
+    if (mode === "times") {
+      const times = this._parseTimes(this.$("rTimes").value);
+      if (!times || !times.length) { this._toast(this.t("toast.bad_times")); return; }
+      r.times = times;
+    } else {
+      const n = parseFloat(String(this.$("rInterval").value).replace(",", "."));
+      if (!(n >= 0.25 && n <= 168)) { this._toast(this.t("toast.need_interval")); return; }
+      r.interval_h = n;
+    }
+    const next = this._clone();
+    next.reminders.push(r);
+    const okKey = this._settings.notify.length ? "toast.reminder_added" : "toast.reminder_added_no_notify";
+    if (await this._saveSettings(next, okKey)) {
+      this.$("rTimes").value = "";
+      this.$("rInterval").value = "";
+      this.$("rUntil").value = "";
+    }
+  }
+
+  _reminderStatus(r) {
+    if (!r.enabled) return this.t("reminders.off");
+    const now = new Date();
+    if (r.until && toDateStr(now) > r.until) return this.t("reminders.ended");
+    if (r.ends_at && now > parseTakenAt(r.ends_at)) return this.t("reminders.ended");
+    const due = this._nextDue(r);
+    if (this._skipActive(r)) {
+      const skippedAt = this._fmtWhen(parseTakenAt(this._mySkip(r)));
+      return due ? this.t("reminders.skipped_next", { skipped: skippedAt, when: this._fmtWhen(due) }) : this.t("reminders.skipped", { skipped: skippedAt });
+    }
+    if (due) return this.t("reminders.next", { when: this._fmtWhen(due) });
+    if (r.mode === "interval") {
+      const last = this._sorted().find((e) => same(e.person, r.person) && same(e.medication, r.medication));
+      return last ? this.t("reminders.overdue") : this.t("reminders.starts_after_first");
+    }
+    return this.t("reminders.ended");
+  }
+
+  _renderReminders() {
+    const list = [...this._settings.reminders].sort((a, b) => byName(a.person, b.person) || byName(a.medication, b.medication));
+    const box = this.$("reminders");
+    if (!list.length) { box.innerHTML = `<div class="empty">${esc(this.t("reminders.empty"))}</div>`; return; }
+    box.innerHTML = list.map((r) => {
+      const schedule = r.mode === "times"
+        ? this.t("reminders.at", { times: r.times.join(", ") })
+        : this.t("reminders.every", { interval: this._fmtDuration(r.interval_h) });
+      const until = r.ends_at
+        ? `, ${this.t("reminders.until_when", { when: this._fmtWhen(parseTakenAt(r.ends_at)) })}`
+        : r.until ? `, ${this.t("reminders.until_short", { date: this._fmtShortDate(new Date(r.until + "T00:00")) })}` : "";
+      return `<div class="rem ${r.enabled ? "" : "off"}">
+        <label class="switch"><input type="checkbox" data-toggle="${esc(r.id)}" ${r.enabled ? "checked" : ""} aria-label="${esc(this.t("reminders.enabled"))}"><span></span></label>
+        <div class="rem-body">
+          <strong>${esc(this.t("reminders.for", { medication: r.medication, person: r.person }))}</strong>
+          <span class="sub">${esc(schedule + until)}</span>
+          <span class="sub">${esc(this._reminderStatus(r))}</span>
+        </div>
+        <div class="rem-actions">
+          ${this._skipActive(r)
+            ? `<button class="link" data-unskip="${esc(r.id)}">${esc(this.t("reminders.unskip"))}</button>`
+            : r.enabled && this._nextDue(r) ? `<button class="link" data-skip="${esc(r.id)}">${esc(this.t("reminders.skip"))}</button>` : ""}
+          <button class="link danger" data-rmrem="${esc(r.id)}">${esc(this.t("history.delete"))}</button>
+        </div>
+      </div>`;
+    }).join("");
+  }
+
+  async _onReminderChange(e) {
+    const cb = e.target.closest("input[data-toggle]");
+    if (!cb) return;
+    const next = this._clone();
+    const r = next.reminders.find((x) => x.id === cb.dataset.toggle);
+    if (!r) return;
+    r.enabled = cb.checked;
+    await this._saveSettings(next, r.enabled ? "toast.reminder_on" : "toast.reminder_off");
+  }
+
+  /* Skipping applies only to the account that is logged in (and so to its phones). */
+  _mySkip(r) {
+    const uid = this._hass && this._hass.user && this._hass.user.id;
+    return (uid && r.skips && r.skips[uid]) || "";
+  }
+
+  _skipActive(r) {
+    const mine = this._mySkip(r);
+    if (!r.enabled || !mine) return false;
+    const due = this._nextDue(r, true);
+    return !!(due && toTakenAt(due) <= mine);
+  }
+
+  async _onReminderClick(e) {
+    const s = e.target.closest("button[data-skip], button[data-unskip]");
+    if (s) {
+      const id = s.dataset.skip || s.dataset.unskip;
+      const r = this._settings.reminders.find((x) => x.id === id);
+      if (!r) return;
+      const path = `reminders/${encodeURIComponent(id)}/skip`;
+      try {
+        if (s.dataset.skip) {
+          const due = this._nextDue(r, true);
+          if (!due) return;
+          const res = await this._api("POST", path, { at: toTakenAt(due) });
+          this._apply(res);
+          this._toast(this.t("toast.reminder_skipped", { time: toTimeStr(due), devices: res.devices.join(", "), account: res.account }));
+        } else {
+          const res = await this._api("DELETE", path);
+          this._apply(res);
+          this._toast(this.t("toast.reminder_unskipped", { devices: res.devices.join(", ") || res.account, account: res.account }));
+        }
+      } catch (err) {
+        this._toast(this.t("toast.not_saved", { error: this._errMsg(err) }));
+      }
+      return;
+    }
+    const b = e.target.closest("button[data-rmrem]");
+    if (!b) return;
+    const r = this._settings.reminders.find((x) => x.id === b.dataset.rmrem);
+    if (!r) return;
+    const ok = await this._confirm(this.t("confirm.delete_reminder", { medication: r.medication, person: r.person }), this.t("dialog.delete"), true);
+    if (!ok) return;
+    const next = this._clone();
+    next.reminders = next.reminders.filter((x) => x.id !== r.id);
+    await this._saveSettings(next, "toast.reminder_deleted");
+  }
+
+  /* settings */
+
+  _renderLanguage() {
+    const current = this._settings.language || "auto";
+    const options = [["auto", this.t("settings.language_auto")], ...LANGUAGES.map((l) => [l, lookup(this._i18n[l], "meta.name") || l])];
+    this.$("languageSeg").innerHTML = options.map(([v, label]) =>
+      `<button data-lang="${v}" aria-pressed="${v === current}">${esc(label)}</button>`).join("");
+  }
+
+  async _onLanguage(e) {
+    const b = e.target.closest("button[data-lang]");
+    if (!b || b.getAttribute("aria-pressed") === "true") return;
+    const next = this._clone();
+    next.language = b.dataset.lang;
+    await this._saveSettings(next, "toast.language_saved");
+  }
+
+  _notifyServices() {
+    const svc = (this._hass.services && this._hass.services.notify) || {};
+    return Object.keys(svc).filter((s) => s !== "send_message" && s !== "persistent_notification").sort(byName);
+  }
+
+  _renderNotify() {
+    const services = this._notifyServices();
+    const chosen = this._settings.notify;
+    const all = [...new Set([...services, ...chosen])].sort(byName);
+    const label = (s) => (s.startsWith("mobile_app_")
+      ? this.t("settings.phone", { name: s.slice(11).replace(/_/g, " ") })
+      : s.replace(/_/g, " "));
+    this.$("notifyList").innerHTML = all.length ? all.map((s) => `
+      <label class="check"><input type="checkbox" value="${esc(s)}" ${chosen.includes(s) ? "checked" : ""}>
+        <span>${esc(label(s))}${services.includes(s) ? "" : ` <span class="sub">${esc(this.t("settings.not_found"))}</span>`}</span></label>`).join("")
+      : `<div class="empty">${esc(this.t("settings.no_notify"))}</div>`;
+    this.$("notifyHint").textContent = this.t(chosen.length ? "settings.notify_hint_event" : "settings.notify_hint_none");
+  }
+
+  async _saveNotify() {
+    const next = this._clone();
+    next.notify = [...this.$("notifyList").querySelectorAll("input:checked")].map((i) => i.value);
+    if (await this._saveSettings(next, "toast.saved")) this._renderNotify();
+  }
+
+  async _testNotify() {
+    try {
+      const res = await this._api("POST", "test");
+      const n = (res.sent_to || []).length;
+      this._toast(n === 0 ? this.t("toast.test_sent_ha") : n === 1 ? this.t("toast.test_sent_one") : this.t("toast.test_sent_many", { n }));
+    } catch (err) {
+      this._toast(this.t("toast.failed", { error: this._errMsg(err) }));
+    }
+  }
+
+  async _saveIosSound() {
+    const v = this.$("iosSound").value.trim();
+    if (v && !/^[A-Za-z0-9 ._()-]{1,100}$/.test(v)) { this._toast(this.t("toast.bad_filename")); return; }
+    const next = this._clone();
+    next.ios_sound = v;
+    this.$("iosSound").blur();
+    await this._saveSettings(next, v ? "toast.sound_saved" : "toast.sound_default");
+  }
+
+  _renderSettings() {
+    this._renderLanguage();
+    this._renderNotify();
+    this.$("iosSound").value = this._settings.ios_sound || "";
+    this.$("alarmMode").checked = this._settings.alarm_mode !== false;
+    const t = (k, v) => esc(this.t(k, v));
+    const meds = [...this._settings.medications].sort((a, b) => byName(a.name, b.name));
+    this.$("medSettings").innerHTML = meds.length ? meds.map((m) => `
+      ${same(m.name, this._renaming || "") ? `
+      <div class="row-item rename-row" style="border-bottom:0;padding-bottom:6px">
+        <input class="field grow" id="renameInput" value="${esc(m.name)}" maxlength="60" autocomplete="off" aria-label="${t("settings.new_name")}">
+        <button class="link" data-renamesave="${esc(m.name)}">${t("settings.rename_save")}</button>
+        <button class="link" data-renamecancel="1">${t("form.cancel")}</button></div>` : `
+      <div class="row-item" style="border-bottom:0;padding-bottom:6px"><span class="grow">${esc(m.name)}</span>
+        <button class="link" data-rename="${esc(m.name)}">${t("settings.rename")}</button>
+        <button class="link danger" data-rmmed="${esc(m.name)}">${t("settings.remove")}</button></div>`}
+      <div class="med-limits">
+        <label>${t("settings.min_interval")}
+          <input class="field" type="number" min="0" max="168" step="0.5" inputmode="decimal" data-med="${esc(m.name)}" data-k="min_interval_h" value="${m.min_interval_h || ""}" placeholder="${t("settings.no_limit")}"></label>
+        <label>${t("settings.max_per_day")}
+          <input class="field" type="number" min="0" max="50" step="1" inputmode="numeric" data-med="${esc(m.name)}" data-k="max_per_day" value="${m.max_per_day || ""}" placeholder="${t("settings.no_limit")}"></label>
+      </div>`).join("") : `<div class="empty">${t("settings.medications_empty")}</div>`;
+    this.$("peopleSettings").innerHTML = this._settings.people.length ? this._people().map((p) => `
+      <div class="row-item"><span class="avatar" style="--c:${colorFor(p)}">${esc(initials(p))}</span><span class="grow">${esc(p)}</span>
+        <button class="link danger" data-rmperson="${esc(p)}">${t("settings.remove")}</button></div>`).join("")
+      : `<div class="empty">${t("settings.people_empty")}</div>`;
+  }
+
+  async _onMedSettingChange(e) {
+    const input = e.target.closest("input[data-med]");
+    if (!input) return;
+    const next = this._clone();
+    const m = next.medications.find((x) => x.name === input.dataset.med);
+    if (!m) return;
+    const v = parseFloat(String(input.value).replace(",", "."));
+    m[input.dataset.k] = Number.isFinite(v) && v > 0 ? v : 0;
+    input.blur();
+    await this._saveSettings(next, "toast.saved");
+  }
+
+  async _addSettingName(kind) {
+    const input = this.$(kind === "medication" ? "addMedName" : "addPersonName");
+    const name = input.value.trim();
+    if (!name) return;
+    const next = this._clone();
+    if (kind === "medication") {
+      if (next.medications.some((m) => same(m.name, name))) { this._toast(this.t("toast.exists")); return; }
+      next.medications.push({ name, min_interval_h: 0, max_per_day: 0 });
+    } else {
+      if (next.people.some((p) => same(p, name))) { this._toast(this.t("toast.exists")); return; }
+      next.people.push(name);
+    }
+    input.value = "";
+    input.blur();
+    try {
+      this._apply(await this._api("PUT", "settings", next));
+      this._toast(this.t("toast.added", { name }));
+    } catch (err) {
+      this._toast(this.t("toast.not_saved", { error: this._errMsg(err) }));
+    }
+  }
+
+  /* Rename a medication: the server changes it in the settings, the reminders and every dose. */
+  _onRenameClick(e) {
+    const b = e.target.closest("button[data-rename], button[data-renamesave], button[data-renamecancel]");
+    if (!b) return false;
+    if (b.dataset.rename) {
+      this._renaming = b.dataset.rename;
+      this._renderSettings();
+      const input = this.$("renameInput");
+      if (input) { input.focus(); input.select(); }
+    } else if (b.dataset.renamesave) {
+      this._renameMedication(b.dataset.renamesave, this.$("renameInput").value);
+    } else {
+      this._renaming = "";
+      this._renderSettings();
+    }
+    return true;
+  }
+
+  async _renameMedication(oldName, value) {
+    const name = String(value || "").trim();
+    if (!name || name === oldName) { this._renaming = ""; this._renderSettings(); return; }
+    const others = [...this._settings.medications.map((m) => m.name), ...this._data.entries.map((x) => x.medication)];
+    const target = same(oldName, name) ? "" : others.find((m) => same(m, name));
+    if (target) {
+      const ok = await this._confirm(this.t("confirm.merge_medication", { old: oldName, name: target }), this.t("dialog.merge"));
+      if (!ok) return;
+    }
+    try {
+      const res = await this._api("POST", "medications/rename", { from: oldName, to: name, merge: !!target });
+      this._renaming = "";
+      if (same(this._form.medication || "", oldName)) this._form.medication = res.name;
+      if (same(this._hf.med || "", oldName)) this._hf.med = res.name;
+      this._apply(res);
+      this._renderSettings();
+      this._toast(this.t(res.merged ? "toast.medication_merged" : "toast.medication_renamed", { old: oldName, name: res.name }));
+    } catch (err) {
+      this._toast(this.t("toast.not_saved", { error: this._errMsg(err) }));
+    }
+  }
+
+  async _onRemoveName(e) {
+    const b = e.target.closest("button[data-rmmed], button[data-rmperson]");
+    if (!b) return;
+    const name = b.dataset.rmmed || b.dataset.rmperson;
+    const ok = await this._confirm(this.t("confirm.remove_name", { name }), this.t("dialog.remove"), true);
+    if (!ok) return;
+    const next = this._clone();
+    if (b.dataset.rmmed) next.medications = next.medications.filter((m) => m.name !== name);
+    else next.people = next.people.filter((p) => p !== name);
+    await this._saveSettings(next, "toast.removed");
+  }
+}
+
+
+/* ---------------------------------------------------------------------------------------------
+   Layouts. Each one only changes how the page looks and how a dose is logged; data, the API,
+   history, reminders and settings are shared. The choice is kept per device (localStorage).
+   --------------------------------------------------------------------------------------------- */
+
+const LAYOUTS = ["auto", "classic", "a", "b", "c", "d"];
+const WIDE = 1000;
+
+const LAYOUT_STYLE = `
+  :host(.lay-a) { --paper:#F2F4F7; --surface:#FFFFFF; --sunk:#E9EDF2; --ink:#16202C; --muted:#56616F; --line:#DCE2E9; --primary:#0E6E6D; --primary-ink:#FFFFFF; --primary-soft:#E3F2F1; --focus:#2F6DA8; }
+  :host(.lay-a.dark) { --paper:#0F151C; --surface:#17202A; --sunk:#1F2A36; --ink:#E7ECF2; --muted:#9AA6B4; --line:#283442; --primary:#3FC1B0; --primary-ink:#062A26; --primary-soft:#15302E; }
+  :host(.lay-b) { --paper:#FFFFFF; --surface:#FFFFFF; --sunk:#F3F2F7; --ink:#1D1B26; --muted:#5F5C72; --line:#E6E4EE; --primary:#3B3486; --primary-ink:#FFFFFF; --primary-soft:#ECEAF8; --radius-lg:24px; }
+  :host(.lay-b.dark) { --paper:#14131A; --surface:#1C1B24; --sunk:#26242F; --ink:#ECEAF4; --muted:#A7A3B8; --line:#2F2D3A; --primary:#A99FF5; --primary-ink:#17132E; --primary-soft:#2A2645; }
+  :host(.lay-c), :host(.lay-c.dark) { --paper:#0F1714; --surface:#141F1A; --sunk:#1B2A23; --ink:#E8F1EC; --muted:#9DB1A7; --line:#2A3A33; --primary:#5FD3A1; --primary-ink:#062A1B; --primary-soft:#15241D; --amber:#E8A84E; --amber-soft:#382A16; --danger:#F2867D; --focus:#8AB8E8; --radius-lg:24px; }
+  :host(.lay-d) { --paper:#F7F7F5; --surface:#FFFFFF; --sunk:#EFEFEC; --ink:#111827; --muted:#4B5563; --line:#E5E7EB; --primary:#2B59C3; --primary-ink:#FFFFFF; --primary-soft:#EEF2FC; --radius-lg:18px; }
+  :host(.lay-d.dark) { --paper:#0E1117; --surface:#161B24; --sunk:#1E2430; --ink:#E6E9EF; --muted:#9AA3B2; --line:#2A3140; --primary:#7EA2F2; --primary-ink:#0B1630; --primary-soft:#1C2742; }
+
+  nav button[hidden] { display: none; }
+  /* bottom tab bar on phones for the new layouts */
+  @media (max-width: 759px) {
+    :host(.lay-new) nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; max-width: none; padding: 0 0 env(safe-area-inset-bottom); gap: 0; background: var(--surface); border-top: 1px solid var(--line); }
+    :host(.lay-new) nav button { flex: 1 1 0; min-width: 0; padding: 15px 1px 16px; border-bottom: 0; border-top: 3px solid transparent; font-size: clamp(11px, 3.3vw, 14px); letter-spacing: -0.01em; }
+    :host(.lay-new) nav button[aria-selected="true"] { border-top-color: var(--primary); }
+    :host(.lay-new) main { padding-bottom: calc(110px + env(safe-area-inset-bottom)); }
+    :host(.lay-new) .toast { bottom: calc(86px + env(safe-area-inset-bottom)); }
+  }
+
+  /* sheet holding the full form */
+  .sheet-scrim { position: fixed; inset: 0; z-index: 9; background: rgba(8, 12, 16, .5); display: flex; align-items: flex-end; justify-content: center; }
+  .sheet-scrim[hidden] { display: none; }
+  .sheet { width: 100%; max-width: 640px; max-height: 92vh; max-height: 92dvh; overflow-y: auto; overscroll-behavior: contain; background: var(--surface); border-radius: 24px 24px 0 0; padding: 0 16px calc(16px + env(safe-area-inset-bottom)); }
+  @media (min-width: 760px) { .sheet-scrim { align-items: center; padding: 24px; } .sheet { border-radius: 24px; max-height: 88vh; } }
+  .sheet-head { position: sticky; top: 0; z-index: 2; background: var(--surface); display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 0 10px; }
+  .sheet-head h2 { margin: 0; font-size: 20px; }
+  .sheet #formPanel, .inline-form #formPanel { border: 0; padding: 0; background: none; }
+  .sheet .ticket-dock { position: sticky; bottom: calc(-16px - env(safe-area-inset-bottom)); z-index: 2; margin: 0 -16px calc(-16px - env(safe-area-inset-bottom)); padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); background: var(--surface); border-radius: 0; }
+  .sheet .ticket-dock .ticket { margin: 0; }
+  .inline-form .ticket-dock { position: static; margin: 0; padding: 0; background: none; }
+  .round-btn { width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--sunk); color: var(--ink); display: grid; place-items: center; cursor: pointer; font-size: 22px; line-height: 1; flex: none; }
+
+  /* shared bits of the new home screens */
+  .h-title { margin: 0; font-size: clamp(28px, 7vw, 36px); font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; }
+  .h-sub { margin: 0; font-size: 14px; font-weight: 600; color: var(--muted); }
+  .cta { width: 100%; min-height: 56px; border: 0; border-radius: 18px; background: var(--primary); color: var(--primary-ink); font-size: 17px; font-weight: 700; cursor: pointer; }
+  .next-card { background: var(--ink); color: var(--paper); border-radius: 22px; padding: 18px; display: grid; gap: 12px; }
+  .next-card .row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+  .next-card .lbl { margin: 0; font-size: 14px; font-weight: 600; opacity: .75; }
+  .next-card .big { margin: 0; font-size: 32px; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+  .next-card .what { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .next-card .what p { margin: 0; }
+  .next-card .what .m { font-size: 18px; font-weight: 700; overflow-wrap: anywhere; }
+  .next-card .what .s { font-size: 14px; opacity: .75; }
+  .next-card .btns { display: flex; gap: 10px; flex-wrap: wrap; }
+  .next-card .btns button { flex: 1 1 130px; min-height: 46px; border-radius: 14px; font-weight: 700; font-size: 15px; cursor: pointer; }
+  .next-card .go { border: 0; background: var(--primary); color: var(--primary-ink); }
+  .next-card .skip { border: 1px solid currentColor; background: transparent; color: inherit; opacity: .9; }
+  .next-card.none { background: var(--sunk); color: var(--muted); font-weight: 600; }
+  .avatar.lg { width: 44px; height: 44px; font-size: 16px; }
+
+  /* A: timeline */
+  .ha { display: grid; gap: 18px; align-items: start; }
+  .ha-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
+  .ha-line { list-style: none; margin: 0; padding: 0; }
+  .ha-line li { display: grid; grid-template-columns: 52px 22px minmax(0, 1fr) auto; align-items: start; column-gap: 6px; }
+  .ha-line .t { font-size: 15px; font-weight: 700; padding-top: 1px; font-variant-numeric: tabular-nums; }
+  .ha-line .rail { display: flex; flex-direction: column; align-items: center; align-self: stretch; }
+  .ha-line .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--primary); margin-top: 5px; flex: none; box-sizing: border-box; }
+  .ha-line .dot.miss { background: none; border: 2px solid var(--amber); }
+  .ha-line .dot.plan { background: none; border: 2px dashed var(--primary); }
+  .ha-line .rl { flex: 1; width: 2px; background: var(--line); min-height: 18px; }
+  .ha-line li:last-child .rl { display: none; }
+  .ha-line .body { padding-bottom: 16px; min-width: 0; }
+  .ha-line .m { margin: 0; font-size: 16px; font-weight: 650; overflow-wrap: anywhere; }
+  .ha-line .s { margin: 2px 0 0; font-size: 14px; color: var(--muted); overflow-wrap: anywhere; }
+  .ha-line .miss .m, .ha-line li.miss .m { text-decoration: line-through; color: var(--muted); }
+  .ha-line li.miss .s { color: var(--amber); font-weight: 600; }
+  .ha-line li.plan .m, .ha-line li.plan .t { color: var(--primary); }
+  .ha-line .edit { background: none; border: 0; color: var(--primary); font-weight: 600; font-size: 14px; padding: 2px 0 10px 8px; cursor: pointer; min-height: 32px; }
+  .ha-cta { position: sticky; bottom: calc(80px + env(safe-area-inset-bottom)); z-index: 3; }
+  .ha-cta .cta { box-shadow: 0 8px 20px rgba(0,0,0,.18); }
+  @media (min-width: 760px) { .ha-cta { bottom: 16px; } }
+  @media (min-width: ${WIDE}px) {
+    .ha { grid-template-columns: minmax(0, 1fr) minmax(360px, 440px); gap: 28px; }
+    .ha-cta { display: none; }
+    .inline-form { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 20px; position: sticky; top: 116px; max-height: calc(100vh - 132px); overflow-y: auto; }
+  }
+  @media (max-width: ${WIDE - 1}px) { .inline-form { display: none; } }
+
+  /* B: family */
+  .hb { display: grid; gap: 18px; }
+  .hb-banner { display: flex; align-items: center; gap: 12px; border-radius: 20px; padding: 14px 16px; background: var(--amber-soft); color: var(--ink); border: 0; text-align: left; cursor: pointer; width: 100%; }
+  .hb-banner strong { display: block; font-size: 16px; }
+  .hb-banner span { font-size: 14px; color: var(--muted); }
+  .hb-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+  .hb-card { --c: var(--primary); text-align: left; border: 0; cursor: pointer; border-radius: 24px; padding: 16px; min-height: 170px; display: flex; flex-direction: column; gap: 10px; color: var(--ink);
+    background: color-mix(in srgb, var(--c) 14%, var(--surface)); }
+  .hb-card .av { width: 50px; height: 50px; border-radius: 17px; background: var(--c); color: #fff; display: grid; place-items: center; font-size: 21px; font-weight: 800; }
+  .hb-card .n { margin-top: auto; font-size: 20px; font-weight: 800; overflow-wrap: anywhere; }
+  .hb-card .l { font-size: 14px; color: var(--muted); font-weight: 600; overflow-wrap: anywhere; }
+  .hb-card .nx { font-size: 13px; font-weight: 700; color: var(--ink); }
+  .hb-card .pg { height: 7px; border-radius: 4px; background: var(--surface); overflow: hidden; }
+  .hb-card .pg i { display: block; height: 100%; background: var(--c); border-radius: 4px; }
+  .hb-head { --c: var(--primary); display: flex; align-items: center; gap: 14px; border-radius: 26px; padding: 16px; background: color-mix(in srgb, var(--c) 14%, var(--surface)); }
+  .hb-head .av { width: 60px; height: 60px; border-radius: 20px; background: var(--c); color: #fff; display: grid; place-items: center; font-size: 26px; font-weight: 800; flex: none; }
+  .hb-meds { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+  .hb-med { border: 1px solid var(--line); border-radius: 22px; padding: 16px; display: grid; gap: 12px; background: var(--surface); }
+  .hb-med.due { border: 2px solid var(--primary); }
+  .hb-med .m { margin: 0; font-size: 18px; font-weight: 800; overflow-wrap: anywhere; }
+  .hb-med .s { margin: 2px 0 0; font-size: 14px; color: var(--muted); }
+  .hb-med .acts { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .hb-med .acts .btn { flex: 1 1 140px; min-height: 48px; font-size: 16px; }
+  .hb-other { min-height: 52px; border: 2px dashed var(--line); border-radius: 22px; background: none; color: var(--muted); font-weight: 700; font-size: 15px; cursor: pointer; width: 100%; }
+  @media (min-width: ${WIDE}px) { .hb-grid { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); } }
+
+  /* C: one question at a time */
+  .hc { max-width: 560px; margin: 0 auto; display: grid; gap: 20px; }
+  .hc-steps { display: flex; gap: 6px; }
+  .hc-steps i { width: 30px; height: 6px; border-radius: 3px; background: var(--line); }
+  .hc-steps i.on { background: var(--primary); }
+  .hc-q { margin: 0; font-size: clamp(34px, 10vw, 46px); font-weight: 800; line-height: 1.05; letter-spacing: -0.02em; }
+  .hc-list { display: grid; gap: 12px; }
+  .hc-opt { min-height: 80px; border: 1px solid var(--line); border-radius: 24px; background: var(--surface); color: var(--ink); display: flex; align-items: center; gap: 16px; padding: 12px 18px; text-align: left; cursor: pointer; width: 100%; }
+  .hc-opt:hover, .hc-opt:focus-visible { border-color: var(--primary); }
+  .hc-opt .avatar { width: 50px; height: 50px; font-size: 20px; }
+  .hc-opt .n { display: block; font-size: 23px; font-weight: 700; overflow-wrap: anywhere; }
+  .hc-opt .s { font-size: 15px; color: var(--muted); }
+  .hc-sentence { margin: 0; font-size: clamp(26px, 7.5vw, 34px); font-weight: 700; line-height: 1.45; }
+  .hc-sentence b { background: var(--sunk); border-radius: 12px; padding: 0 10px; color: var(--primary); white-space: nowrap; }
+  .hc-info { display: flex; gap: 12px; align-items: flex-start; background: var(--sunk); border-radius: 18px; padding: 14px 16px; font-size: 15px; }
+  .hc-info.warn { background: var(--amber-soft); color: var(--amber); }
+  .hc-go { min-height: 68px; border-radius: 34px; border: 0; background: var(--primary); color: var(--primary-ink); font-size: 20px; font-weight: 800; cursor: pointer; width: 100%; }
+  .hc-links { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .hc-done { text-align: center; display: grid; gap: 16px; justify-items: center; padding-top: 24px; }
+  .hc-done .ok { width: 96px; height: 96px; border-radius: 50%; background: var(--primary); color: var(--primary-ink); display: grid; place-items: center; font-size: 48px; font-weight: 800; }
+
+  /* D: week */
+  .hd { display: grid; gap: 20px; align-items: start; }
+  .hd-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
+  .hd-nav { display: flex; gap: 8px; }
+  .hd-nav button { min-width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-weight: 600; cursor: pointer; padding: 0 14px; }
+  .hd-wrap { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); overflow-x: auto; }
+  .hd-grid { display: grid; grid-template-columns: minmax(150px, 200px) repeat(7, minmax(48px, 1fr)); min-width: 560px; }
+  @media (max-width: 599px) { .hd-grid { grid-template-columns: 128px repeat(7, minmax(46px, 1fr)); min-width: 450px; } .hd-row { padding-left: 10px; gap: 8px; } .hd-row .avatar { display: none; } }
+  .hd-h b { display: block; font-size: 15px; color: var(--ink); }
+  .hd-h.today b { color: var(--primary); }
+  .hd-grid > * { border-bottom: 1px solid var(--line); }
+  .hd-grid .hd-h { padding: 12px 4px; font-size: 13px; font-weight: 650; color: var(--muted); text-align: center; background: var(--sunk); }
+  .hd-grid .hd-h.first { text-align: left; padding-left: 14px; position: sticky; left: 0; z-index: 2; }
+  .hd-grid .hd-h.today { color: var(--primary); }
+  .hd-row { padding: 12px 10px 12px 14px; display: flex; gap: 10px; align-items: center; position: sticky; left: 0; background: var(--surface); z-index: 1; min-width: 0; }
+  .hd-row .w { min-width: 0; }
+  .hd-row strong { display: block; font-size: 15px; font-weight: 650; overflow-wrap: anywhere; }
+  .hd-row span.p { font-size: 13px; color: var(--muted); }
+  .hd-cell { padding: 10px 2px; display: flex; flex-wrap: wrap; gap: 5px; align-content: center; justify-content: center; min-height: 64px; }
+  .hd-cell.today { background: color-mix(in srgb, var(--primary) 7%, var(--surface)); }
+  .hd-dot { width: 20px; height: 20px; border-radius: 50%; border: 0; padding: 0; cursor: pointer; background: var(--primary); }
+  .hd-dot.miss { background: none; border: 2px solid var(--amber); }
+  .hd-dot.plan { background: none; border: 2px dashed var(--muted); cursor: default; }
+  .hd-legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; color: var(--muted); align-items: center; }
+  .hd-legend span { display: inline-flex; gap: 6px; align-items: center; }
+  .hd-legend i { width: 12px; height: 12px; border-radius: 50%; background: var(--primary); display: inline-block; box-sizing: border-box; }
+  .hd-legend i.miss { background: none; border: 2px solid var(--amber); }
+  .hd-legend i.plan { background: none; border: 2px dashed var(--muted); }
+  .hd-side { display: grid; gap: 18px; }
+  @media (min-width: ${WIDE}px) {
+    .hd { grid-template-columns: minmax(0, 1fr) minmax(330px, 400px); }
+    .hd-side .cta { display: none; }
+  }
+`;
+
+const LayoutMixin = {
+  /* which layout */
+  _layoutChoice() { const v = this._lsGet("dosary.layout"); return LAYOUTS.includes(v) ? v : "auto"; },
+  _layout() {
+    const c = this._layoutChoice();
+    if (c !== "auto") return c;
+    return window.innerWidth >= WIDE ? "d" : "a";
+  },
+  _isNew() { return this._layout() !== "classic"; },
+  _wide() { return window.innerWidth >= WIDE; },
+
+  _applyLayout() {
+    if (!this._built) return;
+    const lay = this._layout();
+    this._lay = lay;
+    ["classic", "a", "b", "c", "d"].forEach((l) => this.classList.toggle(`lay-${l}`, l === lay));
+    this.classList.toggle("lay-new", lay !== "classic");
+    const home = this.shadowRoot.querySelector('nav button[data-tab="home"]');
+    const log = this.shadowRoot.querySelector('nav button[data-tab="log"]');
+    home.hidden = lay === "classic";
+    log.hidden = lay !== "classic";
+    if (lay !== "classic") home.textContent = this.t(`layout.home_${lay}`);
+    if (lay === "classic" && this._tabName === "home") this._tabName = "log";
+    if (lay !== "classic" && this._tabName === "log") this._tabName = "home";
+    this.$("home").innerHTML = this._homeSkeleton(lay);
+    this._closeSheet(true);
+    this._placeForm();
+    this._tab(this._tabName, true);
+    this._renderHome();
+    this._renderLayoutSeg();
+  },
+
+  _homeSkeleton(lay) {
+    if (lay === "a") return `<div class="ha"><div id="homeMain"></div><aside class="inline-form" id="inlineForm"></aside></div>`;
+    if (lay === "d") return `<div class="hd"><div id="homeMain"></div><aside class="hd-side"><div id="homeNext"></div><button class="cta" data-open="1">${esc(this.t("layout.log_dose"))}</button><div class="inline-form" id="inlineForm"></div></aside></div>`;
+    return `<div id="homeMain"></div>`;
+  },
+
+  /* where the full form lives: the classic tab, a side column (wide A/D) or the sheet */
+  _placeForm() {
+    const form = this.$("formPanel");
+    if (!form) return;
+    if (this._sheetOpen) { if (form.parentNode !== this.$("sheetBody")) this.$("sheetBody").appendChild(form); return; }
+    const slot = this.$("inlineForm");
+    if (slot && this._wide() && this._isNew()) { if (form.parentNode !== slot) slot.appendChild(form); return; }
+    if (form.parentNode !== this._formHome) this._formHome.insertBefore(form, this._formHome.firstChild);
+  },
+
+  _formInline() { const s = this.$("inlineForm"); return !!(s && this._isNew() && this._wide()); },
+
+  _openSheet() {
+    if (this._formInline() && this._tabName === "home") {
+      this._placeForm();
+      this.$("formPanel").scrollIntoView({ behavior: "smooth", block: "start" });
+      return;
+    }
+    this._sheetOpen = true;
+    this.$("sheetTitle").textContent = this.t(this._form.editing ? "form.editing" : "layout.log_dose");
+    this.$("sheet").hidden = false;
+    this._placeForm();
+    this.$("sheetBody").scrollTop = 0;
+    this.$("sheetClose").focus();
+  },
+
+  _closeSheet(silent) {
+    if (!this._sheetOpen) return;
+    this._sheetOpen = false;
+    this.$("sheet").hidden = true;
+    if (!silent && this._form.editing) this._stopEdit();
+    this._placeForm();
+  },
+
+  /* fill the form for a person and/or medication and show it */
+  _openForm(person, medication) {
+    this._resetForm();
+    if (person) this._form.person = person;
+    this._form.medication = medication || "";
+    if (person && !this._people().some((p) => same(p, person))) this._form.person = person;
+    this._suggestDose();
+    this._renderLog();
+    this._openSheet();
+  },
+
+  /* doses */
+  _suggestFor(person, medication) {
+    const withDose = this._sorted().filter((e) => e.dose_amount && same(e.medication, medication));
+    const pick = withDose.find((e) => same(e.person, person)) || withDose[0];
+    return pick ? { amount: pick.dose_amount, unit: pick.dose_unit || "mg" } : { amount: "", unit: "" };
+  },
+
+  _lastFor(person, medication) {
+    return this._sorted().find((e) => same(e.person, person) && (!medication || same(e.medication, medication)) && e.status !== "skipped");
+  },
+
+  async _quickLog(person, medication, opts = {}) {
+    const d = new Date();
+    const dose = opts.amount !== undefined ? opts : this._suggestFor(person, medication);
+    const warning = this._doseWarning(person, medication, d);
+    if (warning && !(await this._confirm(`${warning}\n\n${this.t("warn.continue")}`, this.t("dialog.log_anyway")))) return null;
+    const before = new Set(this._data.entries.map((e) => e.id));
+    try {
+      const data = await this._api("POST", "entries", {
+        person, medication, taken_at: toTakenAt(d), dose_amount: dose.amount || "", dose_unit: dose.amount ? dose.unit : "",
+        notes: (opts.notes || "").trim(), status: "taken",
+      });
+      const added = data.entries.find((e) => !before.has(e.id));
+      this._lsSet("dosary.lastPerson", person);
+      this._lsSet("dosary.lastMedication", medication);
+      this._apply(data);
+      const r = this._settings.reminders.find((x) => x.mode === "interval" && x.enabled && same(x.person, person) && same(x.medication, medication));
+      const due = r && this._nextDue(r);
+      const msg = due
+        ? this.t("layout.given_next", { medication, person, time: toTimeStr(d), next: toTimeStr(due) })
+        : this.t("toast.logged", { medication, person, time: toTimeStr(d) });
+      if (added) this._toast(msg, { label: this.t("layout.undo"), run: () => this._undo(added.id) });
+      else this._toast(msg);
+      return added || {};
+    } catch (err) {
+      this._toast(this.t("toast.not_saved", { error: this._errMsg(err) }));
+      return null;
+    }
+  },
+
+  async _undo(id) {
+    try {
+      this._apply(await this._api("DELETE", `entries/${encodeURIComponent(id)}`));
+      this._toast(this.t("layout.undone"));
+    } catch (err) {
+      this._toast(this.t("toast.not_deleted", { error: this._errMsg(err) }));
+    }
+  },
+
+  async _skipNext(rid, at) {
+    try {
+      const res = await this._api("POST", `reminders/${encodeURIComponent(rid)}/skip`, { at });
+      this._apply(res);
+      this._toast(this.t("toast.reminder_skipped", { time: at.slice(11), devices: res.devices.join(", "), account: res.account }));
+    } catch (err) {
+      this._toast(this.t("toast.not_saved", { error: this._errMsg(err) }));
+    }
+  },
+
+  /* reminders due soon, soonest first */
+  _dueSoon(hours = 24) {
+    const limit = Date.now() + hours * 3600000;
+    return this._settings.reminders
+      .map((r) => ({ r, due: this._nextDue(r) }))
+      .filter((x) => x.due && x.due.getTime() <= limit)
+      .sort((a, b) => a.due - b.due);
+  },
+
+  _nextCard() {
+    const n = this._dueSoon(24)[0];
+    if (!n) return `<div class="next-card none">${esc(this.t("today.no_upcoming"))}</div>`;
+    const { r, due } = n;
+    const dose = this._suggestFor(r.person, r.medication);
+    const doseTxt = dose.amount ? ` ${this._doseText(dose.amount, dose.unit)}` : "";
+    const sub = r.mode === "interval" ? this.t("reminders.every", { interval: this._fmtDuration(r.interval_h) }) : this.t("reminders.at", { times: r.times.join(", ") });
+    return `<section class="next-card" aria-label="${esc(this.t("today.upcoming"))}">
+      <div class="row"><p class="lbl">${esc(this.t("layout.next_in", { when: this._ago(due) }))}</p><p class="big">${toTimeStr(due)}</p></div>
+      <div class="what"><span class="avatar lg" style="--c:${colorFor(r.person)}">${esc(initials(r.person))}</span>
+        <div><p class="m">${esc(r.medication + doseTxt)}</p><p class="s">${esc(r.person)} · ${esc(sub)}</p></div></div>
+      <div class="btns">
+        <button class="go" data-quick-p="${esc(r.person)}" data-quick-m="${esc(r.medication)}">${esc(this.t("layout.give_now"))}</button>
+        <button class="skip" data-skip-r="${esc(r.id)}" data-skip-at="${toTakenAt(due)}">${esc(this.t("layout.skip_this"))}</button>
+      </div></section>`;
+  },
+
+  /* render */
+  _renderHome() {
+    if (!this._built || !this._isNew() || !this.$("homeMain")) return;
+    const lay = this._lay;
+    if (lay === "a") this._renderA();
+    else if (lay === "b") this._renderB();
+    else if (lay === "c") this._renderC();
+    else if (lay === "d") this._renderD();
+    this._placeForm();
+  },
+
+  _todayItems() {
+    const today = toDateStr(new Date());
+    const items = this._sorted().filter((e) => e.taken_at.startsWith(today)).map((e) => ({ at: parseTakenAt(e.taken_at), e }));
+    for (const { r, due } of this._dueSoon(24)) if (toDateStr(due) === today) items.push({ at: due, r });
+    return items.sort((a, b) => a.at - b.at);
+  },
+
+  _renderA() {
+    const items = this._todayItems();
+    const done = items.filter((x) => x.e).length, todo = items.length - done;
+    const now = new Date();
+    const date = now.toLocaleDateString(this._locale, { weekday: "long", day: "numeric", month: "long" });
+    const li = items.map((x) => {
+      if (x.r) {
+        return `<li class="plan"><span class="t">${toTimeStr(x.at)}</span><span class="rail"><span class="dot plan"></span><span class="rl"></span></span>
+          <div class="body"><p class="m">${esc(x.r.medication)} · ${esc(x.r.person)}</p><p class="s">${esc(this.t("layout.planned"))}</p></div><span></span></li>`;
+      }
+      const e = x.e, skipped = e.status === "skipped";
+      const dose = !skipped && e.dose_amount ? ` ${this._doseText(e.dose_amount, e.dose_unit)}` : "";
+      const sub = skipped ? this.t("history.skipped") + (e.notes ? ` · ${e.notes}` : "") : [e.notes, e.logged_by && !same(e.logged_by, e.person) ? this.t("history.logged_by", { name: e.logged_by }) : ""].filter(Boolean).join(" · ");
+      return `<li class="${skipped ? "miss" : ""}"><span class="t">${toTimeStr(x.at)}</span><span class="rail"><span class="dot${skipped ? " miss" : ""}"></span><span class="rl"></span></span>
+        <div class="body"><p class="m">${esc(e.medication + dose)} · ${esc(e.person)}</p>${sub ? `<p class="s">${esc(sub)}</p>` : ""}</div>
+        <button class="edit" data-edit="${esc(e.id)}">${esc(this.t("history.edit"))}</button></li>`;
+    }).join("");
+    this.$("homeMain").innerHTML = `
+      <div style="display:grid;gap:18px">
+        <div class="ha-head"><div><p class="h-sub">${esc(date.charAt(0).toUpperCase() + date.slice(1))}</p><h1 class="h-title">${esc(this.t("today.title"))}</h1></div>
+          <p class="h-sub">${esc(this.t("layout.summary", { done, todo }))}</p></div>
+        ${this._nextCard()}
+        <h2 style="margin:4px 0 0">${esc(this.t("layout.day"))}</h2>
+        ${items.length ? `<ol class="ha-line">${li}</ol>` : `<p class="empty">${esc(this.t("today.empty"))}</p>`}
+        <div class="ha-cta"><button class="cta" data-open="1">${esc(this.t("layout.log_dose"))}</button></div>
+      </div>`;
+  },
+
+  _renderB() {
+    const person = this._bPerson && this._people().find((p) => same(p, this._bPerson));
+    if (person) return this._renderBPerson(person);
+    this._bPerson = "";
+    const next = this._dueSoon(24)[0];
+    const banner = next ? `<button class="hb-banner" data-bperson="${esc(next.r.person)}"><span style="flex:1"><strong>${esc(this.t("layout.b_next", { person: next.r.person, time: toTimeStr(next.due) }))}</strong><span>${esc(next.r.medication)} · ${esc(this._ago(next.due))}</span></span><span aria-hidden="true">›</span></button>` : "";
+    const cards = this._people().map((p) => {
+      const last = this._lastFor(p);
+      const mine = this._dueSoon(48).find((x) => same(x.r.person, p));
+      let progress = "";
+      if (mine && mine.r.mode === "interval") {
+        const lastM = this._lastFor(p, mine.r.medication);
+        if (lastM) {
+          const span = mine.due - parseTakenAt(lastM.taken_at);
+          const pct = Math.max(4, Math.min(100, Math.round(100 * (Date.now() - parseTakenAt(lastM.taken_at)) / span)));
+          progress = `<span class="pg"><i style="width:${pct}%"></i></span>`;
+        }
+      }
+      return `<button class="hb-card" style="--c:${colorFor(p)}" data-bperson="${esc(p)}">
+        <span class="av">${esc(initials(p))}</span>
+        <span class="n">${esc(p)}</span>
+        <span class="l">${last ? esc(`${last.medication} · ${this._ago(parseTakenAt(last.taken_at))}`) : esc(this.t("layout.nothing_yet"))}</span>
+        ${progress}${mine ? `<span class="nx">${esc(this.t("layout.next_at", { time: toTimeStr(mine.due) }))}</span>` : ""}
+      </button>`;
+    }).join("");
+    const hour = new Date().getHours();
+    const hello = this.t(hour < 12 ? "layout.hello_morning" : hour < 20 ? "layout.hello_afternoon" : "layout.hello_evening");
+    this.$("homeMain").innerHTML = `<div class="hb">
+      <div><p class="h-sub">${esc(hello)}</p><h1 class="h-title">${esc(this.t("layout.b_title"))}</h1></div>
+      ${banner}
+      ${cards ? `<div class="hb-grid">${cards}</div>` : `<p class="empty">${esc(this.t("settings.people_empty"))}</p>`}
+      <button class="hb-other" data-open="1">${esc(this.t("layout.log_other"))}</button>
+    </div>`;
+  },
+
+  _renderBPerson(p) {
+    const today = toDateStr(new Date());
+    const recent = this._sorted().filter((e) => same(e.person, p));
+    const meds = [];
+    const add = (m) => { if (m && !meds.some((x) => same(x, m))) meds.push(m); };
+    this._dueSoon(72).filter((x) => same(x.r.person, p)).forEach((x) => add(x.r.medication));
+    this._settings.reminders.filter((r) => r.enabled && same(r.person, p)).forEach((r) => add(r.medication));
+    recent.filter((e) => Date.now() - parseTakenAt(e.taken_at) < 30 * 86400000).forEach((e) => add(e.medication));
+    const tiles = meds.slice(0, 8).map((m, i) => {
+      const dose = this._suggestFor(p, m);
+      const last = this._lastFor(p, m);
+      const due = this._dueSoon(72).find((x) => same(x.r.person, p) && same(x.r.medication, m));
+      const sub = [last ? this._ago(parseTakenAt(last.taken_at)) : this.t("layout.never"), due ? this.t("layout.next_at", { time: toTimeStr(due.due) }) : ""].filter(Boolean).join(" · ");
+      return `<div class="hb-med${i === 0 && due ? " due" : ""}">
+        <div><p class="m">${esc(m)}${dose.amount ? ` ${esc(this._doseText(dose.amount, dose.unit))}` : ""}</p><p class="s">${esc(sub)}</p></div>
+        <div class="acts"><button class="btn" data-quick-p="${esc(p)}" data-quick-m="${esc(m)}">${esc(this.t("layout.give_now"))}</button>
+        <button class="link" data-open="1" data-open-p="${esc(p)}" data-open-m="${esc(m)}">${esc(this.t("layout.other_dose"))}</button></div>
+      </div>`;
+    }).join("");
+    const todayList = recent.filter((e) => e.taken_at.startsWith(today));
+    this.$("homeMain").innerHTML = `<div class="hb">
+      <div><button class="link" data-bback="1">‹ ${esc(this.t("layout.back"))}</button></div>
+      <div class="hb-head" style="--c:${colorFor(p)}"><span class="av">${esc(initials(p))}</span>
+        <div><h1 class="h-title" style="font-size:30px">${esc(p)}</h1><p class="h-sub">${esc(this.t("layout.doses_today", { n: todayList.length }))}</p></div></div>
+      <h2 style="margin:0">${esc(this.t("layout.give_med"))}</h2>
+      ${tiles ? `<div class="hb-meds">${tiles}</div>` : ""}
+      <button class="hb-other" data-open="1" data-open-p="${esc(p)}">${esc(this.t("layout.other_med"))}</button>
+      <div class="panel"><h2>${esc(this.t("today.title"))}</h2><div class="compact">${todayList.length ? todayList.map((e) => this._doseRow(e, true)).join("") : `<div class="empty">${esc(this.t("today.empty"))}</div>`}</div></div>
+    </div>`;
+  },
+
+  _renderC() {
+    const c = this._c || (this._c = { step: 1 });
+    const steps = (n) => `<div class="hc-steps" aria-label="${esc(this.t("layout.step", { n, total: 3 }))}">${[1, 2, 3].map((i) => `<i class="${i <= n ? "on" : ""}"></i>`).join("")}</div>`;
+    const top = (n) => `<div style="display:flex;justify-content:space-between;align-items:center">${n > 1 ? `<button class="link" data-cback="1">‹ ${esc(this.t("layout.back"))}</button>` : `<span></span>`}${steps(n)}</div>`;
+    let html = "";
+    if (c.step === 4) {
+      html = `<div class="hc-done"><h1 class="hc-q" style="font-size:36px">${esc(this.t("layout.c_done"))}</h1>
+        <p class="h-sub" style="font-size:16px">${esc(c.doneText || "")}</p>
+        ${c.undoId ? `<button class="btn quiet" data-cundo="1">${esc(this.t("layout.undo"))}</button>` : ""}
+        <button class="hc-go" data-cagain="1">${esc(this.t("layout.c_again"))}</button></div>`;
+    } else if (c.step === 1) {
+      const opts = this._people().map((p) => {
+        const last = this._lastFor(p);
+        const due = this._dueSoon(24).find((x) => same(x.r.person, p));
+        const sub = [last ? `${last.medication} · ${this._ago(parseTakenAt(last.taken_at))}` : this.t("layout.nothing_yet"), due ? this.t("layout.next_at", { time: toTimeStr(due.due) }) : ""].filter(Boolean).join(" · ");
+        return `<button class="hc-opt" data-cperson="${esc(p)}"><span class="avatar" style="--c:${colorFor(p)}">${esc(initials(p))}</span><span><span class="n">${esc(p)}</span><span class="s">${esc(sub)}</span></span></button>`;
+      }).join("");
+      html = `${top(1)}<div><p class="h-sub">${esc(this.t("layout.step", { n: 1, total: 3 }))}</p><h1 class="hc-q">${esc(this.t("layout.c_who"))}</h1></div>
+        <div class="hc-list">${opts}</div>
+        <div class="hc-links"><button class="link" data-open="1">${esc(this.t("form.other_person"))}</button><button class="link" data-tab="history">${esc(this.t("nav.history"))}</button></div>`;
+    } else if (c.step === 2) {
+      const meds = this._medNames();
+      const opts = meds.map((m) => {
+        const last = this._lastFor(c.person, m);
+        const dose = this._suggestFor(c.person, m);
+        const sub = [dose.amount ? this._doseText(dose.amount, dose.unit) : "", last ? this._ago(parseTakenAt(last.taken_at)) : ""].filter(Boolean).join(" · ");
+        return `<button class="hc-opt" data-cmed="${esc(m)}"><span><span class="n">${esc(m)}</span>${sub ? `<span class="s">${esc(sub)}</span>` : ""}</span></button>`;
+      }).join("");
+      html = `${top(2)}<div><p class="h-sub">${esc(c.person)}</p><h1 class="hc-q">${esc(this.t("layout.c_what"))}</h1></div>
+        <div class="hc-list">${opts}</div>
+        <div class="hc-links"><button class="link" data-open="1" data-open-p="${esc(c.person)}">${esc(this.t("form.other_medication"))}</button></div>`;
+    } else {
+      const dose = this._suggestFor(c.person, c.med);
+      const now = new Date();
+      const warn = this._doseWarning(c.person, c.med, now);
+      const last = this._lastFor(c.person, c.med);
+      const r = this._settings.reminders.find((x) => x.mode === "interval" && x.enabled && same(x.person, c.person) && same(x.medication, c.med));
+      const nextAfter = r ? new Date(now.getTime() + r.interval_h * 3600000) : null;
+      const info = warn
+        ? `<div class="hc-info warn" role="status">${esc(warn)}</div>`
+        : `<div class="hc-info">${esc(last ? this.t("layout.c_last", { when: this._ago(parseTakenAt(last.taken_at)) }) : this.t("layout.c_first"))}</div>`;
+      html = `${top(3)}<div><p class="h-sub">${esc(this.t("layout.c_confirm"))}</p>
+        <p class="hc-sentence"><b>${esc(c.person)}</b> ${esc(this.t("layout.c_takes"))} <b>${esc(c.med)}</b>${dose.amount ? ` <b>${esc(this._doseText(dose.amount, dose.unit))}</b>` : ""} <b>${esc(this.t("layout.now"))}</b></p></div>
+        ${info}
+        <label class="form-grid" style="gap:8px"><span style="font-size:15px;color:var(--muted)">${esc(this.t("form.notes"))}</span><input class="field" id="cNote" maxlength="200" placeholder="${esc(this.t("form.notes_placeholder"))}" autocomplete="off" value="${esc(c.note || "")}"></label>
+        ${r && nextAfter ? `<p class="h-sub" style="font-size:15px">${esc(this.t("layout.c_reminder", { interval: this._fmtDuration(r.interval_h), time: toTimeStr(nextAfter) }))}</p>` : ""}
+        <button class="hc-go" data-cconfirm="1">${esc(this.t("layout.c_go"))}</button>
+        <div class="hc-links"><button class="link" data-open="1" data-open-p="${esc(c.person)}" data-open-m="${esc(c.med)}">${esc(this.t("layout.c_change"))}</button></div>`;
+    }
+    const keep = this.shadowRoot.activeElement && this.shadowRoot.activeElement.id === "cNote";
+    if (keep) return;
+    this.$("homeMain").innerHTML = `<div class="hc">${html}</div>`;
+  },
+
+  async _cConfirm() {
+    const c = this._c;
+    const note = this.$("cNote") ? this.$("cNote").value : "";
+    const added = await this._quickLog(c.person, c.med, { ...this._suggestFor(c.person, c.med), notes: note });
+    if (!added) return;
+    this._c = { step: 4, undoId: added.id, doneText: `${c.med} · ${c.person} · ${toTimeStr(new Date())}` };
+    this._renderHome();
+  },
+
+  /* D: the week as a pill organiser */
+  _weekStart(offset) {
+    const d = new Date(); d.setHours(0, 0, 0, 0);
+    d.setDate(d.getDate() - ((d.getDay() + 6) % 7) + 7 * offset);
+    return d;
+  },
+
+  _planned(from, to) {
+    const out = [];
+    const now = new Date();
+    for (const r of this._settings.reminders) {
+      if (!r.enabled) continue;
+      const until = r.ends_at ? parseTakenAt(r.ends_at) : null;
+      if (r.mode === "interval") {
+        let due = this._nextDue(r, true);
+        let guard = 0;
+        while (due && due < to && guard++ < 200) {
+          if (until && due >= until) break;
+          if (due >= from && due > now) out.push({ r, at: due });
+          due = new Date(due.getTime() + r.interval_h * 3600000);
+        }
+      } else {
+        for (let d = new Date(from); d < to; d.setDate(d.getDate() + 1)) {
+          for (const tm of r.times) {
+            const [hh, mm] = tm.split(":").map(Number);
+            const at = new Date(d); at.setHours(hh, mm, 0, 0);
+            if (at > now && (!r.until || toDateStr(at) <= r.until)) out.push({ r, at });
+          }
+        }
+      }
+    }
+    return out;
+  },
+
+  _renderD() {
+    const off = this._dWeek || 0;
+    const start = this._weekStart(off);
+    const end = new Date(start); end.setDate(end.getDate() + 7);
+    const days = [...Array(7)].map((_, i) => { const d = new Date(start); d.setDate(d.getDate() + i); return d; });
+    const today = toDateStr(new Date());
+    const entries = this._data.entries.filter((e) => { const d = parseTakenAt(e.taken_at); return d >= start && d < end; });
+    const planned = this._planned(start, end);
+    const keys = [];
+    const key = (p, m) => { if (!keys.some((k) => same(k.p, p) && same(k.m, m))) keys.push({ p, m }); };
+    entries.forEach((e) => key(e.person, e.medication));
+    planned.forEach((x) => key(x.r.person, x.r.medication));
+    keys.sort((a, b) => byName(a.p, b.p) || byName(a.m, b.m));
+    const head = `<span class="hd-h first">${esc(this.t("layout.d_row"))}</span>` + days.map((d) => {
+      const wd = d.toLocaleDateString(this._locale, { weekday: "short" }).replace(/[.,]/g, "").slice(0, 3);
+      return `<span class="hd-h${toDateStr(d) === today ? " today" : ""}">${esc(wd.charAt(0).toUpperCase() + wd.slice(1))}<b>${d.getDate()}</b></span>`;
+    }).join("");
+    const rows = keys.map(({ p, m }) => {
+      const r = this._settings.reminders.find((x) => x.enabled && same(x.person, p) && same(x.medication, m));
+      const sub = r ? (r.mode === "interval" ? this.t("reminders.every", { interval: this._fmtDuration(r.interval_h) }) : this.t("reminders.at", { times: r.times.join(", ") })) : "";
+      const cells = days.map((d) => {
+        const ds = toDateStr(d);
+        const dots = entries.filter((e) => same(e.person, p) && same(e.medication, m) && e.taken_at.startsWith(ds)).sort((a, b) => a.taken_at.localeCompare(b.taken_at)).map((e) => {
+          const label = `${e.taken_at.slice(11)} · ${e.status === "skipped" ? this.t("history.skipped") : this._doseText(e.dose_amount, e.dose_unit) || e.medication}${e.notes ? ` · ${e.notes}` : ""}`;
+          return `<button class="hd-dot${e.status === "skipped" ? " miss" : ""}" data-edit="${esc(e.id)}" title="${esc(label)}" aria-label="${esc(`${m}, ${p}: ${label}`)}"></button>`;
+        }).join("") + planned.filter((x) => same(x.r.person, p) && same(x.r.medication, m) && toDateStr(x.at) === ds).map((x) => `<span class="hd-dot plan" title="${esc(`${toTimeStr(x.at)} · ${this.t("layout.planned")}`)}"></span>`).join("");
+        return `<div class="hd-cell${ds === today ? " today" : ""}">${dots}</div>`;
+      }).join("");
+      return `<div class="hd-row"><span class="avatar" style="--c:${colorFor(p)}">${esc(initials(p))}</span><span class="w"><strong>${esc(m)}</strong><span class="p">${esc(p)}${sub ? ` · ${esc(sub)}` : ""}</span></span></div>${cells}`;
+    }).join("");
+    const last = new Date(end); last.setDate(last.getDate() - 1);
+    const range = `${start.toLocaleDateString(this._locale, { day: "numeric", month: "short" })} – ${last.toLocaleDateString(this._locale, { day: "numeric", month: "short" })}`;
+    this.$("homeMain").innerHTML = `<div style="display:grid;gap:16px;min-width:0">
+      <div class="hd-head"><div><p class="h-sub">${esc(range)}</p><h1 class="h-title">${esc(this.t(off === 0 ? "layout.d_this" : "layout.d_week"))}</h1></div>
+        <div class="hd-nav"><button data-dweek="-1" aria-label="${esc(this.t("layout.d_prev"))}">‹</button><button data-dweek="0">${esc(this.t("time.today"))}</button><button data-dweek="1" aria-label="${esc(this.t("layout.d_next"))}">›</button></div></div>
+      <div class="hd-wrap">${keys.length ? `<div class="hd-grid">${head}${rows}</div>` : `<p class="empty" style="padding:16px">${esc(this.t("layout.d_empty"))}</p>`}</div>
+      <div class="hd-legend"><span><i></i>${esc(this.t("history.f_taken"))}</span><span><i class="miss"></i>${esc(this.t("history.f_skipped"))}</span><span><i class="plan"></i>${esc(this.t("layout.planned"))}</span><span>${esc(this.t("layout.d_hint"))}</span></div>
+    </div>`;
+    this.$("homeNext").innerHTML = this._nextCard();
+    // On a narrow screen the grid scrolls sideways: bring today's column into view.
+    const wrap = this.shadowRoot.querySelector(".hd-wrap");
+    const col = wrap && wrap.querySelector(".hd-h.today");
+    if (wrap && col && wrap.scrollWidth > wrap.clientWidth) {
+      const first = wrap.querySelector(".hd-h.first").offsetWidth;
+      wrap.scrollLeft = Math.max(0, col.offsetLeft - first - col.offsetWidth);
+    }
+  },
+
+  /* clicks on the home screens */
+  async _onHomeClick(e) {
+    const b = e.target.closest("button");
+    if (!b) return;
+    const d = b.dataset;
+    if (d.quickP) { await this._quickLog(d.quickP, d.quickM); return; }
+    if (d.skipR) { await this._skipNext(d.skipR, d.skipAt); return; }
+    if (d.edit) { this._startEdit(d.edit); return; }
+    if (d.del) { this._delete(d.del); return; }
+    if (d.open) { this._openForm(d.openP || "", d.openM || ""); return; }
+    if (d.tab) { this._tab(d.tab); return; }
+    if (d.bperson) { this._bPerson = d.bperson; this._renderHome(); window.scrollTo(0, 0); return; }
+    if (d.bback) { this._bPerson = ""; this._renderHome(); return; }
+    if (d.cperson) { this._c = { step: 2, person: d.cperson }; this._renderHome(); window.scrollTo(0, 0); return; }
+    if (d.cmed) { this._c = { ...this._c, step: 3, med: d.cmed, note: "" }; this._renderHome(); window.scrollTo(0, 0); return; }
+    if (d.cback) { const c = this._c; this._c = c.step === 3 ? { step: 2, person: c.person } : { step: 1 }; this._renderHome(); return; }
+    if (d.cconfirm) { await this._cConfirm(); return; }
+    if (d.cundo) { const id = this._c.undoId; this._c = { step: 1 }; await this._undo(id); this._renderHome(); return; }
+    if (d.cagain) { this._c = { step: 1 }; this._renderHome(); return; }
+    if (d.dweek !== undefined) { this._dWeek = d.dweek === "0" ? 0 : (this._dWeek || 0) + Number(d.dweek); this._renderHome(); }
+  },
+
+  _renderLayoutSeg() {
+    const seg = this.$("layoutSeg");
+    if (!seg) return;
+    const cur = this._layoutChoice();
+    seg.innerHTML = LAYOUTS.map((l) => `<button data-layout="${l}" aria-pressed="${l === cur}">${esc(this.t(`layout.name_${l}`))}</button>`).join("");
+  },
+
+  _onLayoutPick(e) {
+    const b = e.target.closest("button[data-layout]");
+    if (!b) return;
+    this._lsSet("dosary.layout", b.dataset.layout);
+    this._applyLayout();
+    this._toast(this.t("layout.changed", { name: this.t(`layout.name_${b.dataset.layout}`) }));
+  },
+
+  _onResize() {
+    clearTimeout(this._resizeTimer);
+    this._resizeTimer = setTimeout(() => {
+      if (!this._built) return;
+      if (this._layout() !== this._lay) this._applyLayout();
+      else { this._placeForm(); }
+    }, 150);
+  },
+};
+
+Object.assign(DosaryPanel.prototype, LayoutMixin);
+
+if (!customElements.get("dosary-panel")) {
+  customElements.define("dosary-panel", DosaryPanel);
+}

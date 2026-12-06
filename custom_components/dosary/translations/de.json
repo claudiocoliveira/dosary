@@ -1,0 +1,14 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Dosary",
+        "description": "Fügt der Seitenleiste eine Seite hinzu, um zu erfassen, wer welches Medikament wann eingenommen hat, mit Erinnerungen. Die Einträge werden in /config/dosary/doses.csv gespeichert."
+      }
+    },
+    "abort": {
+      "already_configured": "Dosary ist bereits eingerichtet.",
+      "single_instance_allowed": "Dosary ist bereits eingerichtet."
+    }
+  }
+}

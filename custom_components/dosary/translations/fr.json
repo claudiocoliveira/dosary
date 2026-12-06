@@ -1,0 +1,14 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Dosary",
+        "description": "Ajoute une page dans la barre latérale pour enregistrer qui a pris quel médicament et quand, avec des rappels. Les entrées sont stockées dans /config/dosary/doses.csv."
+      }
+    },
+    "abort": {
+      "already_configured": "Dosary est déjà configuré.",
+      "single_instance_allowed": "Dosary est déjà configuré."
+    }
+  }
+}
