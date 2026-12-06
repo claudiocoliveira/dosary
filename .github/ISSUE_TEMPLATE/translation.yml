@@ -1,0 +1,32 @@
+name: Translation
+description: Report a wrong or awkward translation, or offer a new language.
+title: "[Translation]: "
+labels: ["translation"]
+body:
+  - type: dropdown
+    id: language
+    attributes:
+      label: Language
+      options:
+        - Deutsch
+        - English
+        - Español
+        - Français
+        - Italiano
+        - Português
+        - New language
+    validations:
+      required: true
+  - type: textarea
+    id: where
+    attributes:
+      label: Where does the text appear?
+      description: The screen and the current text, or the key from the language file (for example layout.give_now).
+    validations:
+      required: true
+  - type: textarea
+    id: suggestion
+    attributes:
+      label: Suggested text
+    validations:
+      required: true

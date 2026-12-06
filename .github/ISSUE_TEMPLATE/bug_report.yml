@@ -1,0 +1,103 @@
+name: Bug report
+description: Something in Dosary does not work as expected.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report this. Please do not include names, medications or other personal health details you would not want to be public.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: Describe the problem and what you expected to happen instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open Dosary
+        2. Go to ...
+        3. Tap ...
+    validations:
+      required: true
+  - type: input
+    id: dosary_version
+    attributes:
+      label: Dosary version
+      description: Shown in Settings > Devices & services > Dosary.
+      placeholder: "1.16.0"
+    validations:
+      required: true
+  - type: input
+    id: ha_version
+    attributes:
+      label: Home Assistant version
+      description: Shown in Settings > About.
+      placeholder: "2026.12.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Logging a dose
+        - History
+        - Reminders and alerts
+        - Phone notifications (Taken / Not taken buttons)
+        - Settings
+        - Appearance (layouts)
+        - Translations
+        - Installation or update
+        - Other
+    validations:
+      required: true
+  - type: dropdown
+    id: layout
+    attributes:
+      label: Appearance in use
+      options:
+        - Automatic
+        - Classic
+        - Timeline
+        - By person
+        - Step by step
+        - Weekly
+        - Not relevant
+  - type: dropdown
+    id: device
+    attributes:
+      label: Where does it happen?
+      multiple: true
+      options:
+        - Home Assistant app on Android
+        - Home Assistant app on iPhone
+        - Browser on a computer
+        - Browser on a phone or tablet
+        - Server side (alerts, files)
+  - type: dropdown
+    id: language
+    attributes:
+      label: Language
+      options:
+        - Deutsch
+        - English
+        - Español
+        - Français
+        - Italiano
+        - Português
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Relevant lines from Settings > System > Logs that mention dosary. Remove anything personal.
+      render: text
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots
+      description: Optional. Blur names or medications if you prefer.
