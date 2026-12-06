@@ -134,7 +134,6 @@
     "language_title": "Sprache",
     "language_auto": "Automatisch",
     "notify_title": "Empfänger der Benachrichtigungen",
-    "phone": "Telefon: {name}",
     "not_found": "(nicht gefunden)",
     "no_notify": "Keine Benachrichtigungsdienste gefunden. Installieren Sie die Home Assistant App auf den Telefonen.",
     "notify_hint_event": "Benachrichtigungen lösen auch das Ereignis dosary_alert aus, das Sie in einer Automatisierung nutzen können (zum Beispiel für eine SMS).",
@@ -158,9 +157,9 @@
     "sound_android_value": "Auf jedem Telefon festgelegt",
     "sound_ios_value": "Hier festgelegt",
     "alarm_toggle": "Weckermodus",
-    "rename": "Umbenennen",
-    "rename_save": "Speichern",
-    "new_name": "Neuer Name des Medikaments"
+    "account": "Konto {name}",
+    "general": "Allgemein",
+    "users_title": "Benutzer"
   },
   "toast": {
     "load_failed": "Laden nicht möglich: {error}",
@@ -203,15 +202,17 @@
     "alarm_off": "Benachrichtigungen folgen dem normalen Ton des Telefons",
     "reminder_skipped": "Erinnerung um {time} nur für das Konto {account} übersprungen ({devices}). Andere Telefone erhalten sie weiterhin.",
     "reminder_unskipped": "Erinnerung für das Konto {account} wiederhergestellt ({devices})",
-    "medication_renamed": "{old} heißt jetzt {name} im Verlauf und in den Erinnerungen",
     "medication_merged": "{old} wurde mit {name} zusammengeführt",
-    "updated_next": "Eintrag aktualisiert. Nächste Erinnerung {when}"
+    "updated_next": "Eintrag aktualisiert. Nächste Erinnerung {when}",
+    "person_merged": "{old} wurde mit {name} zusammengeführt",
+    "photo_bad": "Dieses Bild konnte nicht geöffnet werden"
   },
   "confirm": {
     "delete_entry": "Einnahme von {medication} für {person} ({when}) löschen?",
     "delete_reminder": "Erinnerung für {medication} von {person} löschen?",
     "remove_name": "{name} aus der Liste entfernen? Frühere Einträge bleiben erhalten.",
-    "merge_medication": "Das Medikament {name} existiert bereits. {old} mit {name} zusammenführen? Einnahmen und Erinnerungen von {old} gehen an {name}, die Limits von {name} bleiben erhalten."
+    "merge_medication": "Das Medikament {name} existiert bereits. {old} mit {name} zusammenführen? Einnahmen und Erinnerungen von {old} gehen an {name}, die Limits von {name} bleiben erhalten.",
+    "merge_person": "Die Person {name} gibt es bereits. {old} mit {name} zusammenführen? Die Einnahmen und Erinnerungen von {old} gehen auf {name} über."
   },
   "csv": {
     "date": "Datum",
@@ -245,7 +246,9 @@
     "bad_dose": "Ungültige Dosis",
     "bad_reminder": "Ungültige Erinnerung: Abstand in Stunden und Dauer in Tagen angeben",
     "no_devices": "Dieses Konto hat keine Telefone, die Benachrichtigungen erhalten. Wählen Sie sie in den Einstellungen.",
-    "name_taken": "Ein Medikament mit diesem Namen existiert bereits"
+    "name_taken": "Ein Medikament mit diesem Namen existiert bereits",
+    "forbidden": "Sie haben keine Berechtigung dafür. Fragen Sie einen Dosary-Administrator.",
+    "last_admin": "Es muss mindestens einen Administrator geben. Wählen Sie zuerst einen anderen aus."
   },
   "summary": {
     "pick": "Person und Medikament auswählen",
@@ -293,7 +296,8 @@
     "android_sound": "Unter Android wird der Ton auf jedem Telefon festgelegt. Öffnen Sie nach der ersten Benachrichtigung (oder dem Test) auf dem Telefon Einstellungen, Apps, Home Assistant, Benachrichtigungen und wählen Sie den Ton der Kategorie \"{channel}\". Dosary-Benachrichtigungen klingen dann anders als andere Home-Assistant-Benachrichtigungen.",
     "ios_sound": "Auf dem iPhone wird der Ton hier festgelegt, für alle iPhones. Geben Sie den Namen einer Tondatei mit Endung ein (zum Beispiel Fanfare.wav), wie er in der Home Assistant App unter Einstellungen, Companion App, Mitteilungen, Töne steht. Leer verwendet den Standardton.",
     "limits": "Optionale Sicherheitsprüfungen für jedes Medikament. Mindestabstand: Stunden, die zwischen zwei Einnahmen derselben Person liegen müssen. Maximum in 24 Stunden: Anzahl der Einnahmen, die dieselbe Person an einem Tag haben darf. Überschreitet eine Einnahme ein Limit, warnt die Seite und fragt nach einer Bestätigung, blockiert die Erfassung aber nie. Leer bedeutet keine Prüfung. Verwenden Sie die Werte aus dem Beipackzettel oder vom Arzt, da sie von Person und Dosis abhängen.",
-    "alarm": "Wenn aktiviert, sind Benachrichtigungen auch im Lautlos- oder Vibrationsmodus hörbar. Unter Android wird die Benachrichtigung mit maximaler Weckerlautstärke vorgelesen, danach kehrt die Lautstärke auf den vorherigen Wert zurück; die Benachrichtigung behält ihren eigenen Ton der Kategorie \"Dosary\". Auf dem iPhone sind es kritische Hinweise: Erlauben Sie kritische Hinweise für die Home Assistant App unter Einstellungen, Mitteilungen. Auf Samsung-Geräten kann „Nicht stören\" die Benachrichtigung stummschalten: Fügen Sie Home Assistant zu den Ausnahmen dieses Modus hinzu. Wenn deaktiviert, folgen Benachrichtigungen dem normalen Ton des Telefons."
+    "alarm": "Wenn aktiviert, sind Benachrichtigungen auch im Lautlos- oder Vibrationsmodus hörbar. Unter Android wird die Benachrichtigung mit maximaler Weckerlautstärke vorgelesen, danach kehrt die Lautstärke auf den vorherigen Wert zurück; die Benachrichtigung behält ihren eigenen Ton der Kategorie \"Dosary\". Auf dem iPhone sind es kritische Hinweise: Erlauben Sie kritische Hinweise für die Home Assistant App unter Einstellungen, Mitteilungen. Auf Samsung-Geräten kann „Nicht stören\" die Benachrichtigung stummschalten: Fügen Sie Home Assistant zu den Ausnahmen dieses Modus hinzu. Wenn deaktiviert, folgen Benachrichtigungen dem normalen Ton des Telefons.",
+    "users": "Administrator: alles, einschließlich Benutzer, Personen, Sprache und Ton. Einnahmen erfassen: schließt das Korrigieren oder Löschen eigener Einträge ein. Verlauf bearbeiten: jeden Eintrag korrigieren oder löschen. Medikamente: hinzufügen, umbenennen, entfernen und Grenzen festlegen. Erinnerungen: erstellen, ändern und löschen. Eigene Benachrichtigungen: wählen, welche eigenen Geräte benachrichtigt werden, und Benachrichtigungen nur für sich überspringen. Es muss immer mindestens einen Administrator geben. Neue Konten beginnen mit Einnahmen erfassen und Eigene Benachrichtigungen. Home-Assistant-Administratoren sind immer Dosary-Administratoren."
   },
   "layout": {
     "home_a": "Heute",
@@ -354,5 +358,44 @@
     "changed": "Darstellung: {name}",
     "close": "Schließen",
     "c_who": "Wer Hat Es Eingenommen?"
+  },
+  "meds": {
+    "search": "Medikament suchen",
+    "no_limits": "Keine Grenzen",
+    "min": "Mindestens {interval} zwischen Einnahmen",
+    "max": "Bis zu {n} pro Tag",
+    "edit": "Bearbeiten",
+    "close": "Schließen",
+    "no_match": "Kein Medikament entspricht der Suche"
+  },
+  "perm": {
+    "admin": "Administrator",
+    "log": "Einnahmen erfassen",
+    "history": "Verlauf bearbeiten",
+    "meds": "Medikamente",
+    "reminders": "Erinnerungen",
+    "alerts": "Eigene Benachrichtigungen",
+    "you": "Ihr Konto",
+    "no_users": "Es gibt keine Home-Assistant-Konten",
+    "ha_admin": "Home-Assistant-Administrator: immer Dosary-Administrator"
+  },
+  "people": {
+    "name": "Name",
+    "linked": "Home-Assistant-Profil: {name}",
+    "photo_change": "Foto Ändern",
+    "photo_remove": "Foto Entfernen",
+    "profile": "Home-Assistant-Profil",
+    "profile_none": "Keines",
+    "use_profile": "Es gibt einen Home-Assistant-Benutzer namens {name}. Dasselbe Profil verwenden? Das Home-Assistant-Foto erscheint dann in Dosary; ein in Dosary geändertes Foto ändert das in Home Assistant nicht.",
+    "use_profile_ok": "Profil Verwenden"
+  },
+  "crop": {
+    "title": "Foto Anpassen",
+    "zoom": "Zoom",
+    "hint": "Zum Positionieren ziehen. Zum Vergrößern den Regler, das Mausrad oder zwei Finger verwenden.",
+    "ok": "Foto Verwenden"
+  },
+  "update": {
+    "restart": "Aktualisierung unvollständig: Die Seite ist bereits Version {page}, der Server noch {server}. Starten Sie Home Assistant neu (Einstellungen › System › Neu starten), um sie abzuschließen."
   }
 }

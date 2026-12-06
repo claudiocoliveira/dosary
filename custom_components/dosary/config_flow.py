@@ -1,5 +1,3 @@
-"""UI setup (Settings > Devices & services)."""
-
 from __future__ import annotations
 
 from homeassistant import config_entries

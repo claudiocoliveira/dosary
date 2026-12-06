@@ -1,5 +1,3 @@
-"""Objects shared by the API, the alert engine and the sidebar panel."""
-
 from __future__ import annotations
 
 import os
@@ -9,6 +7,7 @@ from homeassistant.core import HomeAssistant
 
 from .alerts import AlertEngine
 from .const import NAME, PANEL_ELEMENT, PANEL_ICON, PANEL_JS, PANEL_URL, STATIC_URL, VERSION
+from .permissions import effective, initial
 from .i18n import Translator, load_languages, resolve_language
 from .store import DoseStore
 
@@ -27,16 +26,33 @@ class Runtime:
     async def async_setup(self) -> None:
         self.t = Translator(await self.hass.async_add_executor_job(load_languages))
         await self.store.async_load()
+        if self.store.needs_permissions:
+            users = await self.async_users()
+            await self.store.async_set_permissions(initial([(u.id, u.is_admin) for u in users]))
         await self.engine.async_load()
         mtime = await self.hass.async_add_executor_job(os.path.getmtime, os.path.join(WWW, PANEL_JS))
         self._module_url = f"{STATIC_URL}/{PANEL_JS}?v={VERSION}-{int(mtime)}"
         await self.async_update_panel()
 
+    async def async_users(self) -> list:
+        return [u for u in await self.hass.auth.async_get_users() if u.is_active and not u.system_generated]
+
+    async def async_perms(self, user) -> set[str]:
+        if user is None:
+            return set()
+        users = await self.async_users()
+        return effective(
+            self.store.settings.get("permissions", {}), user.id,
+            {u.id for u in users}, {u.id for u in users if u.is_admin},
+        )
+
+    def own_services(self, user_id: str) -> set[str]:
+        return {s for s, t in self.engine.targets().items() if t["user_id"] == user_id}
+
     def language(self) -> str:
         return resolve_language(self.store.settings.get("language"), self.hass.config.language)
 
     async def async_update_panel(self) -> None:
-        """Register the sidebar panel. The sidebar always shows the product name."""
         title = NAME
         if title == self._panel_title:
             return

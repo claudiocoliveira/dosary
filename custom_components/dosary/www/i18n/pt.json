@@ -134,9 +134,8 @@
     "language_title": "Idioma",
     "language_auto": "Automático",
     "notify_title": "Destinos dos Alertas",
-    "phone": "Telemóvel: {name}",
     "not_found": "(não encontrado)",
-    "no_notify": "Não há serviços de notificação. Instale a app Home Assistant nos telemóveis.",
+    "no_notify": "Não há serviços de notificação. Instale a app Home Assistant nos dispositivos.",
     "notify_hint_event": "Os alertas também geram o evento dosary_alert, que pode usar numa automação (por exemplo, para SMS).",
     "notify_hint_none": "Sem nada escolhido, os alertas aparecem só nas notificações do Home Assistant.",
     "test": "Enviar Alerta de Teste",
@@ -158,9 +157,9 @@
     "sound_android_value": "Definido em cada telemóvel",
     "sound_ios_value": "Definido aqui",
     "alarm_toggle": "Modo Despertador",
-    "rename": "Renomear",
-    "rename_save": "Guardar",
-    "new_name": "Novo nome do medicamento"
+    "account": "Conta {name}",
+    "general": "Geral",
+    "users_title": "Utilizadores"
   },
   "toast": {
     "load_failed": "Não foi possível carregar: {error}",
@@ -201,17 +200,19 @@
     "logged_with_reminder": "{medication} registado para {person} às {time}, com lembretes",
     "alarm_on": "Os alertas vão tocar em modo despertador",
     "alarm_off": "Os alertas seguem o som normal do telemóvel",
-    "reminder_skipped": "Aviso das {time} ignorado apenas para a conta {account} ({devices}). Os restantes telemóveis continuam a recebê-lo.",
+    "reminder_skipped": "Aviso das {time} ignorado apenas para a conta {account} ({devices}). Os restantes dispositivos continuam a recebê-lo.",
     "reminder_unskipped": "Aviso reposto para a conta {account} ({devices})",
-    "medication_renamed": "{old} passou a chamar-se {name} no histórico e nos lembretes",
     "medication_merged": "{old} foi agregado a {name}",
-    "updated_next": "Registo atualizado. Próximo aviso {when}"
+    "updated_next": "Registo atualizado. Próximo aviso {when}",
+    "person_merged": "{old} foi agregado a {name}",
+    "photo_bad": "Não foi possível abrir esta imagem"
   },
   "confirm": {
     "delete_entry": "Apagar o registo de {medication} de {person} ({when})?",
     "delete_reminder": "Apagar o lembrete de {medication} para {person}?",
     "remove_name": "Remover {name} da lista? Os registos antigos mantêm-se.",
-    "merge_medication": "Já existe o medicamento {name}. Agregar {old} a {name}? As tomas e os lembretes de {old} passam para {name}, e mantêm-se os limites de {name}."
+    "merge_medication": "Já existe o medicamento {name}. Agregar {old} a {name}? As tomas e os lembretes de {old} passam para {name}, e mantêm-se os limites de {name}.",
+    "merge_person": "Já existe a pessoa {name}. Agregar {old} a {name}? As tomas e os lembretes de {old} passam para {name}."
   },
   "csv": {
     "date": "Dia",
@@ -244,8 +245,10 @@
     "not_loaded": "O Dosary não está carregado",
     "bad_dose": "Dose inválida",
     "bad_reminder": "Lembrete inválido: indique o intervalo em horas e a duração em dias",
-    "no_devices": "Esta conta não tem telemóveis a receber os avisos. Escolha-os em Definições.",
-    "name_taken": "Já existe um medicamento com esse nome"
+    "no_devices": "Esta conta não tem dispositivos a receber os avisos. Escolha-os em Definições.",
+    "name_taken": "Já existe um medicamento com esse nome",
+    "forbidden": "Não tem permissão para fazer isto. Peça a um administrador do Dosary.",
+    "last_admin": "Tem de existir pelo menos um administrador. Defina outro antes de retirar este."
   },
   "summary": {
     "pick": "Selecione a pessoa e o medicamento",
@@ -293,7 +296,8 @@
     "android_sound": "No Android, o som define-se em cada telemóvel. Depois do primeiro alerta (ou do teste), abra no telemóvel Definições, Aplicações, Home Assistant, Notificações e escolha o som da categoria \"{channel}\". Os alertas do Dosary passam a ter um som diferente das restantes notificações do Home Assistant.",
     "ios_sound": "No iPhone, o som define-se aqui, para todos os iPhones. Escreva o nome de um ficheiro de som, com a extensão (por exemplo Fanfare.wav), tal como aparece na app Home Assistant em Definições, Companion App, Notificações, Sons. Vazio usa o som predefinido.",
     "limits": "Verificações de segurança opcionais, por medicamento. Intervalo mínimo: horas que têm de passar entre duas tomas da mesma pessoa. Máximo em 24 horas: número de tomas que a mesma pessoa pode fazer num dia. Quando uma toma ultrapassa um limite, a página avisa e pede confirmação, mas nunca impede o registo. Vazio significa sem verificação. Use os valores do folheto informativo ou do médico, porque dependem da pessoa e da dose.",
-    "alarm": "Quando ativo, os alertas ouvem-se mesmo com o telemóvel em silêncio ou vibração. No Android, o alerta é lido em voz alta com o volume máximo do despertador, que depois volta ao valor anterior; a notificação mantém o som próprio da categoria \"Dosary\". No iPhone são alertas críticos: permita Alertas críticos para a app Home Assistant em Definições, Notificações. Nos Samsung, o modo Não incomodar pode silenciar o alerta: adicione o Home Assistant às exceções desse modo. Quando desativado, os alertas seguem o som normal do telemóvel."
+    "alarm": "Quando ativo, os alertas ouvem-se mesmo com o telemóvel em silêncio ou vibração. No Android, o alerta é lido em voz alta com o volume máximo do despertador, que depois volta ao valor anterior; a notificação mantém o som próprio da categoria \"Dosary\". No iPhone são alertas críticos: permita Alertas críticos para a app Home Assistant em Definições, Notificações. Nos Samsung, o modo Não incomodar pode silenciar o alerta: adicione o Home Assistant às exceções desse modo. Quando desativado, os alertas seguem o som normal do telemóvel.",
+    "users": "Administrador: tudo, incluindo utilizadores, pessoas, idioma e som. Registar tomas: inclui corrigir ou apagar os registos que a própria conta fez. Editar histórico: corrigir ou apagar qualquer registo. Medicamentos: adicionar, renomear, remover e definir limites. Lembretes: criar, alterar e apagar lembretes. Os seus alertas: escolher quais dos seus dispositivos recebem avisos e ignorar avisos só para si. Tem de existir sempre pelo menos um administrador. Contas novas começam com Registar tomas e Os seus alertas. Os administradores do Home Assistant são sempre administradores do Dosary."
   },
   "layout": {
     "home_a": "Hoje",
@@ -354,5 +358,44 @@
     "changed": "Aparência: {name}",
     "close": "Fechar",
     "c_who": "Quem Tomou?"
+  },
+  "meds": {
+    "search": "Procurar medicamento",
+    "no_limits": "Sem limites",
+    "min": "Mínimo de {interval} entre tomas",
+    "max": "Máximo de {n} por dia",
+    "edit": "Editar",
+    "close": "Fechar",
+    "no_match": "Nenhum medicamento corresponde à pesquisa"
+  },
+  "perm": {
+    "admin": "Administrador",
+    "log": "Registar tomas",
+    "history": "Editar histórico",
+    "meds": "Medicamentos",
+    "reminders": "Lembretes",
+    "alerts": "Os seus alertas",
+    "you": "A sua conta",
+    "no_users": "Não há contas do Home Assistant",
+    "ha_admin": "Administrador do Home Assistant: é sempre administrador do Dosary"
+  },
+  "people": {
+    "name": "Nome",
+    "linked": "Perfil do Home Assistant: {name}",
+    "photo_change": "Mudar Foto",
+    "photo_remove": "Remover Foto",
+    "profile": "Perfil do Home Assistant",
+    "profile_none": "Nenhum",
+    "use_profile": "Existe um utilizador do Home Assistant chamado {name}. Usar o mesmo perfil? A foto do Home Assistant passa a aparecer no Dosary; mudar a foto no Dosary não altera a do Home Assistant.",
+    "use_profile_ok": "Usar Perfil"
+  },
+  "crop": {
+    "title": "Ajustar Foto",
+    "zoom": "Zoom",
+    "hint": "Arraste para posicionar. Use o controlo, a roda do rato ou dois dedos para aproximar.",
+    "ok": "Usar Foto"
+  },
+  "update": {
+    "restart": "Atualização incompleta: a página já é a versão {page}, mas o servidor ainda é a {server}. Reinicie o Home Assistant (Definições › Sistema › Reiniciar) para concluir."
   }
 }

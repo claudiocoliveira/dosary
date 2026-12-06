@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="margin:0">
+<script>
+const pad = (n) => String(n).padStart(2, "0");
+const day = (offset) => { const x = new Date(Date.now() + offset * 86400000); return `${x.getFullYear()}-${pad(x.getMonth() + 1)}-${pad(x.getDate())}`; };
+const ago = (hours) => { const x = new Date(Date.now() - hours * 3600000); return `${x.getFullYear()}-${pad(x.getMonth() + 1)}-${pad(x.getDate())} ${pad(x.getHours())}:${pad(x.getMinutes())}`; };
+const params = new URLSearchParams(location.search);
+const ALL = ["admin", "log", "history", "meds", "reminders", "alerts"];
+const mine = (params.get("perms") || "admin").split(",");
+const PHOTO = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='64' height='64'><rect width='64' height='64' fill='%23e07a5f'/></svg>";
+
+const db = {
+  entries: [
+    { id: "e1", taken_at: `${day(-1)} 21:10`, person: "Anna", medication: "Paracetamol", dose_amount: "1000", dose_unit: "mg", status: "taken", notes: "", logged_by: "Tom" },
+    { id: "e2", taken_at: `${day(-1)} 09:00`, person: "Tom", medication: "Vitamin D", dose_amount: "1", dose_unit: "capsules", status: "taken", notes: "", logged_by: "Tom" },
+    { id: "e3", taken_at: ago(9), person: "Mia", medication: "Ibuprofen syrup", dose_amount: "", dose_unit: "", status: "skipped", notes: "", logged_by: "Anna" },
+    { id: "e4", taken_at: ago(7), person: "Mia", medication: "Ibuprofen syrup", dose_amount: "5", dose_unit: "ml", status: "taken", notes: "Fever", logged_by: "Anna" },
+    { id: "e5", taken_at: ago(3), person: "Anna", medication: "Paracetamol", dose_amount: "500", dose_unit: "mg", status: "taken", notes: "", logged_by: "Anna" },
+    { id: "e6", taken_at: ago(2), person: "Tom", medication: "Amoxicillin", dose_amount: "500", dose_unit: "mg", status: "taken", notes: "", logged_by: "Tom" },
+  ],
+  settings: {
+    language: "auto", ios_sound: "", alarm_mode: true,
+    notify: ["mobile_app_pixel_8", "mobile_app_iphone"],
+    people: ["Anna", "Mia", "Tom"],
+    medications: [
+      { name: "Amoxicillin", min_interval_h: 8, max_per_day: 3 },
+      { name: "Ibuprofen syrup", min_interval_h: 8, max_per_day: 3 },
+      { name: "Paracetamol", min_interval_h: 6, max_per_day: 4 },
+      { name: "Vitamin D", min_interval_h: 0, max_per_day: 0 },
+    ],
+    reminders: [
+      { id: "r1", person: "Mia", medication: "Ibuprofen syrup", mode: "interval", interval_h: 8, times: [], until: "", ends_at: "", enabled: true, skips: {} },
+      { id: "r2", person: "Tom", medication: "Vitamin D", mode: "times", interval_h: 0, times: ["21:00"], until: "", ends_at: "", enabled: true, skips: {} },
+      { id: "r3", person: "Anna", medication: "Paracetamol", mode: "times", interval_h: 0, times: ["08:00", "20:00"], until: "", ends_at: "", enabled: true, skips: {} },
+    ],
+    person_info: {},
+  },
+};
+window.__users = [
+  { id: "u1", name: "Tom", ha_admin: false, perms: mine.includes("admin") ? ALL : mine },
+  { id: "u2", name: "Anna", ha_admin: false, perms: ["log", "alerts"] },
+  { id: "u3", name: "Mia", ha_admin: false, perms: ["log"] },
+];
+const profiles = [
+  { id: "u1", name: "Tom", picture: PHOTO },
+  { id: "u2", name: "Anna", picture: "" },
+  { id: "u3", name: "Mia", picture: "" },
+  { id: "u4", name: "Leo", picture: "" },
+];
+const same = (a, b) => a.toLowerCase() === b.toLowerCase();
+const snap = () => JSON.parse(JSON.stringify(db));
+const who = () => {
+  const me = window.__users[0];
+  const out = { me: { id: "u1", perms: me.perms }, profiles, version: params.get("server") || undefined };
+  if (me.perms.includes("admin")) out.users = JSON.parse(JSON.stringify(window.__users));
+  return out;
+};
+const ensure = (p, m) => {
+  if (!db.settings.people.some((x) => same(x, p))) db.settings.people.push(p);
+  if (!db.settings.medications.some((x) => same(x.name, m))) db.settings.medications.push({ name: m, min_interval_h: 0, max_per_day: 0 });
+};
+window.__calls = [];
+window.hass = {
+  user: { id: "u1", name: "Tom", is_admin: true },
+  language: params.get("lang") || "en",
+  themes: { darkMode: params.get("dark") === "1" },
+  services: { notify: { notify: {}, mobile_app_pixel_8: {}, mobile_app_iphone: {}, send_message: {} } },
+  callApi: async (method, path, body) => {
+    window.__calls.push([method, path, body === undefined ? null : JSON.parse(JSON.stringify(body))]);
+    if (path === "dosary/data") return { ...snap(), ...who(), targets: { mobile_app_pixel_8: { name: "Tom's Pixel", account: "Tom", user_id: "u1" }, mobile_app_iphone: { name: "Anna's iPhone", account: "Anna", user_id: "u2" } } };
+    if (path === "dosary/permissions") {
+      window.__users.forEach((u) => { const p = body.permissions[u.id]; if (p) u.perms = p.includes("admin") ? ALL : p; });
+      return { ...snap(), ...who() };
+    }
+    if (path === "dosary/entries" && method === "POST") {
+      const reminder = body.reminder; delete body.reminder;
+      db.entries.push({ id: Math.random().toString(36).slice(2), logged_by: "Tom", status: "taken", notes: "", ...body });
+      if (reminder) {
+        db.settings.reminders = db.settings.reminders.filter((r) => !(r.mode === "interval" && same(r.person, body.person) && same(r.medication, body.medication)));
+        db.settings.reminders.push({ id: `n${Date.now()}`, person: body.person, medication: body.medication, mode: "interval", interval_h: reminder.interval_h, times: [], until: "", ends_at: "", enabled: true, skips: {} });
+      }
+      ensure(body.person, body.medication);
+      return snap();
+    }
+    const entry = path.match(/entries\/(.+)/);
+    if (entry && method === "PUT") { Object.assign(db.entries.find((e) => e.id === entry[1]), body); return snap(); }
+    if (entry && method === "DELETE") { db.entries = db.entries.filter((e) => e.id !== entry[1]); return snap(); }
+    if (path === "dosary/medications/rename") {
+      const target = db.settings.medications.find((m) => same(m.name, body.to) && !same(body.to, body.from));
+      if (target && !body.merge) throw { status_code: 409, body: { message: "name_taken" } };
+      const name = target ? target.name : body.to;
+      db.entries.forEach((e) => { if (same(e.medication, body.from)) e.medication = name; });
+      db.settings.reminders.forEach((r) => { if (same(r.medication, body.from)) r.medication = name; });
+      if (target) db.settings.medications = db.settings.medications.filter((m) => !same(m.name, body.from));
+      else db.settings.medications.forEach((m) => { if (same(m.name, body.from)) m.name = name; });
+      return { ...snap(), name, merged: !!target };
+    }
+    const skip = path.match(/reminders\/(.+)\/skip/);
+    if (skip) {
+      const r = db.settings.reminders.find((x) => x.id === skip[1]);
+      if (method === "POST") r.skips.u1 = body.at; else delete r.skips.u1;
+      return { ...snap(), account: "Tom", devices: ["Tom's Pixel"] };
+    }
+    if (path === "dosary/settings") {
+      const info = db.settings.person_info;
+      db.settings = body;
+      db.settings.person_info = Object.fromEntries(Object.entries(info).filter(([k]) => body.people.some((p) => same(p, k))));
+      return snap();
+    }
+    if (path === "dosary/people/update") {
+      const all = db.settings.person_info;
+      const current = db.settings.people.find((p) => same(p, body.name));
+      const info = { ...(all[current] || { avatar: "", user_id: "" }) };
+      if (body.avatar !== undefined) info.avatar = body.avatar;
+      if (body.user_id !== undefined) info.user_id = body.user_id;
+      let name = current; let merged = false;
+      if (body.new_name !== undefined && body.new_name !== current) {
+        const target = db.settings.people.find((p) => same(p, body.new_name) && !same(p, current));
+        if (target && !body.merge) throw { status_code: 409, body: { message: "name_taken" } };
+        name = target || body.new_name; merged = !!target;
+        delete all[current];
+        db.settings.people = target ? db.settings.people.filter((p) => !same(p, current)) : db.settings.people.map((p) => (same(p, current) ? name : p));
+        db.entries.forEach((e) => { if (same(e.person, current)) e.person = name; });
+        db.settings.reminders.forEach((r) => { if (same(r.person, current)) r.person = name; });
+      }
+      all[name] = info;
+      return { ...snap(), name, merged };
+    }
+    if (path === "dosary/test") return { sent_to: db.settings.notify };
+    throw { body: { message: `unknown ${method} ${path}` } };
+  },
+};
+</script>
+<script type="module">
+const v = new URLSearchParams(location.search).get("v");
+await import(`/custom_components/dosary/www/dosary-panel.js${v ? `?v=${v}` : ""}`);
+const panel = document.createElement("dosary-panel");
+panel.narrow = innerWidth < 870;
+panel.hass = window.hass;
+document.body.appendChild(panel);
+</script>
+</body>
+</html>

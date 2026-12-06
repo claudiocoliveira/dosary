@@ -1,5 +1,3 @@
-"""Checks reminders every minute, sends alerts and handles the "Taken" button on them."""
-
 from __future__ import annotations
 
 import logging
@@ -8,6 +6,7 @@ from typing import TYPE_CHECKING
 
 from homeassistant.components import persistent_notification
 from homeassistant.core import Event, HomeAssistant
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util, slugify
 
@@ -114,30 +113,25 @@ class AlertEngine:
             if s.startswith("mobile_app_") and self.hass.services.has_service("notify", s)
         ]
 
-    def _owners(self) -> dict[str, str]:
-        """notify service name -> id of the Home Assistant account that owns that phone."""
-        return {
-            f"mobile_app_{slugify(e.data.get('device_name') or e.title or '')}": str(e.data.get("user_id") or "")
-            for e in self.hass.config_entries.async_entries("mobile_app")
-        }
+    def phones(self) -> dict[str, dict[str, str]]:
+        registry = dr.async_get(self.hass)
+        out: dict[str, dict[str, str]] = {}
+        for entry in self.hass.config_entries.async_entries("mobile_app"):
+            raw = entry.data.get("device_name") or entry.title or ""
+            device = next(iter(dr.async_entries_for_config_entry(registry, entry.entry_id)), None)
+            out[f"mobile_app_{slugify(raw)}"] = {
+                "name": (device and (device.name_by_user or device.name)) or raw,
+                "user_id": str(entry.data.get("user_id") or ""),
+                "os": str(entry.data.get("os_name", "")).lower(),
+            }
+        return out
+
+    def targets(self) -> dict[str, dict[str, str]]:
+        return {s: {"name": p["name"], "user_id": p["user_id"]} for s, p in self.phones().items()}
 
     def devices_of(self, user_id: str) -> list[str]:
-        """Names of the phones of one account that receive Dosary alerts."""
-        targets = set(self.runtime.store.settings["notify"])
-        return sorted(
-            (e.data.get("device_name") or e.title or "")
-            for e in self.hass.config_entries.async_entries("mobile_app")
-            if str(e.data.get("user_id") or "") == user_id
-            and f"mobile_app_{slugify(e.data.get('device_name') or e.title or '')}" in targets
-        )
-
-    def _platforms(self) -> dict[str, str]:
-        """notify service name -> operating system of that phone ("android" / "ios")."""
-        out: dict[str, str] = {}
-        for entry in self.hass.config_entries.async_entries("mobile_app"):
-            name = entry.data.get("device_name") or entry.title or ""
-            out[f"mobile_app_{slugify(name)}"] = str(entry.data.get("os_name", "")).lower()
-        return out
+        chosen = set(self.runtime.store.settings["notify"])
+        return sorted(p["name"] for s, p in self.phones().items() if p["user_id"] == user_id and s in chosen)
 
     async def async_send(
         self,
@@ -150,13 +144,12 @@ class AlertEngine:
         settings = self.runtime.store.settings
         title = NAME
         alarm = settings.get("alarm_mode", True)
-        platforms = self._platforms() if alarm and speak else {}
-        owners = self._owners() if skip_users else {}
+        phones = self.phones()
         skipped = False
         sent: list[str] = []
         for service in settings["notify"]:
-            if skip_users and owners.get(service) in skip_users:
-                skipped = True  # this account chose to skip this alert
+            if skip_users and phones.get(service, {}).get("user_id") in skip_users:
+                skipped = True
                 continue
             if not self.hass.services.has_service("notify", service):
                 _LOGGER.warning("Service notify.%s does not exist", service)
@@ -173,7 +166,6 @@ class AlertEngine:
                     "importance": "high",
                     "visibility": "public",
                     "channel": title,
-                    # iPhone: critical alerts ring through mute and Do Not Disturb.
                     "push": {
                         "sound": {"name": sound, "critical": 1, "volume": 1.0} if alarm else sound,
                         "interruption-level": "critical" if alarm else "time-sensitive",
@@ -184,13 +176,10 @@ class AlertEngine:
             try:
                 await self.hass.services.async_call("notify", service, data, blocking=False)
                 sent.append(service)
-            except Exception as err:  # noqa: BLE001
+            except Exception as err:
                 _LOGGER.error("Failed to notify via notify.%s: %s", service, err)
                 continue
-            if platforms.get(service) == "android":
-                # Android: read the alert aloud on the alarm stream at full volume. Unlike the
-                # alarm_stream notification channel, this also sounds on Samsung phones set to
-                # vibrate, and the notification itself keeps its own "Dosary" sound.
+            if alarm and speak and phones.get(service, {}).get("os") == "android":
                 try:
                     await self.hass.services.async_call("notify", service, {
                         "message": "TTS",
@@ -201,7 +190,7 @@ class AlertEngine:
                             "priority": "high",
                         },
                     }, blocking=False)
-                except Exception as err:  # noqa: BLE001
+                except Exception as err:
                     _LOGGER.error("Failed to speak via notify.%s: %s", service, err)
 
         if not sent and not skipped:
@@ -211,7 +200,6 @@ class AlertEngine:
         return sent
 
     async def async_clear_for(self, person: str, medication: str) -> None:
-        """A dose was logged: remove the reminder notifications still showing for it."""
         for r in self.runtime.store.settings["reminders"]:
             if same(r["person"], person) and same(r["medication"], medication):
                 await self._clear(reminder_tag(r["id"]))
@@ -222,12 +210,11 @@ class AlertEngine:
                 await self.hass.services.async_call(
                     "notify", service, {"message": "clear_notification", "data": {"tag": tag}}, blocking=False
                 )
-            except Exception as err:  # noqa: BLE001
+            except Exception as err:
                 _LOGGER.debug("Could not clear notification on notify.%s: %s", service, err)
         persistent_notification.async_dismiss(self.hass, tag.replace("-", "_"))
 
     async def async_handle_action(self, event: Event) -> None:
-        """A button was pressed on an alert: log the dose as taken now, or as not taken."""
         action = str(event.data.get("action", ""))
         if action.startswith(f"{ACTION_TEST}|"):
             t, lang = self.runtime.t, self.runtime.language()

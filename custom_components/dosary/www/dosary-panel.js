@@ -1,3 +1,5 @@
+const HIDDEN_NOTIFY = ["notify", "send_message", "persistent_notification"];
+const PERMS = ["admin", "log", "history", "meds", "reminders", "alerts"];
 const OTHER = "__other__";
 const PAGE = 40;
 const LANGUAGES = ["de", "en", "es", "fr", "it", "pt"];
@@ -5,6 +7,8 @@ const DEFAULT_LANGUAGE = "en";
 const UNITS = ["mg", "g", "mcg", "ml", "drops", "tablets", "capsules", "sachets", "puffs", "iu"];
 const PERSON_COLORS = ["#23705D", "#7A4E9E", "#B4572E", "#2F6DA8", "#A23E63", "#6B7A1F", "#8A5A1C", "#2E7F86"];
 const I18N_BASE = new URL("./i18n/", import.meta.url);
+const PAGE_VERSION = "1.17.0";
+const URL_VERSION = (new URL(import.meta.url).searchParams.get("v") || "").split("-")[0];
 
 const STYLE = `
   :host {
@@ -53,7 +57,6 @@ const STYLE = `
   button, input, select { font: inherit; color: inherit; }
   :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 
-  /* top bar */
   .bar {
     position: sticky; top: 0; z-index: 3;
     background: var(--paper);
@@ -79,7 +82,6 @@ const STYLE = `
   main { max-width: 1180px; margin: 0 auto; padding: 20px 16px 120px; }
   section[hidden] { display: none !important; }
 
-  /* layout */
   .split { display: grid; gap: 20px; align-items: start; }
   @media (min-width: 760px) {
     .split { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 28px; }
@@ -92,11 +94,11 @@ const STYLE = `
 
   .panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 20px; }
   .panel + .panel { margin-top: 20px; }
+  .split > .panel + .panel { margin-top: 0; }
   h2 { font-size: 17px; font-weight: 650; margin: 0 0 14px; letter-spacing: -0.005em; }
   .panel-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
   .panel-head h2 { margin: 0; }
 
-  /* form */
   .step { padding: 4px 0 18px; }
   .step + .step { border-top: 1px solid var(--line); padding-top: 18px; }
   .step-label { display: block; font-size: 14px; font-weight: 600; color: var(--muted); margin-bottom: 10px; }
@@ -118,6 +120,20 @@ const STYLE = `
   }
   .chip[aria-pressed="true"] .avatar { box-shadow: 0 0 0 2px var(--primary-ink); }
   .avatar.sm { width: 22px; height: 22px; font-size: 11px; }
+  .update-banner { margin: 0 0 16px; padding: 12px 16px; border-radius: 12px; background: var(--amber-soft); color: var(--amber); font-weight: 600; font-size: 15px; line-height: 1.4; }
+  .avatar.xl { width: 72px; height: 72px; font-size: 26px; }
+  .pic { background-size: cover !important; background-position: center !important; background-repeat: no-repeat !important; }
+  .person-edit { display: grid; gap: 12px; padding: 4px 0 12px; }
+  .photo-row { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  .photo-actions { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  .photo-actions .btn { min-height: 42px; font-size: 15px; padding: 0 16px; }
+  .name-field { display: grid; gap: 6px; font-size: 14px; font-weight: 600; color: var(--muted); padding: 4px 0 8px; }
+  .dialog.crop { width: min(420px, 100%); display: grid; gap: 12px; }
+  .dialog.crop h2 { margin: 0; }
+  #cropCanvas { width: 100%; aspect-ratio: 1; border-radius: 14px; touch-action: none; cursor: grab; background: #000; }
+  .crop-zoom { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 12px; font-size: 14px; font-weight: 600; color: var(--muted); }
+  .crop-zoom input { width: 100%; accent-color: var(--primary); }
+  .crop-hint { margin: 0; font-size: 13px; color: var(--muted); }
 
   .field { display: block; width: 100%; min-height: 48px; padding: 10px 14px; border-radius: 12px; background: var(--sunk); border: 1px solid transparent; font-size: 17px; -webkit-appearance: none; appearance: none; }
   .field:focus { border-color: var(--primary); outline: none; }
@@ -144,7 +160,6 @@ const STYLE = `
   .link { background: none; border: 0; padding: 6px 2px; min-height: 40px; color: var(--primary); font-weight: 600; font-size: 15px; cursor: pointer; }
   .link.danger { color: var(--danger); }
 
-  /* ticket */
   .ticket {
     margin-top: 6px; border-radius: var(--radius-md);
     background: var(--primary-soft); padding: 18px;
@@ -162,9 +177,13 @@ const STYLE = `
   .btn:disabled { opacity: .55; cursor: default; }
   .btn.quiet { background: var(--sunk); color: var(--ink); font-weight: 600; font-size: 16px; min-height: 46px; }
   .btn.danger { background: var(--danger); color: #fff; }
-  .editing-bar { display: none; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; margin: -4px 0 14px; padding: 10px 14px; border-radius: 12px; background: var(--amber-soft); color: var(--amber); font-weight: 600; font-size: 15px; }
+  .editing-bar { display: none; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin: -4px 0 16px; padding: 12px 12px 12px 16px; border-radius: 14px; background: var(--sunk); color: var(--ink); font-weight: 600; font-size: 15px; line-height: 1.35; }
   .is-editing .editing-bar { display: flex; }
-  .bar-actions { display: flex; gap: 16px; flex-wrap: wrap; justify-content: flex-end; flex: none; }
+  .editing-bar #editingText { flex: 1 1 200px; }
+  .bar-actions { display: flex; gap: 8px; flex: 1 1 auto; justify-content: flex-end; }
+  .bar-actions .btn { min-height: 40px; padding: 0 14px; font-size: 15px; border-radius: 10px; white-space: nowrap; }
+  .bar-actions .btn.quiet { background: var(--surface); }
+  @media (max-width: 480px) { .bar-actions { flex-basis: 100%; } .bar-actions .btn { flex: 1 1 0; } }
 
   @media (max-width: 759px) {
     .ticket-dock { position: sticky; bottom: 0; z-index: 2; padding: 12px 0 calc(12px + env(safe-area-inset-bottom)); margin: 0 -20px -20px; background: var(--surface); border-radius: 0 0 var(--radius-lg) var(--radius-lg); }
@@ -172,7 +191,6 @@ const STYLE = `
     .ticket .sentence { font-size: 19px; }
   }
 
-  /* timeline */
   .day-head { font-size: 14px; font-weight: 650; color: var(--muted); margin: 22px 0 6px; }
   .day-head:first-child { margin-top: 0; }
   .dose { display: grid; grid-template-columns: 58px 1fr auto; gap: 4px 12px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--line); }
@@ -210,7 +228,6 @@ const STYLE = `
   .hist-count { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 14px; color: var(--muted); margin-bottom: 8px; }
   .more { display: block; margin: 14px auto 0; }
 
-  /* reminders */
   .rem-actions { display: grid; gap: 8px; justify-items: end; }
   .rem { display: grid; grid-template-columns: auto 1fr auto; gap: 14px; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--line); }
   .rem:last-child { border-bottom: 0; }
@@ -228,7 +245,6 @@ const STYLE = `
   .form-grid label { display: grid; gap: 6px; font-size: 14px; font-weight: 600; color: var(--muted); }
   .form-grid .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 
-  /* settings */
   .seg { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: 14px; background: var(--sunk); }
   .seg button { border: 0; background: none; border-radius: 10px; min-height: 40px; padding: 0 14px; cursor: pointer; font-weight: 550; color: var(--muted); }
   .seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.12); }
@@ -238,9 +254,33 @@ const STYLE = `
   .row-item { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
   .row-item:last-child { border-bottom: 0; }
   .row-item .grow { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 550; }
-  .rename-row { gap: 12px; }
-  .rename-row .field { min-height: 42px; font-size: 16px; }
-  .med-limits { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 0 0 14px; border-bottom: 1px solid var(--line); }
+  .med-limits { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 4px 0 8px; }
+  .meds-panel { max-width: none; }
+  :host(.np-admin) .need-admin, :host(.np-meds) .need-meds, :host(.np-reminders) .need-reminders,
+  :host(.np-alerts) .need-alerts, :host(.np-notify) .need-notify,
+  :host(.np-log) [data-open], :host(.np-log) [data-quick-p], :host(.np-log) [data-cagain], :host(.np-log) [data-cconfirm], :host(.np-log) .ha-cta,
+  :host(.np-alerts) [data-skip-r], :host(.np-alerts) [data-skip], :host(.np-alerts) [data-unskip] { display: none !important; }
+  .check.locked { opacity: .55; cursor: default; }
+  .user-item { border-bottom: 1px solid var(--line); padding-bottom: 8px; }
+  .user-item:last-child { border-bottom: 0; }
+  .user-item .row-item { border-bottom: 0; }
+  .user-item .grow { display: grid; gap: 2px; }
+  .perm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); column-gap: 12px; }
+  @media (max-width: 560px) { :host(:not(.np-admin)) .sub-seg { grid-auto-flow: row; grid-template-columns: 1fr 1fr; } }
+  .perm-grid .check { padding: 7px 0; }
+  .sub-seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; width: 100%; max-width: 760px; margin: 0 0 14px; box-sizing: border-box; }
+  .sub-seg button { flex: 1 1 0; min-width: 0; padding: 0 2px; font-size: clamp(13px, 3.7vw, 15px); letter-spacing: -0.01em; }
+  .sub-seg button[aria-selected="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.12); }
+  .med-item { border-bottom: 1px solid var(--line); }
+  .med-item:last-child { border-bottom: 0; }
+  .med-item .row-item { border-bottom: 0; }
+  .med-item.open { padding-bottom: 6px; }
+  .med-head .grow { display: grid; gap: 2px; min-width: 0; }
+  .med-name { font-weight: 600; overflow-wrap: anywhere; }
+  .med-head .sub, .target .sub, .user-item .sub { display: block; font-size: 13px; color: var(--muted); font-weight: 400; }
+  .target { display: grid; gap: 1px; }
+  .med-actions { display: flex; gap: 18px; padding: 2px 0 8px; }
+  #medSearch { width: 100%; margin: 0 0 6px; }
   .med-limits label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); font-weight: 600; }
   .med-limits .field { min-height: 42px; font-size: 16px; }
   .add-row { display: flex; gap: 10px; margin-top: 14px; }
@@ -248,7 +288,6 @@ const STYLE = `
   .prose { font-size: 14px; color: var(--muted); margin: 0 0 12px; }
   .prose strong { color: var(--ink); font-weight: 600; }
 
-  /* help + reminder step */
   .with-help { display: flex; align-items: center; gap: 8px; }
   .with-help > :first-child { margin-bottom: 0; }
   h2.with-help { margin-bottom: 14px; }
@@ -266,8 +305,6 @@ const STYLE = `
   .toggle-row { display: flex; align-items: center; gap: 12px; cursor: pointer; font-size: 16px; font-weight: 550; }
   .remind-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
   .remind-fields label { display: grid; gap: 6px; font-size: 14px; font-weight: 600; color: var(--muted); }
-  /* Labels beside each other in a row: when one wraps to two lines, keep every field at its own
-     height and lined up at the bottom instead of stretching the shorter label's field. */
   .remind-fields label, .hist-filters label, .form-grid label, .med-limits label { align-content: end; }
   .ticket .extra { font-size: 15px; color: var(--muted); margin-top: -6px; }
   .ticket .extra:empty { display: none; }
@@ -276,7 +313,6 @@ const STYLE = `
   .sound-row .lbl { font-weight: 600; }
   .sound-row .val { color: var(--muted); font-size: 14px; text-align: right; }
 
-  /* dialog + toast */
   .scrim { position: fixed; inset: 0; z-index: 10; background: rgba(10, 20, 18, .45); display: grid; place-items: end center; padding: 16px; }
   .scrim[hidden] { display: none; }
   @media (min-width: 600px) { .scrim { place-items: center; } }
@@ -320,7 +356,6 @@ async function loadLanguages() {
   const out = {};
   await Promise.all(LANGUAGES.map(async (lang) => {
     try {
-      // Same version stamp as the panel script, so an update never reads old cached texts.
       const url = new URL(`${lang}.json`, I18N_BASE);
       url.search = new URL(import.meta.url).search;
       const res = await fetch(url, { cache: "no-cache" });
@@ -352,7 +387,6 @@ class DosaryPanel extends HTMLElement {
     this._shown = PAGE;
     this._filter = "";
     this._hf = { med: "", status: "", period: "", day: "", notes: "" };
-    this._renaming = "";
     this._built = false;
     this._busy = false;
     this._resetForm();
@@ -401,6 +435,11 @@ class DosaryPanel extends HTMLElement {
     let error = null;
     try {
       this._data = await this._api("GET", "data");
+      this._targets = this._data.targets || {};
+      this._profiles = this._data.profiles || [];
+      this._serverVersion = this._data.version || "";
+      this._me = this._data.me || null;
+      this._users = this._data.users || [];
     } catch (err) {
       error = err;
     }
@@ -431,8 +470,6 @@ class DosaryPanel extends HTMLElement {
     document.removeEventListener("visibilitychange", this._onVis);
     window.removeEventListener("resize", this._onResizeBound);
   }
-
-  /* i18n */
 
   _resolveLanguage() {
     const chosen = this._data.settings.language;
@@ -500,8 +537,6 @@ class DosaryPanel extends HTMLElement {
     return s.charAt(0).toUpperCase() + s.slice(1);
   }
 
-  /* plumbing */
-
   $(id) { return this.shadowRoot.getElementById(id); }
 
   _api(method, path, body) { return this._hass.callApi(method, `dosary/${path}`, body); }
@@ -564,6 +599,16 @@ class DosaryPanel extends HTMLElement {
 
   _apply(data) {
     if (!data || !Array.isArray(data.entries)) return;
+    if (data.targets) this._targets = data.targets;
+    if (data.profiles) this._profiles = data.profiles;
+    if ("me" in data) this._checkVersion(data.version);
+    if (data.me) {
+      const before = JSON.stringify(this._me && this._me.perms);
+      this._me = data.me;
+      this._users = data.users || [];
+      if (this._built && before !== JSON.stringify(data.me.perms)) { this._applyPerms(); this._renderSettings(); this._showSub(); }
+      else if (this._built) this._renderUsers();
+    }
     this._data = data;
     const lang = this._resolveLanguage();
     if (lang !== this._lang) {
@@ -576,14 +621,12 @@ class DosaryPanel extends HTMLElement {
 
   get _settings() { return this._data.settings; }
   _lsGet(k) { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } }
-  _lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* ignore */ } }
+  _lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) { } }
   _people() { return [...this._settings.people].sort(byName); }
   _medNames() { return this._settings.medications.map((m) => m.name).sort(byName); }
   _medCfg(name) { return this._settings.medications.find((m) => same(m.name, name)); }
   _sorted() { return [...this._data.entries].sort((a, b) => b.taken_at.localeCompare(a.taken_at)); }
   _taken() { return this._sorted().filter((e) => (e.status || "taken") !== "skipped"); }
-
-  /* layout */
 
   _html() {
     const t = (k, v) => esc(this.t(k, v));
@@ -600,11 +643,12 @@ class DosaryPanel extends HTMLElement {
         </nav>
       </div>
       <main>
+        <div class="update-banner" id="updateBanner" hidden></div>
         <section id="tab-home" hidden><div id="home"></div></section>
         <section id="tab-log">
           <div class="split">
             <div class="panel" id="formPanel">
-              <div class="editing-bar"><span id="editingText">${t("form.editing")}</span><span class="bar-actions"><button class="link" id="markTaken" hidden>${t("form.mark_taken")}</button><button class="link" id="cancelEdit">${t("form.cancel")}</button></span></div>
+              <div class="editing-bar"><span id="editingText">${t("form.editing")}</span><span class="bar-actions"><button class="btn quiet" id="cancelEdit">${t("form.cancel")}</button><button class="btn" id="markTaken" hidden>${t("form.mark_taken")}</button></span></div>
               <div class="step">
                 <span class="step-label" id="lblWho">${t("form.who")}</span>
                 <div class="chips" id="personChips" role="group" aria-labelledby="lblWho"></div>
@@ -637,7 +681,7 @@ class DosaryPanel extends HTMLElement {
                 <label class="step-label" for="notes">${t("form.notes")}</label>
                 <input class="field" id="notes" maxlength="200" placeholder="${t("form.notes_placeholder")}" autocomplete="off">
               </div>
-              <div class="step" id="remindStep">
+              <div class="step need-reminders" id="remindStep">
                 <div class="with-help">
                   <label class="toggle-row"><span class="switch"><input type="checkbox" id="remindOn"><span></span></span>${t("remind.toggle")}</label>
                   ${this._helpButton("remind")}
@@ -701,7 +745,7 @@ class DosaryPanel extends HTMLElement {
 
         <section id="tab-reminders" hidden>
           <div class="split even">
-            <div class="panel">
+            <div class="panel need-reminders">
               <h2>${t("reminders.new")}</h2>
               <div class="form-grid">
                 <div class="two">
@@ -732,25 +776,30 @@ class DosaryPanel extends HTMLElement {
         </section>
 
         <section id="tab-settings" hidden>
-          <div class="settings-grid">
+          <div class="seg sub-seg" id="setSeg" role="tablist">
+            <button role="tab" data-sub="general">${t("settings.general")}</button><button role="tab" data-sub="meds">${t("settings.medications_title")}</button><button role="tab" data-sub="people">${t("settings.people_title")}</button><button role="tab" data-sub="users" class="need-admin">${t("settings.users_title")}</button>
+          </div>
+          <div class="settings-grid" id="sub-general">
             <div>
               <div class="panel">
                 <h2>${t("layout.title")}</h2>
                 <div class="seg" id="layoutSeg" role="group"></div>
                 <p class="prose" style="margin:12px 0 0">${t("layout.hint")}</p>
               </div>
-              <div class="panel">
+              <div class="panel need-admin">
                 <h2>${t("settings.language_title")}</h2>
                 <div class="seg" id="languageSeg" role="group"></div>
                 <p class="prose" style="margin:12px 0 0">${t("settings.language_hint")}</p>
               </div>
-              <div class="panel">
+            </div>
+            <div>
+              <div class="panel need-notify">
                 <h2>${t("settings.notify_title")}</h2>
                 <div id="notifyList"></div>
                 <p class="prose" id="notifyHint" style="margin-top:10px"></p>
-                <button class="btn quiet" id="testNotify">${t("settings.test")}</button>
+                <button class="btn quiet need-alerts" id="testNotify">${t("settings.test")}</button>
               </div>
-              <div class="panel">
+              <div class="panel need-admin">
                 <h2>${t("settings.sound_title")}</h2>
                 <div class="with-help" style="margin-bottom:6px">
                   <label class="toggle-row"><span class="switch"><input type="checkbox" id="alarmMode"><span></span></span>${t("settings.alarm_toggle")}</label>
@@ -767,31 +816,48 @@ class DosaryPanel extends HTMLElement {
                 </div>
               </div>
             </div>
-            <div>
-              <div class="panel">
-                <h2 class="with-help"><span>${t("settings.medications_title")}</span>${this._helpButton("limits")}</h2>
-                ${this._helpBubble("limits")}
-                <div id="medSettings"></div>
-                <div class="add-row">
-                  <input class="field" id="addMedName" placeholder="${t("settings.new_medication")}" autocomplete="off">
-                  <button class="btn quiet" id="addMed">${t("settings.add")}</button>
-                </div>
-              </div>
-              <div class="panel">
+          </div>
+          <div class="panel meds-panel" id="sub-meds" hidden>
+            <h2 class="with-help"><span>${t("settings.medications_title")}</span>${this._helpButton("limits")}</h2>
+            ${this._helpBubble("limits")}
+            <div class="add-row need-meds" style="margin:0 0 12px">
+              <input class="field" id="addMedName" placeholder="${t("settings.new_medication")}" autocomplete="off">
+              <button class="btn quiet" id="addMed">${t("settings.add")}</button>
+            </div>
+            <input class="field" id="medSearch" type="search" placeholder="${t("meds.search")}" autocomplete="off" hidden>
+            <div id="medSettings"></div>
+          </div>
+          <div class="panel meds-panel" id="sub-people" hidden>
                 <h2>${t("settings.people_title")}</h2>
                 <div id="peopleSettings"></div>
-                <div class="add-row">
+                <div class="add-row need-admin">
                   <input class="field" id="addPersonName" placeholder="${t("settings.new_person")}" autocomplete="off">
                   <button class="btn quiet" id="addPerson">${t("settings.add")}</button>
                 </div>
-              </div>
-            </div>
+          </div>
+          <div class="panel meds-panel need-admin" id="sub-users" hidden>
+            <h2 class="with-help"><span>${t("settings.users_title")}</span>${this._helpButton("users")}</h2>
+            ${this._helpBubble("users")}
+            <div id="usersSettings"></div>
           </div>
         </section>
       </main>
       <div class="sheet-scrim" id="sheet" hidden>
         <div class="sheet" id="sheetBody" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
           <div class="sheet-head"><h2 id="sheetTitle"></h2><button class="round-btn" id="sheetClose" aria-label="${t("layout.close")}">×</button></div>
+        </div>
+      </div>
+      <input type="file" id="photoFile" accept="image/*" hidden>
+      <div class="scrim" id="cropScrim" hidden>
+        <div class="dialog crop" role="dialog" aria-modal="true" aria-labelledby="cropTitle">
+          <h2 id="cropTitle">${t("crop.title")}</h2>
+          <canvas id="cropCanvas" width="600" height="600" aria-label="${t("crop.title")}"></canvas>
+          <label class="crop-zoom"><span>${t("crop.zoom")}</span><input type="range" id="cropZoom" min="1" max="4" step="0.01" value="1"></label>
+          <p class="sub crop-hint">${t("crop.hint")}</p>
+          <div class="buttons">
+            <button class="btn quiet" id="cropCancel">${t("dialog.cancel")}</button>
+            <button class="btn" id="cropOk">${t("crop.ok")}</button>
+          </div>
         </div>
       </div>
       <div class="scrim" id="dialog" hidden>
@@ -828,6 +894,8 @@ class DosaryPanel extends HTMLElement {
     root.innerHTML = `<style>${STYLE}${LAYOUT_STYLE}</style>${this._html()}`;
     this._built = true;
     this._settingsSig = "";
+    this._checkVersion(this._serverVersion);
+    this._applyPerms();
     this.$("menu").hidden = !this._narrow;
 
     this.$("menu").addEventListener("click", () => this.dispatchEvent(new CustomEvent("hass-toggle-menu", { bubbles: true, composed: true })));
@@ -904,13 +972,31 @@ class DosaryPanel extends HTMLElement {
     this.$("addMedName").addEventListener("keydown", (e) => { if (e.key === "Enter") this._addSettingName("medication"); });
     this.$("addPersonName").addEventListener("keydown", (e) => { if (e.key === "Enter") this._addSettingName("person"); });
     this.$("medSettings").addEventListener("change", (e) => this._onMedSettingChange(e));
-    this.$("medSettings").addEventListener("click", (e) => { if (!this._onRenameClick(e)) this._onRemoveName(e); });
-    this.$("medSettings").addEventListener("keydown", (e) => {
-      if (e.target.id !== "renameInput") return;
-      if (e.key === "Enter") { e.preventDefault(); this._renameMedication(this._renaming, e.target.value); }
-      if (e.key === "Escape") { this._renaming = ""; this._renderSettings(); }
+    this.$("medSearch").addEventListener("input", () => this._renderMeds());
+    this.$("usersSettings").addEventListener("change", (e) => this._onPermChange(e));
+    this.$("setSeg").addEventListener("click", (e) => { const b = e.target.closest("button[data-sub]"); if (b) { this._showSub(b.dataset.sub); window.scrollTo(0, 0); } });
+    this.$("medSettings").addEventListener("click", (e) => {
+      const open = e.target.closest("button[data-medopen]");
+      if (open) {
+        this._medOpen = same(this._medOpen || "", open.dataset.medopen) ? "" : open.dataset.medopen;
+        this._renderMeds();
+        const input = this._medOpen && this.$("medSettings").querySelector("input[data-medname]");
+        if (input) input.focus();
+        return;
+      }
+      this._onRemoveName(e);
     });
-    this.$("peopleSettings").addEventListener("click", (e) => this._onRemoveName(e));
+    const nameKeys = (e) => {
+      const input = e.target.closest("input[data-medname], input[data-pname]");
+      if (!input) return;
+      if (e.key === "Enter") { e.preventDefault(); input.blur(); }
+      if (e.key === "Escape") { input.value = input.dataset.medname || input.dataset.pname; input.blur(); }
+    };
+    this.$("medSettings").addEventListener("keydown", nameKeys);
+    this.$("peopleSettings").addEventListener("keydown", nameKeys);
+    this.$("peopleSettings").addEventListener("click", (e) => this._onPeopleClick(e));
+    this.$("peopleSettings").addEventListener("change", (e) => this._onPeopleChange(e));
+    this.$("photoFile").addEventListener("change", (e) => this._onPhotoFile(e));
 
     this.$("unit").innerHTML = UNITS.map((u) => `<option value="${u}">${esc(this._unit(u))}</option>`).join("");
     this._formHome = this.$("formPanel").parentNode;
@@ -930,7 +1016,7 @@ class DosaryPanel extends HTMLElement {
     this._tabName = name;
     this.shadowRoot.querySelectorAll("nav button").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.tab === name)));
     ["home", "log", "history", "reminders", "settings"].forEach((n) => { this.$(`tab-${n}`).hidden = n !== name; });
-    if (name === "settings") this._renderNotify();
+    if (name === "settings") { this._renderNotify(); this._showSub(); }
     if (!keepScroll) window.scrollTo(0, 0);
   }
 
@@ -945,7 +1031,7 @@ class DosaryPanel extends HTMLElement {
     this._renderReminderSelects();
     this._renderReminders();
     this._renderHome();
-    const sig = JSON.stringify([this._settings.medications, this._settings.people, this._settings.notify, this._settings.ios_sound, this._settings.language, this._settings.alarm_mode]);
+    const sig = JSON.stringify([this._settings.medications, this._settings.people, this._settings.notify, this._settings.ios_sound, this._settings.language, this._settings.alarm_mode, this._settings.person_info, this._profiles]);
     const active = this.shadowRoot.activeElement;
     const typing = active && this.$("tab-settings").contains(active) && active.tagName === "INPUT" && active.type !== "checkbox";
     if (sig !== this._settingsSig && !typing) {
@@ -954,13 +1040,12 @@ class DosaryPanel extends HTMLElement {
     }
   }
 
-  /* log form */
-
   _person() { return this._form.newPerson ? this.$("newPerson").value.trim() : this._form.person; }
   _medication() { return this._form.newMedication ? this.$("newMed").value.trim() : this._form.medication; }
 
   _renderLog() {
     const f = this._form;
+    this.$("formPanel").hidden = !this._can("log") && !f.editing;
     if (f.person && !this._people().some((p) => same(p, f.person)) && !f.editing) f.person = "";
     if (f.medication && !this._medNames().some((m) => same(m, f.medication)) && !f.editing) f.medication = "";
     const people = this._people();
@@ -969,14 +1054,14 @@ class DosaryPanel extends HTMLElement {
 
     this.$("personChips").innerHTML = people.map((p) => `
       <button class="chip person" data-person="${esc(p)}" aria-pressed="${!f.newPerson && same(p, f.person)}">
-        <span class="avatar" style="--c:${colorFor(p)}">${esc(initials(p))}</span>${esc(p)}
+        ${this._av(p)}${esc(p)}
       </button>`).join("") +
-      `<button class="chip ghost" data-person="${OTHER}" aria-pressed="${f.newPerson}">${esc(this.t("form.other_person"))}</button>`;
+      (this._can("admin") ? `<button class="chip ghost" data-person="${OTHER}" aria-pressed="${f.newPerson}">${esc(this.t("form.other_person"))}</button>` : "");
     this.$("newPerson").hidden = !f.newPerson;
 
     this.$("medChips").innerHTML = this._medNames().map((m) => `
       <button class="chip" data-med="${esc(m)}" aria-pressed="${!f.newMedication && same(m, f.medication)}">${esc(m)}</button>`).join("") +
-      `<button class="chip ghost" data-med="${OTHER}" aria-pressed="${f.newMedication}">${esc(this.t("form.other_medication"))}</button>`;
+      (this._can("meds") ? `<button class="chip ghost" data-med="${OTHER}" aria-pressed="${f.newMedication}">${esc(this.t("form.other_medication"))}</button>` : "");
     this.$("newMed").hidden = !f.newMedication;
 
     if (!f.doseTouched && !f.editing) this._suggestDose();
@@ -995,7 +1080,6 @@ class DosaryPanel extends HTMLElement {
     this._renderTicket();
   }
 
-  /* After an edit, say when the next alert of this person's "every X hours" reminder now is. */
   _editedToast(data, person, medication) {
     const r = ((data && data.settings && data.settings.reminders) || [])
       .find((x) => x.mode === "interval" && x.enabled && same(x.person, person) && same(x.medication, medication));
@@ -1029,8 +1113,6 @@ class DosaryPanel extends HTMLElement {
     this._renderRemindHint();
   }
 
-  /* An active interval reminder for this person and medication keeps running: it counts from the
-     latest dose, so logging this one moves the next alert without creating a new reminder. */
   _renderRemindHint() {
     const f = this._form;
     const existing = this._existingIntervalReminder();
@@ -1290,6 +1372,7 @@ class DosaryPanel extends HTMLElement {
     if (withReminder) body.reminder = { interval_h: rv.every, days: rv.days };
     this._busy = true;
     this.$("save").disabled = true;
+    const newPerson = !this._settings.people.some((p) => same(p, person));
     try {
       const editing = this._form.editing;
       const data = editing
@@ -1305,6 +1388,7 @@ class DosaryPanel extends HTMLElement {
       if (this._sheetOpen) this._closeSheet(true);
       if (this._c && this._lay === "c") this._c = { step: 1 };
       this._apply(data);
+      if (newPerson) this._offerProfile(person);
     } catch (err) {
       this._toast(this.t("toast.not_saved", { error: this._errMsg(err) }));
     } finally {
@@ -1366,8 +1450,6 @@ class DosaryPanel extends HTMLElement {
     if (b.dataset.del) this._delete(b.dataset.del);
   }
 
-  /* lists */
-
   _doseRow(e, withActions) {
     const d = parseTakenAt(e.taken_at);
     const skipped = e.status === "skipped";
@@ -1376,14 +1458,14 @@ class DosaryPanel extends HTMLElement {
       : e.dose_amount ? ` <span class="amount">${esc(this._doseText(e.dose_amount, e.dose_unit))}</span>` : "";
     const note = e.notes ? `<div class="note">${esc(e.notes)}</div>` : "";
     const by = e.logged_by && !same(e.logged_by, e.person) ? `<span>${esc(this.t("history.logged_by", { name: e.logged_by }))}</span>` : "";
-    const actions = withActions ? `<div class="actions">
+    const actions = withActions && this._canEdit(e) ? `<div class="actions">
         <button class="link" data-edit="${esc(e.id)}">${esc(this.t("history.edit"))}</button>
         <button class="link danger" data-del="${esc(e.id)}">${esc(this.t("history.delete"))}</button>
       </div>` : "<div></div>";
     return `<div class="dose${skipped ? " skipped" : ""}">
       <span class="t">${toTimeStr(d)}</span>
       <div class="what"><div class="name"><strong>${esc(e.medication)}</strong>${dose}</div>
-        <div class="who"><span class="avatar sm" style="--c:${colorFor(e.person)}">${esc(initials(e.person))}</span><span>${esc(e.person)}</span>${by}</div>
+        <div class="who">${this._av(e.person, "avatar sm")}<span>${esc(e.person)}</span>${by}</div>
         ${note}
       </div>
       ${actions}
@@ -1444,7 +1526,7 @@ class DosaryPanel extends HTMLElement {
     this.$("filters").innerHTML =
       `<button class="chip small" data-filter="" aria-pressed="${!this._filter}">${esc(this.t("history.all_people"))}</button>` +
       people.map((p) => `<button class="chip small person" data-filter="${esc(p)}" aria-pressed="${same(p, this._filter)}">
-        <span class="avatar sm" style="--c:${colorFor(p)}">${esc(initials(p))}</span>${esc(p)}</button>`).join("");
+        ${this._av(p, "avatar sm")}${esc(p)}</button>`).join("");
   }
 
   _renderHistFilters() {
@@ -1459,7 +1541,6 @@ class DosaryPanel extends HTMLElement {
     if (this.shadowRoot.activeElement !== this.$("fNotes")) this.$("fNotes").value = this._hf.notes;
   }
 
-  /* Entries that match the person chip and the history filters. */
   _filtered() {
     const f = this._hf;
     let from = "", to = "";
@@ -1522,8 +1603,6 @@ class DosaryPanel extends HTMLElement {
     a.click();
     setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
   }
-
-  /* reminders */
 
   _renderReminderSelects() {
     const fill = (sel, names) => {
@@ -1624,7 +1703,7 @@ class DosaryPanel extends HTMLElement {
         ? `, ${this.t("reminders.until_when", { when: this._fmtWhen(parseTakenAt(r.ends_at)) })}`
         : r.until ? `, ${this.t("reminders.until_short", { date: this._fmtShortDate(new Date(r.until + "T00:00")) })}` : "";
       return `<div class="rem ${r.enabled ? "" : "off"}">
-        <label class="switch"><input type="checkbox" data-toggle="${esc(r.id)}" ${r.enabled ? "checked" : ""} aria-label="${esc(this.t("reminders.enabled"))}"><span></span></label>
+        <label class="switch"><input type="checkbox" data-toggle="${esc(r.id)}" ${r.enabled ? "checked" : ""} ${this._can("reminders") ? "" : "disabled"} aria-label="${esc(this.t("reminders.enabled"))}"><span></span></label>
         <div class="rem-body">
           <strong>${esc(this.t("reminders.for", { medication: r.medication, person: r.person }))}</strong>
           <span class="sub">${esc(schedule + until)}</span>
@@ -1634,7 +1713,7 @@ class DosaryPanel extends HTMLElement {
           ${this._skipActive(r)
             ? `<button class="link" data-unskip="${esc(r.id)}">${esc(this.t("reminders.unskip"))}</button>`
             : r.enabled && this._nextDue(r) ? `<button class="link" data-skip="${esc(r.id)}">${esc(this.t("reminders.skip"))}</button>` : ""}
-          <button class="link danger" data-rmrem="${esc(r.id)}">${esc(this.t("history.delete"))}</button>
+          <button class="link danger need-reminders" data-rmrem="${esc(r.id)}">${esc(this.t("history.delete"))}</button>
         </div>
       </div>`;
     }).join("");
@@ -1650,7 +1729,6 @@ class DosaryPanel extends HTMLElement {
     await this._saveSettings(next, r.enabled ? "toast.reminder_on" : "toast.reminder_off");
   }
 
-  /* Skipping applies only to the account that is logged in (and so to its phones). */
   _mySkip(r) {
     const uid = this._hass && this._hass.user && this._hass.user.id;
     return (uid && r.skips && r.skips[uid]) || "";
@@ -1698,8 +1776,6 @@ class DosaryPanel extends HTMLElement {
     await this._saveSettings(next, "toast.reminder_deleted");
   }
 
-  /* settings */
-
   _renderLanguage() {
     const current = this._settings.language || "auto";
     const options = [["auto", this.t("settings.language_auto")], ...LANGUAGES.map((l) => [l, lookup(this._i18n[l], "meta.name") || l])];
@@ -1717,19 +1793,20 @@ class DosaryPanel extends HTMLElement {
 
   _notifyServices() {
     const svc = (this._hass.services && this._hass.services.notify) || {};
-    return Object.keys(svc).filter((s) => s !== "send_message" && s !== "persistent_notification").sort(byName);
+    return Object.keys(svc).filter((s) => !HIDDEN_NOTIFY.includes(s)).sort(byName);
   }
 
   _renderNotify() {
     const services = this._notifyServices();
     const chosen = this._settings.notify;
     const all = [...new Set([...services, ...chosen])].sort(byName);
-    const label = (s) => (s.startsWith("mobile_app_")
-      ? this.t("settings.phone", { name: s.slice(11).replace(/_/g, " ") })
-      : s.replace(/_/g, " "));
+    const targets = this._targets || {};
+    const label = (s) => (targets[s] && targets[s].name) || (s.startsWith("mobile_app_") ? s.slice(11) : s).replace(/_/g, " ");
+    const account = (s) => (targets[s] && targets[s].account ? this.t("settings.account", { name: targets[s].account }) : "");
+    all.sort((a, b) => byName(label(a), label(b)));
     this.$("notifyList").innerHTML = all.length ? all.map((s) => `
-      <label class="check"><input type="checkbox" value="${esc(s)}" ${chosen.includes(s) ? "checked" : ""}>
-        <span>${esc(label(s))}${services.includes(s) ? "" : ` <span class="sub">${esc(this.t("settings.not_found"))}</span>`}</span></label>`).join("")
+      <label class="check${this._canTarget(s) ? "" : " locked"}"><input type="checkbox" value="${esc(s)}" ${chosen.includes(s) ? "checked" : ""} ${this._canTarget(s) ? "" : "disabled"}>
+        <span class="target"><span>${esc(label(s))}${services.includes(s) ? "" : ` <span class="sub">${esc(this.t("settings.not_found"))}</span>`}</span>${account(s) ? `<span class="sub">${esc(account(s))}</span>` : ""}</span></label>`).join("")
       : `<div class="empty">${esc(this.t("settings.no_notify"))}</div>`;
     this.$("notifyHint").textContent = this.t(chosen.length ? "settings.notify_hint_event" : "settings.notify_hint_none");
   }
@@ -1760,34 +1837,371 @@ class DosaryPanel extends HTMLElement {
   }
 
   _renderSettings() {
+    this._renderUsers();
     this._renderLanguage();
     this._renderNotify();
     this.$("iosSound").value = this._settings.ios_sound || "";
     this.$("alarmMode").checked = this._settings.alarm_mode !== false;
     const t = (k, v) => esc(this.t(k, v));
-    const meds = [...this._settings.medications].sort((a, b) => byName(a.name, b.name));
-    this.$("medSettings").innerHTML = meds.length ? meds.map((m) => `
-      ${same(m.name, this._renaming || "") ? `
-      <div class="row-item rename-row" style="border-bottom:0;padding-bottom:6px">
-        <input class="field grow" id="renameInput" value="${esc(m.name)}" maxlength="60" autocomplete="off" aria-label="${t("settings.new_name")}">
-        <button class="link" data-renamesave="${esc(m.name)}">${t("settings.rename_save")}</button>
-        <button class="link" data-renamecancel="1">${t("form.cancel")}</button></div>` : `
-      <div class="row-item" style="border-bottom:0;padding-bottom:6px"><span class="grow">${esc(m.name)}</span>
-        <button class="link" data-rename="${esc(m.name)}">${t("settings.rename")}</button>
-        <button class="link danger" data-rmmed="${esc(m.name)}">${t("settings.remove")}</button></div>`}
-      <div class="med-limits">
-        <label>${t("settings.min_interval")}
-          <input class="field" type="number" min="0" max="168" step="0.5" inputmode="decimal" data-med="${esc(m.name)}" data-k="min_interval_h" value="${m.min_interval_h || ""}" placeholder="${t("settings.no_limit")}"></label>
-        <label>${t("settings.max_per_day")}
-          <input class="field" type="number" min="0" max="50" step="1" inputmode="numeric" data-med="${esc(m.name)}" data-k="max_per_day" value="${m.max_per_day || ""}" placeholder="${t("settings.no_limit")}"></label>
-      </div>`).join("") : `<div class="empty">${t("settings.medications_empty")}</div>`;
-    this.$("peopleSettings").innerHTML = this._settings.people.length ? this._people().map((p) => `
-      <div class="row-item"><span class="avatar" style="--c:${colorFor(p)}">${esc(initials(p))}</span><span class="grow">${esc(p)}</span>
-        <button class="link danger" data-rmperson="${esc(p)}">${t("settings.remove")}</button></div>`).join("")
-      : `<div class="empty">${t("settings.people_empty")}</div>`;
+    this._renderMeds();
+    this._renderPeople();
+  }
+
+  _can(p) {
+    const perms = this._me && this._me.perms;
+    if (!perms) return p !== "admin";
+    return perms.includes("admin") || perms.includes(p);
+  }
+
+  _canEdit(e) {
+    if (this._can("history")) return true;
+    const me = this._hass && this._hass.user && this._hass.user.name;
+    return this._can("log") && !!me && e.logged_by === me;
+  }
+
+  _canTarget(service) {
+    if (this._can("admin")) return true;
+    const t = (this._targets || {})[service];
+    return this._can("alerts") && !!t && !!this._me && t.user_id === this._me.id;
+  }
+
+  _applyPerms() {
+    PERMS.forEach((p) => this.classList.toggle(`np-${p}`, !this._can(p)));
+    this.classList.toggle("np-notify", !this._can("admin") && !this._can("alerts"));
+  }
+
+  _renderUsers() {
+    const box = this.$("usersSettings");
+    if (!box || !this._can("admin")) return;
+    const me = this._me ? this._me.id : "";
+    const labels = { admin: "perm.admin", log: "perm.log", history: "perm.history", meds: "perm.meds", reminders: "perm.reminders", alerts: "perm.alerts" };
+    box.innerHTML = (this._users || []).map((u) => {
+      const admin = u.perms.includes("admin");
+      const fixed = (p) => (admin && p !== "admin") || (u.ha_admin && p === "admin");
+      const boxes = PERMS.map((p) => `
+        <label class="check${fixed(p) ? " locked" : ""}"><input type="checkbox" data-uid="${esc(u.id)}" data-perm="${p}" ${admin || u.perms.includes(p) ? "checked" : ""} ${fixed(p) ? "disabled" : ""}>
+          <span>${esc(this.t(labels[p]))}</span></label>`).join("");
+      return `<div class="user-item">
+        <div class="row-item">${this._av(u.name, "avatar", (this._profile(u.id) || {}).picture || "")}<span class="grow"><span class="med-name">${esc(u.name)}</span>${[u.id === me ? this.t("perm.you") : "", u.ha_admin ? this.t("perm.ha_admin") : ""].filter(Boolean).map((x) => `<span class="sub">${esc(x)}</span>`).join("")}</span></div>
+        <div class="perm-grid">${boxes}</div></div>`;
+    }).join("") || `<div class="empty">${esc(this.t("perm.no_users"))}</div>`;
+  }
+
+  async _onPermChange(e) {
+    const cb = e.target.closest("input[data-perm]");
+    if (!cb) return;
+    const users = this._users || [];
+    const map = {};
+    users.forEach((u) => { if (!u.ha_admin) map[u.id] = u.perms.includes("admin") ? ["admin"] : u.perms.filter((p) => p !== "admin"); });
+    const cur = new Set(map[cb.dataset.uid] || []);
+    if (cb.checked) cur.add(cb.dataset.perm); else cur.delete(cb.dataset.perm);
+    if (cb.dataset.perm === "admin" && !cb.checked) PERMS.filter((p) => p !== "admin").forEach((p) => cur.add(p));
+    map[cb.dataset.uid] = cur.has("admin") ? ["admin"] : [...cur];
+    if (!users.some((u) => u.ha_admin) && !Object.values(map).some((v) => v.includes("admin"))) {
+      cb.checked = true;
+      this._toast(this.t("errors.last_admin"));
+      return;
+    }
+    try {
+      this._apply(await this._api("PUT", "permissions", { permissions: map }));
+      this._toast(this.t("toast.saved"));
+    } catch (err) {
+      this._renderUsers();
+      this._toast(this.t("toast.not_saved", { error: this._errMsg(err) }));
+    }
+  }
+
+  _showSub(name) {
+    if (name) this._sub = name;
+    let sub = this._sub || "general";
+    if (sub === "users" && !this._can("admin")) sub = this._sub = "general";
+    this.$("setSeg").querySelectorAll("button").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.sub === sub)));
+    ["general", "meds", "people", "users"].forEach((n) => { this.$(`sub-${n}`).hidden = n !== sub; });
+  }
+
+  _checkVersion(server) {
+    this._serverVersion = server || URL_VERSION || "";
+    const banner = this.$("updateBanner");
+    if (!banner) return;
+    const stale = !!this._serverVersion && this._serverVersion !== PAGE_VERSION;
+    banner.hidden = !stale;
+    if (stale) banner.textContent = this.t("update.restart", { page: PAGE_VERSION, server: this._serverVersion });
+  }
+
+  _profile(uid) { return (this._profiles || []).find((p) => p.id === uid); }
+
+  _info(name) {
+    const all = (this._settings && this._settings.person_info) || {};
+    const key = Object.keys(all).find((k) => same(k, name));
+    return key ? all[key] : null;
+  }
+
+  _picFor(name) {
+    const info = this._info(name);
+    if (!info) return "";
+    if (info.avatar) return info.avatar;
+    const profile = info.user_id && this._profile(info.user_id);
+    return (profile && profile.picture) || "";
+  }
+
+  _av(name, cls = "avatar", pic) {
+    const src = pic === undefined ? this._picFor(name) : pic;
+    const bg = src ? `;background-image:url('${esc(String(src).replace(/['"\\\n()]/g, (c) => `%${c.charCodeAt(0).toString(16).padStart(2, "0")}`))}')` : "";
+    return `<span class="${cls}${src ? " pic" : ""}" style="--c:${colorFor(name)}${bg}" aria-hidden="true">${src ? "" : esc(initials(name))}</span>`;
+  }
+
+  _canEditPerson(name) {
+    if (this._can("admin")) return true;
+    const info = this._info(name);
+    return !!(info && this._me && info.user_id && info.user_id === this._me.id);
+  }
+
+  _renderPeople() {
+    const t = (k, v) => esc(this.t(k, v));
+    const admin = this._can("admin");
+    const people = this._people();
+    const row = (p) => {
+      const editable = this._canEditPerson(p);
+      const open = editable && same(this._personOpen || "", p);
+      const info = this._info(p) || {};
+      const profile = info.user_id ? this._profile(info.user_id) : null;
+      const head = `
+        <div class="row-item med-head">${this._av(p)}
+          <span class="grow"><span class="med-name">${esc(p)}</span>${profile ? `<span class="sub">${t("people.linked", { name: profile.name })}</span>` : ""}</span>
+          ${editable ? `<button class="link" data-personopen="${esc(p)}" aria-expanded="${open}">${t(open ? "meds.close" : "meds.edit")}</button>` : ""}</div>`;
+      if (!open) return `<div class="med-item">${head}</div>`;
+      const options = (this._profiles || []).map((o) => `<option value="${esc(o.id)}" ${o.id === info.user_id ? "selected" : ""}>${esc(o.name)}</option>`).join("");
+      return `<div class="med-item open">${head}
+        <div class="person-edit">
+          <div class="photo-row">${this._av(p, "avatar xl")}
+            <div class="photo-actions">
+              <button class="btn quiet" data-photo="${esc(p)}">${t("people.photo_change")}</button>
+              ${info.avatar ? `<button class="link" data-photorm="${esc(p)}">${t("people.photo_remove")}</button>` : ""}
+            </div></div>
+          <label class="name-field">${t("people.name")}
+            <input class="field" data-pname="${esc(p)}" value="${esc(p)}" maxlength="60" autocomplete="off"></label>
+          ${admin ? `<label class="name-field">${t("people.profile")}
+            <select class="field" data-pprofile="${esc(p)}"><option value="">${t("people.profile_none")}</option>${options}</select></label>` : ""}
+          ${admin ? `<div class="med-actions"><button class="link danger" data-rmperson="${esc(p)}">${t("settings.remove")}</button></div>` : ""}
+        </div></div>`;
+    };
+    this.$("peopleSettings").innerHTML = people.length ? people.map(row).join("") : `<div class="empty">${t("settings.people_empty")}</div>`;
+  }
+
+  _onPeopleClick(e) {
+    const b = e.target.closest("button");
+    if (!b) return;
+    if (b.dataset.personopen) {
+      this._personOpen = same(this._personOpen || "", b.dataset.personopen) ? "" : b.dataset.personopen;
+      this._renderPeople();
+    } else if (b.dataset.photo) {
+      this._photoFor = b.dataset.photo;
+      const input = this.$("photoFile");
+      input.value = "";
+      input.click();
+    } else if (b.dataset.photorm) {
+      this._updatePerson(b.dataset.photorm, { avatar: "" });
+    } else if (b.dataset.rmperson) {
+      this._onRemoveName(e);
+    }
+  }
+
+  async _onPeopleChange(e) {
+    const name = e.target.closest("input[data-pname]");
+    if (name) {
+      const old = name.dataset.pname;
+      const value = name.value.trim();
+      if (!value || value === old) { name.value = old; return; }
+      const target = same(old, value) ? "" : this._settings.people.find((p) => same(p, value));
+      if (target && !(await this._confirm(this.t("confirm.merge_person", { old, name: target }), this.t("dialog.merge")))) {
+        name.value = old;
+        return;
+      }
+      this._updatePerson(old, { new_name: value, merge: !!target });
+      return;
+    }
+    const profile = e.target.closest("select[data-pprofile]");
+    if (profile) this._updatePerson(profile.dataset.pprofile, { user_id: profile.value });
+  }
+
+  async _updatePerson(name, patch) {
+    try {
+      const res = await this._api("POST", "people/update", { name, ...patch });
+      if (patch.new_name !== undefined) {
+        if (same(this._form.person || "", name)) this._form.person = res.name;
+        if (same(this._filter || "", name)) this._filter = res.name;
+        if (same(this._lsGet("dosary.lastPerson") || "", name)) this._lsSet("dosary.lastPerson", res.name);
+        this._personOpen = res.name;
+      }
+      this._apply(res);
+      this._renderSettings();
+      this._toast(this.t(res.merged ? "toast.person_merged" : "toast.saved", { old: name, name: res.name }));
+    } catch (err) {
+      this._renderPeople();
+      this._toast(this.t("toast.not_saved", { error: this._errMsg(err) }));
+    }
+  }
+
+  async _offerProfile(name) {
+    if (!this._can("admin")) return;
+    const info = this._info(name);
+    if (info && info.user_id) return;
+    const profile = (this._profiles || []).find((p) => same(p.name, name));
+    if (!profile) return;
+    const ok = await this._confirm(this.t("people.use_profile", { name: profile.name }), this.t("people.use_profile_ok"));
+    if (ok) await this._updatePerson(this._settings.people.find((p) => same(p, name)) || name, { user_id: profile.id });
+  }
+
+  _onPhotoFile(e) {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = async () => {
+      const data = await this._cropPhoto(img);
+      URL.revokeObjectURL(url);
+      if (data) this._updatePerson(this._photoFor, { avatar: data });
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); this._toast(this.t("toast.photo_bad")); };
+    img.src = url;
+  }
+
+  _cropPhoto(img) {
+    return new Promise((resolve) => {
+      const scrim = this.$("cropScrim");
+      const canvas = this.$("cropCanvas");
+      const zoom = this.$("cropZoom");
+      const ctx = canvas.getContext("2d");
+      const S = canvas.width;
+      const R = S * 0.42;
+      const base = (2 * R) / Math.min(img.width, img.height);
+      const st = { z: 1, x: 0, y: 0 };
+      const clamp = () => {
+        const sc = base * st.z;
+        const mx = Math.max(0, (img.width * sc) / 2 - R);
+        const my = Math.max(0, (img.height * sc) / 2 - R);
+        st.x = Math.min(mx, Math.max(-mx, st.x));
+        st.y = Math.min(my, Math.max(-my, st.y));
+      };
+      const draw = () => {
+        clamp();
+        const sc = base * st.z;
+        ctx.fillStyle = "#000";
+        ctx.fillRect(0, 0, S, S);
+        ctx.drawImage(img, S / 2 + st.x - (img.width * sc) / 2, S / 2 + st.y - (img.height * sc) / 2, img.width * sc, img.height * sc);
+        ctx.save();
+        ctx.fillStyle = "rgba(0,0,0,.55)";
+        ctx.beginPath();
+        ctx.rect(0, 0, S, S);
+        ctx.arc(S / 2, S / 2, R, 0, Math.PI * 2, true);
+        ctx.fill("evenodd");
+        ctx.strokeStyle = "rgba(255,255,255,.9)";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(S / 2, S / 2, R, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      };
+      const ratio = () => S / canvas.getBoundingClientRect().width;
+      const pointers = new Map();
+      let pinch = null;
+      const down = (ev) => { canvas.setPointerCapture(ev.pointerId); pointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY }); pinch = null; };
+      const move = (ev) => {
+        const prev = pointers.get(ev.pointerId);
+        if (!prev) return;
+        pointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+        if (pointers.size === 2) {
+          const [a, b] = [...pointers.values()];
+          const dist = Math.hypot(a.x - b.x, a.y - b.y);
+          if (pinch) st.z = Math.min(4, Math.max(1, st.z * (dist / pinch)));
+          pinch = dist;
+          zoom.value = st.z;
+        } else {
+          st.x += (ev.clientX - prev.x) * ratio();
+          st.y += (ev.clientY - prev.y) * ratio();
+        }
+        draw();
+      };
+      const up = (ev) => { pointers.delete(ev.pointerId); pinch = null; };
+      const wheel = (ev) => { ev.preventDefault(); st.z = Math.min(4, Math.max(1, st.z * (ev.deltaY < 0 ? 1.08 : 1 / 1.08))); zoom.value = st.z; draw(); };
+      const onZoom = () => { st.z = Number(zoom.value); draw(); };
+      canvas.addEventListener("pointerdown", down);
+      canvas.addEventListener("pointermove", move);
+      canvas.addEventListener("pointerup", up);
+      canvas.addEventListener("pointercancel", up);
+      canvas.addEventListener("wheel", wheel, { passive: false });
+      zoom.addEventListener("input", onZoom);
+      zoom.value = 1;
+      draw();
+      scrim.hidden = false;
+      this.$("cropOk").focus();
+      const done = (ok) => {
+        canvas.removeEventListener("pointerdown", down);
+        canvas.removeEventListener("pointermove", move);
+        canvas.removeEventListener("pointerup", up);
+        canvas.removeEventListener("pointercancel", up);
+        canvas.removeEventListener("wheel", wheel);
+        zoom.removeEventListener("input", onZoom);
+        this.$("cropOk").onclick = null; this.$("cropCancel").onclick = null; scrim.onkeydown = null;
+        scrim.hidden = true;
+        if (!ok) { resolve(""); return; }
+        const out = document.createElement("canvas");
+        out.width = out.height = 256;
+        const o = out.getContext("2d");
+        const sc = base * st.z * (256 / (2 * R));
+        o.fillStyle = "#fff";
+        o.fillRect(0, 0, 256, 256);
+        o.drawImage(img, 128 + st.x * (256 / (2 * R)) - (img.width * sc) / 2, 128 + st.y * (256 / (2 * R)) - (img.height * sc) / 2, img.width * sc, img.height * sc);
+        resolve(out.toDataURL("image/jpeg", 0.86));
+      };
+      this.$("cropOk").onclick = () => done(true);
+      this.$("cropCancel").onclick = () => done(false);
+      scrim.onkeydown = (ev) => { if (ev.key === "Escape") done(false); };
+    });
+  }
+
+  _medSummary(m) {
+    const parts = [];
+    if (m.min_interval_h) parts.push(this.t("meds.min", { interval: this._fmtDuration(m.min_interval_h) }));
+    if (m.max_per_day) parts.push(this.t("meds.max", { n: m.max_per_day }));
+    return parts.length ? parts.join(" · ") : this.t("meds.no_limits");
+  }
+
+  _renderMeds() {
+    const t = (k, v) => esc(this.t(k, v));
+    const all = [...this._settings.medications].sort((a, b) => byName(a.name, b.name));
+    const search = this.$("medSearch");
+    search.hidden = all.length < 7;
+    const fold = (x) => String(x || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+    const q = search.hidden ? "" : fold(search.value.trim());
+    const meds = q ? all.filter((m) => fold(m.name).includes(q)) : all;
+    const row = (m) => {
+      const open = same(this._medOpen || "", m.name);
+      const head = `
+        <div class="row-item med-head">
+          <span class="grow"><span class="med-name">${esc(m.name)}</span><span class="sub">${esc(this._medSummary(m))}</span></span>
+          <button class="link need-meds" data-medopen="${esc(m.name)}" aria-expanded="${open}">${t(open ? "meds.close" : "meds.edit")}</button></div>`;
+      if (!open) return `<div class="med-item">${head}</div>`;
+      return `<div class="med-item open">${head}
+        <label class="name-field">${t("people.name")}
+          <input class="field" data-medname="${esc(m.name)}" value="${esc(m.name)}" maxlength="60" autocomplete="off"></label>
+        <div class="med-limits">
+          <label>${t("settings.min_interval")}
+            <input class="field" type="number" min="0" max="168" step="0.5" inputmode="decimal" data-med="${esc(m.name)}" data-k="min_interval_h" value="${m.min_interval_h || ""}" placeholder="${t("settings.no_limit")}"></label>
+          <label>${t("settings.max_per_day")}
+            <input class="field" type="number" min="0" max="50" step="1" inputmode="numeric" data-med="${esc(m.name)}" data-k="max_per_day" value="${m.max_per_day || ""}" placeholder="${t("settings.no_limit")}"></label>
+        </div>
+        <div class="med-actions">
+          <button class="link danger" data-rmmed="${esc(m.name)}">${t("settings.remove")}</button>
+        </div></div>`;
+    };
+    this.$("medSettings").innerHTML = !all.length ? `<div class="empty">${t("settings.medications_empty")}</div>`
+      : meds.length ? meds.map(row).join("") : `<div class="empty">${t("meds.no_match")}</div>`;
   }
 
   async _onMedSettingChange(e) {
+    const nameInput = e.target.closest("input[data-medname]");
+    if (nameInput) { this._renameMedication(nameInput.dataset.medname, nameInput.value); return; }
     const input = e.target.closest("input[data-med]");
     if (!input) return;
     const next = this._clone();
@@ -1816,46 +2230,29 @@ class DosaryPanel extends HTMLElement {
     try {
       this._apply(await this._api("PUT", "settings", next));
       this._toast(this.t("toast.added", { name }));
+      if (kind !== "medication") await this._offerProfile(name);
     } catch (err) {
       this._toast(this.t("toast.not_saved", { error: this._errMsg(err) }));
     }
   }
 
-  /* Rename a medication: the server changes it in the settings, the reminders and every dose. */
-  _onRenameClick(e) {
-    const b = e.target.closest("button[data-rename], button[data-renamesave], button[data-renamecancel]");
-    if (!b) return false;
-    if (b.dataset.rename) {
-      this._renaming = b.dataset.rename;
-      this._renderSettings();
-      const input = this.$("renameInput");
-      if (input) { input.focus(); input.select(); }
-    } else if (b.dataset.renamesave) {
-      this._renameMedication(b.dataset.renamesave, this.$("renameInput").value);
-    } else {
-      this._renaming = "";
-      this._renderSettings();
-    }
-    return true;
-  }
-
   async _renameMedication(oldName, value) {
     const name = String(value || "").trim();
-    if (!name || name === oldName) { this._renaming = ""; this._renderSettings(); return; }
+    if (!name || name === oldName) { this._renderMeds(); return; }
     const others = [...this._settings.medications.map((m) => m.name), ...this._data.entries.map((x) => x.medication)];
     const target = same(oldName, name) ? "" : others.find((m) => same(m, name));
     if (target) {
       const ok = await this._confirm(this.t("confirm.merge_medication", { old: oldName, name: target }), this.t("dialog.merge"));
-      if (!ok) return;
+      if (!ok) { this._renderMeds(); return; }
     }
     try {
       const res = await this._api("POST", "medications/rename", { from: oldName, to: name, merge: !!target });
-      this._renaming = "";
+      this._medOpen = res.name;
       if (same(this._form.medication || "", oldName)) this._form.medication = res.name;
       if (same(this._hf.med || "", oldName)) this._hf.med = res.name;
       this._apply(res);
       this._renderSettings();
-      this._toast(this.t(res.merged ? "toast.medication_merged" : "toast.medication_renamed", { old: oldName, name: res.name }));
+      this._toast(this.t(res.merged ? "toast.medication_merged" : "toast.saved", { old: oldName, name: res.name }));
     } catch (err) {
       this._toast(this.t("toast.not_saved", { error: this._errMsg(err) }));
     }
@@ -1874,12 +2271,6 @@ class DosaryPanel extends HTMLElement {
   }
 }
 
-
-/* ---------------------------------------------------------------------------------------------
-   Layouts. Each one only changes how the page looks and how a dose is logged; data, the API,
-   history, reminders and settings are shared. The choice is kept per device (localStorage).
-   --------------------------------------------------------------------------------------------- */
-
 const LAYOUTS = ["auto", "classic", "a", "b", "c", "d"];
 const WIDE = 1000;
 
@@ -1893,7 +2284,6 @@ const LAYOUT_STYLE = `
   :host(.lay-d.dark) { --paper:#0E1117; --surface:#161B24; --sunk:#1E2430; --ink:#E6E9EF; --muted:#9AA3B2; --line:#2A3140; --primary:#7EA2F2; --primary-ink:#0B1630; --primary-soft:#1C2742; }
 
   nav button[hidden] { display: none; }
-  /* bottom tab bar on phones for the new layouts */
   @media (max-width: 759px) {
     :host(.lay-new) nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; max-width: none; padding: 0 0 env(safe-area-inset-bottom); gap: 0; background: var(--surface); border-top: 1px solid var(--line); }
     :host(.lay-new) nav button { flex: 1 1 0; min-width: 0; padding: 15px 1px 16px; border-bottom: 0; border-top: 3px solid transparent; font-size: clamp(11px, 3.3vw, 14px); letter-spacing: -0.01em; }
@@ -1902,7 +2292,6 @@ const LAYOUT_STYLE = `
     :host(.lay-new) .toast { bottom: calc(86px + env(safe-area-inset-bottom)); }
   }
 
-  /* sheet holding the full form */
   .sheet-scrim { position: fixed; inset: 0; z-index: 9; background: rgba(8, 12, 16, .5); display: flex; align-items: flex-end; justify-content: center; }
   .sheet-scrim[hidden] { display: none; }
   .sheet { width: 100%; max-width: 640px; max-height: 92vh; max-height: 92dvh; overflow-y: auto; overscroll-behavior: contain; background: var(--surface); border-radius: 24px 24px 0 0; padding: 0 16px calc(16px + env(safe-area-inset-bottom)); }
@@ -1915,7 +2304,6 @@ const LAYOUT_STYLE = `
   .inline-form .ticket-dock { position: static; margin: 0; padding: 0; background: none; }
   .round-btn { width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--sunk); color: var(--ink); display: grid; place-items: center; cursor: pointer; font-size: 22px; line-height: 1; flex: none; }
 
-  /* shared bits of the new home screens */
   .h-title { margin: 0; font-size: clamp(28px, 7vw, 36px); font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; }
   .h-sub { margin: 0; font-size: 14px; font-weight: 600; color: var(--muted); }
   .cta { width: 100%; min-height: 56px; border: 0; border-radius: 18px; background: var(--primary); color: var(--primary-ink); font-size: 17px; font-weight: 700; cursor: pointer; }
@@ -1934,7 +2322,6 @@ const LAYOUT_STYLE = `
   .next-card.none { background: var(--sunk); color: var(--muted); font-weight: 600; }
   .avatar.lg { width: 44px; height: 44px; font-size: 16px; }
 
-  /* A: timeline */
   .ha { display: grid; gap: 18px; align-items: start; }
   .ha-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
   .ha-line { list-style: none; margin: 0; padding: 0; }
@@ -1963,7 +2350,6 @@ const LAYOUT_STYLE = `
   }
   @media (max-width: ${WIDE - 1}px) { .inline-form { display: none; } }
 
-  /* B: family */
   .hb { display: grid; gap: 18px; }
   .hb-banner { display: flex; align-items: center; gap: 12px; border-radius: 20px; padding: 14px 16px; background: var(--amber-soft); color: var(--ink); border: 0; text-align: left; cursor: pointer; width: 100%; }
   .hb-banner strong { display: block; font-size: 16px; }
@@ -1989,7 +2375,6 @@ const LAYOUT_STYLE = `
   .hb-other { min-height: 52px; border: 2px dashed var(--line); border-radius: 22px; background: none; color: var(--muted); font-weight: 700; font-size: 15px; cursor: pointer; width: 100%; }
   @media (min-width: ${WIDE}px) { .hb-grid { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); } }
 
-  /* C: one question at a time */
   .hc { max-width: 560px; margin: 0 auto; display: grid; gap: 20px; }
   .hc-steps { display: flex; gap: 6px; }
   .hc-steps i { width: 30px; height: 6px; border-radius: 3px; background: var(--line); }
@@ -2010,27 +2395,26 @@ const LAYOUT_STYLE = `
   .hc-done { text-align: center; display: grid; gap: 16px; justify-items: center; padding-top: 24px; }
   .hc-done .ok { width: 96px; height: 96px; border-radius: 50%; background: var(--primary); color: var(--primary-ink); display: grid; place-items: center; font-size: 48px; font-weight: 800; }
 
-  /* D: week */
   .hd { display: grid; gap: 20px; align-items: start; }
   .hd-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
   .hd-nav { display: flex; gap: 8px; }
   .hd-nav button { min-width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-weight: 600; cursor: pointer; padding: 0 14px; }
   .hd-wrap { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); overflow-x: auto; }
-  .hd-grid { display: grid; grid-template-columns: minmax(150px, 200px) repeat(7, minmax(48px, 1fr)); min-width: 560px; }
-  @media (max-width: 599px) { .hd-grid { grid-template-columns: 128px repeat(7, minmax(46px, 1fr)); min-width: 450px; } .hd-row { padding-left: 10px; gap: 8px; } .hd-row .avatar { display: none; } }
+  .hd-grid { --dot: 16px; --dgap: 6px; display: grid; grid-template-columns: minmax(150px, 200px) repeat(7, minmax(48px, 1fr)); min-width: 560px; }
+  @media (max-width: 599px) { .hd-grid { --dot: 10px; --dgap: 3px; grid-template-columns: 128px repeat(7, minmax(46px, 1fr)); min-width: 450px; } .hd-row { padding-left: 10px; gap: 8px; } .hd-row .avatar { display: none; } }
   .hd-h b { display: block; font-size: 15px; color: var(--ink); }
   .hd-h.today b { color: var(--primary); }
   .hd-grid > * { border-bottom: 1px solid var(--line); }
-  .hd-grid .hd-h { padding: 12px 4px; font-size: 13px; font-weight: 650; color: var(--muted); text-align: center; background: var(--sunk); }
-  .hd-grid .hd-h.first { text-align: left; padding-left: 14px; position: sticky; left: 0; z-index: 2; }
+  .hd-grid .hd-h { border-left: 1px solid var(--line); padding: 12px 4px; font-size: 13px; font-weight: 650; color: var(--muted); text-align: center; background: var(--sunk); }
+  .hd-grid .hd-h.first { border-left: 0; text-align: left; padding-left: 14px; position: sticky; left: 0; z-index: 2; }
   .hd-grid .hd-h.today { color: var(--primary); }
   .hd-row { padding: 12px 10px 12px 14px; display: flex; gap: 10px; align-items: center; position: sticky; left: 0; background: var(--surface); z-index: 1; min-width: 0; }
   .hd-row .w { min-width: 0; }
   .hd-row strong { display: block; font-size: 15px; font-weight: 650; overflow-wrap: anywhere; }
   .hd-row span.p { font-size: 13px; color: var(--muted); }
-  .hd-cell { padding: 10px 2px; display: flex; flex-wrap: wrap; gap: 5px; align-content: center; justify-content: center; min-height: 64px; }
+  .hd-cell { border-left: 1px solid var(--line); padding: 24px max(0px, calc((100% - 3 * var(--dot) - 2 * var(--dgap) - 1.5px) / 2)) 10px; display: grid; grid-template-columns: repeat(auto-fit, var(--dot)); grid-auto-rows: var(--dot); gap: var(--dgap); align-content: start; justify-content: center; min-height: 64px; }
   .hd-cell.today { background: color-mix(in srgb, var(--primary) 7%, var(--surface)); }
-  .hd-dot { width: 20px; height: 20px; border-radius: 50%; border: 0; padding: 0; cursor: pointer; background: var(--primary); }
+  .hd-dot { width: var(--dot, 20px); height: var(--dot, 20px); box-sizing: border-box; border-radius: 50%; border: 0; padding: 0; cursor: pointer; background: var(--primary); }
   .hd-dot.miss { background: none; border: 2px solid var(--amber); }
   .hd-dot.plan { background: none; border: 2px dashed var(--muted); cursor: default; }
   .hd-legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; color: var(--muted); align-items: center; }
@@ -2046,7 +2430,6 @@ const LAYOUT_STYLE = `
 `;
 
 const LayoutMixin = {
-  /* which layout */
   _layoutChoice() { const v = this._lsGet("dosary.layout"); return LAYOUTS.includes(v) ? v : "auto"; },
   _layout() {
     const c = this._layoutChoice();
@@ -2083,7 +2466,6 @@ const LayoutMixin = {
     return `<div id="homeMain"></div>`;
   },
 
-  /* where the full form lives: the classic tab, a side column (wide A/D) or the sheet */
   _placeForm() {
     const form = this.$("formPanel");
     if (!form) return;
@@ -2117,7 +2499,6 @@ const LayoutMixin = {
     this._placeForm();
   },
 
-  /* fill the form for a person and/or medication and show it */
   _openForm(person, medication) {
     this._resetForm();
     if (person) this._form.person = person;
@@ -2128,7 +2509,6 @@ const LayoutMixin = {
     this._openSheet();
   },
 
-  /* doses */
   _suggestFor(person, medication) {
     const withDose = this._sorted().filter((e) => e.dose_amount && same(e.medication, medication));
     const pick = withDose.find((e) => same(e.person, person)) || withDose[0];
@@ -2187,7 +2567,6 @@ const LayoutMixin = {
     }
   },
 
-  /* reminders due soon, soonest first */
   _dueSoon(hours = 24) {
     const limit = Date.now() + hours * 3600000;
     return this._settings.reminders
@@ -2205,7 +2584,7 @@ const LayoutMixin = {
     const sub = r.mode === "interval" ? this.t("reminders.every", { interval: this._fmtDuration(r.interval_h) }) : this.t("reminders.at", { times: r.times.join(", ") });
     return `<section class="next-card" aria-label="${esc(this.t("today.upcoming"))}">
       <div class="row"><p class="lbl">${esc(this.t("layout.next_in", { when: this._ago(due) }))}</p><p class="big">${toTimeStr(due)}</p></div>
-      <div class="what"><span class="avatar lg" style="--c:${colorFor(r.person)}">${esc(initials(r.person))}</span>
+      <div class="what">${this._av(r.person, "avatar lg")}
         <div><p class="m">${esc(r.medication + doseTxt)}</p><p class="s">${esc(r.person)} · ${esc(sub)}</p></div></div>
       <div class="btns">
         <button class="go" data-quick-p="${esc(r.person)}" data-quick-m="${esc(r.medication)}">${esc(this.t("layout.give_now"))}</button>
@@ -2213,7 +2592,6 @@ const LayoutMixin = {
       </div></section>`;
   },
 
-  /* render */
   _renderHome() {
     if (!this._built || !this._isNew() || !this.$("homeMain")) return;
     const lay = this._lay;
@@ -2246,7 +2624,7 @@ const LayoutMixin = {
       const sub = skipped ? this.t("history.skipped") + (e.notes ? ` · ${e.notes}` : "") : [e.notes, e.logged_by && !same(e.logged_by, e.person) ? this.t("history.logged_by", { name: e.logged_by }) : ""].filter(Boolean).join(" · ");
       return `<li class="${skipped ? "miss" : ""}"><span class="t">${toTimeStr(x.at)}</span><span class="rail"><span class="dot${skipped ? " miss" : ""}"></span><span class="rl"></span></span>
         <div class="body"><p class="m">${esc(e.medication + dose)} · ${esc(e.person)}</p>${sub ? `<p class="s">${esc(sub)}</p>` : ""}</div>
-        <button class="edit" data-edit="${esc(e.id)}">${esc(this.t("history.edit"))}</button></li>`;
+        ${this._canEdit(e) ? `<button class="edit" data-edit="${esc(e.id)}">${esc(this.t("history.edit"))}</button>` : "<span></span>"}</li>`;
     }).join("");
     this.$("homeMain").innerHTML = `
       <div style="display:grid;gap:18px">
@@ -2278,7 +2656,7 @@ const LayoutMixin = {
         }
       }
       return `<button class="hb-card" style="--c:${colorFor(p)}" data-bperson="${esc(p)}">
-        <span class="av">${esc(initials(p))}</span>
+        ${this._av(p, "av")}
         <span class="n">${esc(p)}</span>
         <span class="l">${last ? esc(`${last.medication} · ${this._ago(parseTakenAt(last.taken_at))}`) : esc(this.t("layout.nothing_yet"))}</span>
         ${progress}${mine ? `<span class="nx">${esc(this.t("layout.next_at", { time: toTimeStr(mine.due) }))}</span>` : ""}
@@ -2316,7 +2694,7 @@ const LayoutMixin = {
     const todayList = recent.filter((e) => e.taken_at.startsWith(today));
     this.$("homeMain").innerHTML = `<div class="hb">
       <div><button class="link" data-bback="1">‹ ${esc(this.t("layout.back"))}</button></div>
-      <div class="hb-head" style="--c:${colorFor(p)}"><span class="av">${esc(initials(p))}</span>
+      <div class="hb-head" style="--c:${colorFor(p)}">${this._av(p, "av")}
         <div><h1 class="h-title" style="font-size:30px">${esc(p)}</h1><p class="h-sub">${esc(this.t("layout.doses_today", { n: todayList.length }))}</p></div></div>
       <h2 style="margin:0">${esc(this.t("layout.give_med"))}</h2>
       ${tiles ? `<div class="hb-meds">${tiles}</div>` : ""}
@@ -2340,7 +2718,7 @@ const LayoutMixin = {
         const last = this._lastFor(p);
         const due = this._dueSoon(24).find((x) => same(x.r.person, p));
         const sub = [last ? `${last.medication} · ${this._ago(parseTakenAt(last.taken_at))}` : this.t("layout.nothing_yet"), due ? this.t("layout.next_at", { time: toTimeStr(due.due) }) : ""].filter(Boolean).join(" · ");
-        return `<button class="hc-opt" data-cperson="${esc(p)}"><span class="avatar" style="--c:${colorFor(p)}">${esc(initials(p))}</span><span><span class="n">${esc(p)}</span><span class="s">${esc(sub)}</span></span></button>`;
+        return `<button class="hc-opt" data-cperson="${esc(p)}">${this._av(p)}<span><span class="n">${esc(p)}</span><span class="s">${esc(sub)}</span></span></button>`;
       }).join("");
       html = `${top(1)}<div><p class="h-sub">${esc(this.t("layout.step", { n: 1, total: 3 }))}</p><h1 class="hc-q">${esc(this.t("layout.c_who"))}</h1></div>
         <div class="hc-list">${opts}</div>
@@ -2388,7 +2766,6 @@ const LayoutMixin = {
     this._renderHome();
   },
 
-  /* D: the week as a pill organiser */
   _weekStart(offset) {
     const d = new Date(); d.setHours(0, 0, 0, 0);
     d.setDate(d.getDate() - ((d.getDay() + 6) % 7) + 7 * offset);
@@ -2446,22 +2823,23 @@ const LayoutMixin = {
         const ds = toDateStr(d);
         const dots = entries.filter((e) => same(e.person, p) && same(e.medication, m) && e.taken_at.startsWith(ds)).sort((a, b) => a.taken_at.localeCompare(b.taken_at)).map((e) => {
           const label = `${e.taken_at.slice(11)} · ${e.status === "skipped" ? this.t("history.skipped") : this._doseText(e.dose_amount, e.dose_unit) || e.medication}${e.notes ? ` · ${e.notes}` : ""}`;
-          return `<button class="hd-dot${e.status === "skipped" ? " miss" : ""}" data-edit="${esc(e.id)}" title="${esc(label)}" aria-label="${esc(`${m}, ${p}: ${label}`)}"></button>`;
+          return this._canEdit(e)
+            ? `<button class="hd-dot${e.status === "skipped" ? " miss" : ""}" data-edit="${esc(e.id)}" title="${esc(label)}" aria-label="${esc(`${m}, ${p}: ${label}`)}"></button>`
+            : `<span class="hd-dot${e.status === "skipped" ? " miss" : ""}" title="${esc(label)}" aria-label="${esc(`${m}, ${p}: ${label}`)}"></span>`;
         }).join("") + planned.filter((x) => same(x.r.person, p) && same(x.r.medication, m) && toDateStr(x.at) === ds).map((x) => `<span class="hd-dot plan" title="${esc(`${toTimeStr(x.at)} · ${this.t("layout.planned")}`)}"></span>`).join("");
         return `<div class="hd-cell${ds === today ? " today" : ""}">${dots}</div>`;
       }).join("");
-      return `<div class="hd-row"><span class="avatar" style="--c:${colorFor(p)}">${esc(initials(p))}</span><span class="w"><strong>${esc(m)}</strong><span class="p">${esc(p)}${sub ? ` · ${esc(sub)}` : ""}</span></span></div>${cells}`;
+      return `<div class="hd-row">${this._av(p)}<span class="w"><strong>${esc(m)}</strong><span class="p">${esc(p)}${sub ? ` · ${esc(sub)}` : ""}</span></span></div>${cells}`;
     }).join("");
     const last = new Date(end); last.setDate(last.getDate() - 1);
     const range = `${start.toLocaleDateString(this._locale, { day: "numeric", month: "short" })} – ${last.toLocaleDateString(this._locale, { day: "numeric", month: "short" })}`;
     this.$("homeMain").innerHTML = `<div style="display:grid;gap:16px;min-width:0">
-      <div class="hd-head"><div><p class="h-sub">${esc(range)}</p><h1 class="h-title">${esc(this.t(off === 0 ? "layout.d_this" : "layout.d_week"))}</h1></div>
+      <div class="hd-head"><div><h1 class="h-title">${esc(this.t(off === 0 ? "layout.d_this" : "layout.d_week"))}</h1><p class="h-sub">${esc(range)}</p></div>
         <div class="hd-nav"><button data-dweek="-1" aria-label="${esc(this.t("layout.d_prev"))}">‹</button><button data-dweek="0">${esc(this.t("time.today"))}</button><button data-dweek="1" aria-label="${esc(this.t("layout.d_next"))}">›</button></div></div>
       <div class="hd-wrap">${keys.length ? `<div class="hd-grid">${head}${rows}</div>` : `<p class="empty" style="padding:16px">${esc(this.t("layout.d_empty"))}</p>`}</div>
       <div class="hd-legend"><span><i></i>${esc(this.t("history.f_taken"))}</span><span><i class="miss"></i>${esc(this.t("history.f_skipped"))}</span><span><i class="plan"></i>${esc(this.t("layout.planned"))}</span><span>${esc(this.t("layout.d_hint"))}</span></div>
     </div>`;
     this.$("homeNext").innerHTML = this._nextCard();
-    // On a narrow screen the grid scrolls sideways: bring today's column into view.
     const wrap = this.shadowRoot.querySelector(".hd-wrap");
     const col = wrap && wrap.querySelector(".hd-h.today");
     if (wrap && col && wrap.scrollWidth > wrap.clientWidth) {
@@ -2470,7 +2848,6 @@ const LayoutMixin = {
     }
   },
 
-  /* clicks on the home screens */
   async _onHomeClick(e) {
     const b = e.target.closest("button");
     if (!b) return;

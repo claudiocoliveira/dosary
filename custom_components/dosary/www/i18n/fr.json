@@ -134,7 +134,6 @@
     "language_title": "Langue",
     "language_auto": "Automatique",
     "notify_title": "Destinataires des Alertes",
-    "phone": "Téléphone : {name}",
     "not_found": "(introuvable)",
     "no_notify": "Aucun service de notification. Installez l'application Home Assistant sur les téléphones.",
     "notify_hint_event": "Les alertes déclenchent aussi l'événement dosary_alert, utilisable dans une automatisation (par exemple pour envoyer un SMS).",
@@ -158,9 +157,9 @@
     "sound_android_value": "Défini sur chaque téléphone",
     "sound_ios_value": "Défini ici",
     "alarm_toggle": "Mode Réveil",
-    "rename": "Renommer",
-    "rename_save": "Enregistrer",
-    "new_name": "Nouveau nom du médicament"
+    "account": "Compte {name}",
+    "general": "Général",
+    "users_title": "Utilisateurs"
   },
   "toast": {
     "load_failed": "Chargement impossible : {error}",
@@ -203,15 +202,17 @@
     "alarm_off": "Les alertes suivent le son normal du téléphone",
     "reminder_skipped": "Rappel de {time} ignoré uniquement pour le compte {account} ({devices}). Les autres téléphones le reçoivent toujours.",
     "reminder_unskipped": "Rappel rétabli pour le compte {account} ({devices})",
-    "medication_renamed": "{old} s'appelle désormais {name} dans l'historique et les rappels",
     "medication_merged": "{old} a été fusionné avec {name}",
-    "updated_next": "Entrée mise à jour. Prochain rappel {when}"
+    "updated_next": "Entrée mise à jour. Prochain rappel {when}",
+    "person_merged": "{old} a été fusionné avec {name}",
+    "photo_bad": "Impossible d'ouvrir cette image"
   },
   "confirm": {
     "delete_entry": "Supprimer la prise de {medication} de {person} ({when}) ?",
     "delete_reminder": "Supprimer le rappel de {medication} pour {person} ?",
     "remove_name": "Retirer {name} de la liste ? Les entrées passées sont conservées.",
-    "merge_medication": "Le médicament {name} existe déjà. Fusionner {old} avec {name} ? Les prises et les rappels de {old} passent à {name}, et les limites de {name} sont conservées."
+    "merge_medication": "Le médicament {name} existe déjà. Fusionner {old} avec {name} ? Les prises et les rappels de {old} passent à {name}, et les limites de {name} sont conservées.",
+    "merge_person": "La personne {name} existe déjà. Fusionner {old} avec {name} ? Les prises et les rappels de {old} passent à {name}."
   },
   "csv": {
     "date": "Date",
@@ -245,7 +246,9 @@
     "bad_dose": "Dose non valide",
     "bad_reminder": "Rappel non valide : indiquez l'intervalle en heures et la durée en jours",
     "no_devices": "Ce compte n'a aucun téléphone qui reçoit les alertes. Choisissez-les dans les Paramètres.",
-    "name_taken": "Un médicament porte déjà ce nom"
+    "name_taken": "Un médicament porte déjà ce nom",
+    "forbidden": "Vous n'avez pas l'autorisation de faire cela. Demandez à un administrateur de Dosary.",
+    "last_admin": "Il doit y avoir au moins un administrateur. Choisissez-en un autre avant de retirer celui-ci."
   },
   "summary": {
     "pick": "Sélectionnez la personne et le médicament",
@@ -293,7 +296,8 @@
     "android_sound": "Sur Android, le son se définit sur chaque téléphone. Après la première alerte (ou le test), ouvrez sur le téléphone Paramètres, Applications, Home Assistant, Notifications et choisissez le son de la catégorie \"{channel}\". Les alertes Dosary auront alors un son différent des autres notifications Home Assistant.",
     "ios_sound": "Sur iPhone, le son se définit ici, pour tous les iPhone. Saisissez le nom d'un fichier son avec son extension (par exemple Fanfare.wav), tel qu'il apparaît dans l'application Home Assistant sous Réglages, Companion App, Notifications, Sons. Vide utilise le son par défaut.",
     "limits": "Contrôles de sécurité facultatifs pour chaque médicament. Intervalle minimal : nombre d'heures entre deux prises de la même personne. Maximum en 24 heures : nombre de prises qu'une même personne peut faire en une journée. Si une prise dépasse une limite, la page prévient et demande une confirmation, sans jamais bloquer l'enregistrement. Vide signifie aucun contrôle. Utilisez les valeurs de la notice ou du médecin, car elles dépendent de la personne et de la dose.",
-    "alarm": "Lorsqu'il est activé, les alertes sont audibles même si le téléphone est en silencieux ou en vibreur. Sur Android, l'alerte est lue à voix haute au volume maximal du réveil, qui revient ensuite à sa valeur précédente ; la notification garde le son propre à la catégorie \"Dosary\". Sur iPhone, ce sont des alertes critiques : autorisez les Alertes critiques pour l'application Home Assistant dans Réglages, Notifications. Sur les Samsung, le mode Ne pas déranger peut couper l'alerte : ajoutez Home Assistant aux exceptions de ce mode. Lorsqu'il est désactivé, les alertes suivent le son normal du téléphone."
+    "alarm": "Lorsqu'il est activé, les alertes sont audibles même si le téléphone est en silencieux ou en vibreur. Sur Android, l'alerte est lue à voix haute au volume maximal du réveil, qui revient ensuite à sa valeur précédente ; la notification garde le son propre à la catégorie \"Dosary\". Sur iPhone, ce sont des alertes critiques : autorisez les Alertes critiques pour l'application Home Assistant dans Réglages, Notifications. Sur les Samsung, le mode Ne pas déranger peut couper l'alerte : ajoutez Home Assistant aux exceptions de ce mode. Lorsqu'il est désactivé, les alertes suivent le son normal du téléphone.",
+    "users": "Administrateur : tout, y compris les utilisateurs, les personnes, la langue et le son. Enregistrer des prises : permet aussi de corriger ou supprimer ses propres entrées. Modifier l'historique : corriger ou supprimer n'importe quelle entrée. Médicaments : ajouter, renommer, supprimer et fixer des limites. Rappels : créer, modifier et supprimer des rappels. Ses alertes : choisir lesquels de ses appareils reçoivent les alertes et ignorer une alerte pour soi seul. Il doit toujours y avoir au moins un administrateur. Les nouveaux comptes commencent avec Enregistrer des prises et Ses alertes. Les administrateurs Home Assistant sont toujours administrateurs de Dosary."
   },
   "layout": {
     "home_a": "Aujourd'hui",
@@ -354,5 +358,44 @@
     "changed": "Apparence : {name}",
     "close": "Fermer",
     "c_who": "Qui l'a Prise ?"
+  },
+  "meds": {
+    "search": "Rechercher un médicament",
+    "no_limits": "Aucune limite",
+    "min": "Au moins {interval} entre deux prises",
+    "max": "Jusqu'à {n} par jour",
+    "edit": "Modifier",
+    "close": "Fermer",
+    "no_match": "Aucun médicament ne correspond à la recherche"
+  },
+  "perm": {
+    "admin": "Administrateur",
+    "log": "Enregistrer des prises",
+    "history": "Modifier l'historique",
+    "meds": "Médicaments",
+    "reminders": "Rappels",
+    "alerts": "Ses alertes",
+    "you": "Votre compte",
+    "no_users": "Aucun compte Home Assistant",
+    "ha_admin": "Administrateur Home Assistant : toujours administrateur de Dosary"
+  },
+  "people": {
+    "name": "Nom",
+    "linked": "Profil Home Assistant : {name}",
+    "photo_change": "Changer la Photo",
+    "photo_remove": "Retirer la Photo",
+    "profile": "Profil Home Assistant",
+    "profile_none": "Aucun",
+    "use_profile": "Il existe un utilisateur Home Assistant nommé {name}. Utiliser le même profil ? La photo de Home Assistant apparaîtra dans Dosary ; changer la photo dans Dosary ne la change pas dans Home Assistant.",
+    "use_profile_ok": "Utiliser le Profil"
+  },
+  "crop": {
+    "title": "Ajuster la Photo",
+    "zoom": "Zoom",
+    "hint": "Faites glisser pour positionner. Utilisez le curseur, la molette ou deux doigts pour zoomer.",
+    "ok": "Utiliser la Photo"
+  },
+  "update": {
+    "restart": "Mise à jour incomplète : la page est en version {page}, mais le serveur est encore en {server}. Redémarrez Home Assistant (Paramètres › Système › Redémarrer) pour terminer."
   }
 }

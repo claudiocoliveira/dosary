@@ -1,14 +1,16 @@
-"""Validation and reminder rules, with no Home Assistant dependencies."""
-
 from __future__ import annotations
 
+import math
 import re
 import uuid
 from datetime import date, datetime, time, timedelta, tzinfo
 
+from .permissions import clean_permissions
+
 DATE_FMT = "%Y-%m-%d %H:%M"
 TIME_RE = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
 SERVICE_RE = re.compile(r"^[a-z0-9_]+$")
+HIDDEN_NOTIFY = ("notify", "send_message", "persistent_notification")
 SOUND_RE = re.compile(r"^[A-Za-z0-9 ._()-]{1,100}$")
 ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,40}$")
 MAX_NAME = 80
@@ -19,8 +21,6 @@ DOSE_UNITS = ("mg", "g", "mcg", "ml", "drops", "tablets", "capsules", "sachets",
 
 
 class InvalidInput(ValueError):
-    """Raised with a translation key describing what is wrong."""
-
     def __init__(self, key: str) -> None:
         super().__init__(key)
         self.key = key
@@ -49,7 +49,6 @@ def parse_dt(value: str, tz: tzinfo) -> datetime:
 
 
 def clean_entry(data) -> dict:
-    """Validate a dose entry sent by the panel."""
     if not isinstance(data, dict):
         raise InvalidInput("bad_request")
     person = _name(data.get("person"))
@@ -83,7 +82,6 @@ def clean_entry(data) -> dict:
 
 
 def clean_dose(amount, unit) -> tuple[str, str]:
-    """Dose is optional. When given, it needs a positive number and a known unit."""
     text = str(amount if amount is not None else "").strip().replace(",", ".")
     if not text:
         return "", ""
@@ -128,7 +126,6 @@ def _clean_medications(values) -> list[dict]:
 
 
 def clean_skips(values) -> dict[str, str]:
-    """Skipped alerts per Home Assistant account: {user id: "YYYY-MM-DD HH:MM" of the skipped alert}."""
     out: dict[str, str] = {}
     for user_id, when in (values.items() if isinstance(values, dict) else []):
         user_id, when = str(user_id).strip(), str(when or "").strip()
@@ -191,27 +188,50 @@ def _clean_reminders(values) -> list[dict]:
 
 
 def clean_settings(raw) -> dict:
-    """Validate and normalise the settings."""
     raw = raw if isinstance(raw, dict) else {}
     language = raw.get("language") if raw.get("language") in LANGUAGE_CHOICES else "auto"
     ios_sound = str(raw.get("ios_sound") or "").strip()
     if not SOUND_RE.match(ios_sound):
         ios_sound = ""
     notify = raw.get("notify")
-    notify = sorted({str(s) for s in notify if SERVICE_RE.match(str(s))}) if isinstance(notify, list) else []
+    notify = sorted({str(s) for s in notify if SERVICE_RE.match(str(s)) and str(s) not in HIDDEN_NOTIFY}) if isinstance(notify, list) else []
     return {
         "language": language,
         "alarm_mode": bool(raw.get("alarm_mode", True)),
         "ios_sound": ios_sound,
         "notify": notify,
-        "people": _unique_names(raw.get("people")),
+        "people": (people := _unique_names(raw.get("people"))),
         "medications": _clean_medications(raw.get("medications")),
         "reminders": _clean_reminders(raw.get("reminders")),
+        "permissions": clean_permissions(raw.get("permissions")),
+        "person_info": clean_person_info(raw.get("person_info"), people),
     }
 
 
+AVATAR_RE = re.compile(r"^data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$")
+AVATAR_MAX = 300_000
+
+
+def clean_avatar(value) -> str:
+    value = str(value or "")
+    return value if len(value) <= AVATAR_MAX and AVATAR_RE.match(value) else ""
+
+
+def clean_person_info(raw, people: list[str]) -> dict[str, dict[str, str]]:
+    if not isinstance(raw, dict):
+        return {}
+    out: dict[str, dict[str, str]] = {}
+    for key, info in raw.items():
+        name = next((p for p in people if same(p, str(key))), None)
+        if not name or not isinstance(info, dict):
+            continue
+        item = {"avatar": clean_avatar(info.get("avatar")), "user_id": str(info.get("user_id") or "")[:64]}
+        if item["avatar"] or item["user_id"]:
+            out[name] = item
+    return out
+
+
 def ensure_names(settings: dict, person: str, medication: str) -> bool:
-    """Add a new person/medication to the lists. Returns True if anything changed."""
     changed = False
     if not any(same(person, p) for p in settings["people"]):
         settings["people"].append(person)
@@ -227,11 +247,6 @@ def ensure_names(settings: dict, person: str, medication: str) -> bool:
 def doses_for(
     entries: list[dict], person: str, medication: str, tz: tzinfo, include_skipped: bool = False
 ) -> list[datetime]:
-    """Times of the doses for one person and medication.
-
-    With include_skipped, doses marked as not taken count too: for reminders a skipped dose is
-    handled, so the next alert is scheduled from it and its own alert is not repeated.
-    """
     out = []
     for e in entries:
         if not include_skipped and e.get("status", "taken") == "skipped":
@@ -252,10 +267,6 @@ def pending_alerts(
     tolerance_h: float,
     repeat_min: float,
 ) -> list[tuple[datetime, int]]:
-    """Return (due time, stage) for alerts that should be sent for a reminder.
-
-    stage 0 = it is time; stage 1 = still not logged after repeat_min minutes.
-    """
     if not reminder.get("enabled", True):
         return []
     until = reminder.get("until")
@@ -281,10 +292,8 @@ def pending_alerts(
             return []
         step = timedelta(hours=reminder["interval_h"])
         due = past[-1] + step
-        # A dose logged late (or a missed alert) must not stop the reminders: move on to the
-        # next slot of the schedule instead of waiting for a new dose to be logged.
-        while due + window <= now:
-            due += step
+        if due + window <= now:
+            due += step * (math.floor((now - window - due) / step) + 1)
         if due <= now < due + window:
             dues.append(due)
     else:
@@ -306,7 +315,6 @@ def pending_alerts(
 
 
 def clean_reminder_request(raw) -> tuple[float, float] | None:
-    """A reminder asked for while logging a dose: every X hours for N days."""
     if not raw:
         return None
     if not isinstance(raw, dict):
@@ -335,13 +343,6 @@ def reminder_from_dose(entry: dict, interval: float, days: float) -> dict:
 
 
 def follow_edited_dose(reminders: list[dict], old: dict, new: dict) -> int:
-    """A dose was edited: move the "every X hours" reminder that was created with it.
-
-    The next alerts already count from the latest dose, so only the end of the period has to
-    follow the new time (and the person or medication, if those changed). Reminders saved
-    before they recorded their dose are matched by person, medication and a whole number of
-    days between that dose and the end. Returns how many reminders changed.
-    """
     try:
         before = datetime.strptime(old["taken_at"], DATE_FMT)
         after = datetime.strptime(new["taken_at"], DATE_FMT)

@@ -1,5 +1,3 @@
-"""HTTP API used by the panel (requires a logged-in Home Assistant user)."""
-
 from __future__ import annotations
 
 from datetime import datetime
@@ -10,8 +8,9 @@ from aiohttp import web
 from homeassistant.components.http import HomeAssistantView
 from homeassistant.core import HomeAssistant
 
-from .const import DOMAIN, EVENT_UPDATED
-from .logic import DATE_FMT, InvalidInput, clean_reminder_request
+from .const import DOMAIN, EVENT_UPDATED, VERSION
+from .logic import DATE_FMT, InvalidInput, clean_entry, clean_reminder_request, clean_settings, same
+from .permissions import clean_permissions, effective, has_admin, settings_change_error
 
 
 class _Base(HomeAssistantView):
@@ -36,6 +35,22 @@ class _Base(HomeAssistantView):
         return self.json(rt.store.snapshot())
 
     @staticmethod
+    def _adds_names_without_permission(rt, perms: set[str], entry: dict) -> bool:
+        if "admin" in perms:
+            return False
+        settings = rt.store.settings
+        new_person = not any(same(entry["person"], p) for p in settings["people"])
+        new_medication = not any(same(entry["medication"], m["name"]) for m in settings["medications"])
+        return new_person or (new_medication and "meds" not in perms)
+
+    async def _allowed(self, request: web.Request, rt, *need: str):
+        user = request.get("hass_user")
+        perms = await rt.async_perms(user)
+        if need and not perms & set(need):
+            return user, perms, self._error(rt, "forbidden", HTTPStatus.FORBIDDEN)
+        return user, perms, None
+
+    @staticmethod
     async def _body(request: web.Request):
         try:
             return await request.json()
@@ -51,7 +66,39 @@ class DataView(_Base):
         rt = self._runtime()
         if not rt:
             return self._unavailable()
-        return self.json(rt.store.snapshot())
+        return self.json(await full_payload(self.hass, rt, request.get("hass_user")))
+
+
+async def full_payload(hass: HomeAssistant, rt, user) -> dict:
+    accounts: dict[str, str] = {}
+    targets = {}
+    for service, target in rt.engine.targets().items():
+        uid = target["user_id"]
+        if uid and uid not in accounts:
+            owner = await hass.auth.async_get_user(uid)
+            accounts[uid] = owner.name if owner and owner.name else ""
+        targets[service] = {"name": target["name"], "account": accounts.get(uid, ""), "user_id": uid}
+    perms = await rt.async_perms(user)
+    pictures = {
+        str(state.attributes.get("user_id")): state.attributes.get("entity_picture") or ""
+        for state in hass.states.async_all("person") if state.attributes.get("user_id")
+    }
+    profiles = sorted(
+        ({"id": u.id, "name": u.name or "", "picture": pictures.get(u.id, "")} for u in await rt.async_users()),
+        key=lambda x: x["name"].casefold(),
+    )
+    payload = {**rt.store.snapshot(), "version": VERSION, "targets": targets, "profiles": profiles,
+               "me": {"id": user.id if user else "", "perms": sorted(perms)}}
+    if "admin" in perms:
+        active = await rt.async_users()
+        ids, admins = {u.id for u in active}, {u.id for u in active if u.is_admin}
+        stored = rt.store.settings.get("permissions", {})
+        payload["users"] = sorted(
+            ({"id": u.id, "name": u.name or "", "ha_admin": bool(u.is_admin),
+              "perms": sorted(effective(stored, u.id, ids, admins))} for u in active),
+            key=lambda x: x["name"].casefold(),
+        )
+    return payload
 
 
 class EntriesView(_Base):
@@ -62,10 +109,15 @@ class EntriesView(_Base):
         rt = self._runtime()
         if not rt:
             return self._unavailable()
-        user = request.get("hass_user")
+        user, perms, denied = await self._allowed(request, rt, "log")
+        if denied:
+            return denied
         body = await self._body(request)
         try:
             reminder = clean_reminder_request(body.get("reminder") if isinstance(body, dict) else None)
+            new = clean_entry(body)
+            if (reminder and not perms & {"admin", "reminders"}) or self._adds_names_without_permission(rt, perms, new):
+                return self._error(rt, "forbidden", HTTPStatus.FORBIDDEN)
             entry = await rt.store.async_add(body, user.name if user and user.name else "", reminder)
         except InvalidInput as err:
             return self._error(rt, err.key, HTTPStatus.BAD_REQUEST)
@@ -77,19 +129,33 @@ class EntryView(_Base):
     url = "/api/dosary/entries/{entry_id}"
     name = "api:dosary:entry"
 
+    async def _may_change(self, request: web.Request, rt, entry_id: str):
+        user, perms, _ = await self._allowed(request, rt)
+        if perms & {"history", "admin"}:
+            return None
+        entry = next((e for e in rt.store.entries if e["id"] == entry_id), None)
+        if "log" in perms and entry and user and user.name and entry.get("logged_by") == user.name:
+            return None
+        return self._error(rt, "forbidden", HTTPStatus.FORBIDDEN)
+
     async def put(self, request: web.Request, entry_id: str) -> web.Response:
         rt = self._runtime()
         if not rt:
             return self._unavailable()
+        if denied := await self._may_change(request, rt, entry_id):
+            return denied
+        body = await self._body(request)
         try:
-            await rt.store.async_update(entry_id, await self._body(request))
+            _, perms, _ = await self._allowed(request, rt)
+            if self._adds_names_without_permission(rt, perms, clean_entry(body)):
+                return self._error(rt, "forbidden", HTTPStatus.FORBIDDEN)
+            await rt.store.async_update(entry_id, body)
         except InvalidInput as err:
             return self._error(rt, err.key, HTTPStatus.BAD_REQUEST)
         except KeyError:
             return self._error(rt, "not_found", HTTPStatus.NOT_FOUND)
         entry = next((e for e in rt.store.entries if e["id"] == entry_id), None)
         if entry:
-            # An alert still showing may be for a time that no longer applies.
             self.hass.async_create_task(rt.engine.async_clear_for(entry["person"], entry["medication"]))
         return self._ok(rt)
 
@@ -97,6 +163,8 @@ class EntryView(_Base):
         rt = self._runtime()
         if not rt:
             return self._unavailable()
+        if denied := await self._may_change(request, rt, entry_id):
+            return denied
         try:
             await rt.store.async_delete(entry_id)
         except KeyError:
@@ -115,6 +183,10 @@ class SettingsView(_Base):
         body = await self._body(request)
         if not isinstance(body, dict):
             return self._error(rt, "bad_request", HTTPStatus.BAD_REQUEST)
+        user, perms, _ = await self._allowed(request, rt)
+        own = rt.own_services(user.id) if user else set()
+        if settings_change_error(rt.store.settings, clean_settings(body), perms, own):
+            return self._error(rt, "forbidden", HTTPStatus.FORBIDDEN)
         await rt.store.async_save_settings(body)
         await rt.async_update_panel()
         return self._ok(rt)
@@ -128,6 +200,9 @@ class TestView(_Base):
         rt = self._runtime()
         if not rt:
             return self._unavailable()
+        _, _, denied = await self._allowed(request, rt, "alerts")
+        if denied:
+            return denied
         t, lang = rt.t, rt.language()
         actions = [
             {"action": "DOSARY_TEST|taken", "title": t(lang, "notifications.taken_action")},
@@ -138,8 +213,6 @@ class TestView(_Base):
 
 
 class SkipView(_Base):
-    """Skip the next alert of a reminder only for the account making the request."""
-
     url = "/api/dosary/reminders/{reminder_id}/skip"
     name = "api:dosary:reminder:skip"
 
@@ -153,7 +226,9 @@ class SkipView(_Base):
         rt = self._runtime()
         if not rt:
             return self._unavailable()
-        user = request.get("hass_user")
+        user, _, denied = await self._allowed(request, rt, "alerts")
+        if denied:
+            return denied
         if not user:
             return self._error(rt, "bad_request", HTTPStatus.BAD_REQUEST)
         when = None
@@ -176,8 +251,6 @@ class SkipView(_Base):
 
 
 class RenameMedicationView(_Base):
-    """Rename a medication in the settings, the reminders and every logged dose."""
-
     url = "/api/dosary/medications/rename"
     name = "api:dosary:medications:rename"
 
@@ -185,6 +258,9 @@ class RenameMedicationView(_Base):
         rt = self._runtime()
         if not rt:
             return self._unavailable()
+        _, _, denied = await self._allowed(request, rt, "meds")
+        if denied:
+            return denied
         body = await self._body(request)
         if not isinstance(body, dict):
             return self._error(rt, "bad_request", HTTPStatus.BAD_REQUEST)
@@ -202,4 +278,62 @@ class RenameMedicationView(_Base):
         return self.json({**rt.store.snapshot(), **result})
 
 
-VIEWS = [DataView, EntriesView, EntryView, SettingsView, TestView, SkipView, RenameMedicationView]
+class PersonView(_Base):
+    url = "/api/dosary/people/update"
+    name = "api:dosary:people:update"
+
+    async def post(self, request: web.Request) -> web.Response:
+        rt = self._runtime()
+        if not rt:
+            return self._unavailable()
+        body = await self._body(request)
+        if not isinstance(body, dict) or not body.get("name"):
+            return self._error(rt, "bad_request", HTTPStatus.BAD_REQUEST)
+        user, perms, _ = await self._allowed(request, rt)
+        if "admin" not in perms:
+            infos = rt.store.settings.get("person_info", {})
+            linked = next((v.get("user_id") for k, v in infos.items() if same(k, str(body["name"]))), "")
+            if not user or linked != user.id or "user_id" in body:
+                return self._error(rt, "forbidden", HTTPStatus.FORBIDDEN)
+        def opt(key):
+            return None if key not in body or body[key] is None else str(body[key])
+        try:
+            result = await rt.store.async_update_person(
+                str(body["name"]), opt("new_name"), opt("avatar"), opt("user_id"), bool(body.get("merge"))
+            )
+        except InvalidInput as err:
+            status = HTTPStatus.CONFLICT if err.key == "name_taken" else HTTPStatus.BAD_REQUEST
+            return self._error(rt, err.key, status)
+        except KeyError:
+            return self._error(rt, "not_found", HTTPStatus.NOT_FOUND)
+        self.hass.bus.async_fire(EVENT_UPDATED, {})
+        self.hass.async_create_task(rt.engine.async_check())
+        return self.json({**rt.store.snapshot(), **result})
+
+
+class PermissionsView(_Base):
+    url = "/api/dosary/permissions"
+    name = "api:dosary:permissions"
+
+    async def put(self, request: web.Request) -> web.Response:
+        rt = self._runtime()
+        if not rt:
+            return self._unavailable()
+        user, _, denied = await self._allowed(request, rt, "admin")
+        if denied:
+            return denied
+        body = await self._body(request)
+        wanted = clean_permissions(body.get("permissions") if isinstance(body, dict) else None)
+        users = await rt.async_users()
+        active = {u.id for u in users}
+        ha_admins = {u.id for u in users if u.is_admin}
+        merged = {**rt.store.settings.get("permissions", {}), **{k: v for k, v in wanted.items() if k in active}}
+        merged = {k: (["admin"] if "admin" in v else v) for k, v in merged.items()}
+        if not has_admin(merged, active, ha_admins):
+            return self._error(rt, "last_admin", HTTPStatus.CONFLICT)
+        await rt.store.async_set_permissions(merged)
+        self.hass.bus.async_fire(EVENT_UPDATED, {})
+        return self.json(await full_payload(self.hass, rt, user))
+
+
+VIEWS = [DataView, EntriesView, EntryView, SettingsView, TestView, SkipView, RenameMedicationView, PersonView, PermissionsView]

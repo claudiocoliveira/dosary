@@ -1,5 +1,3 @@
-"""Dosary: log who took which medication and when, with reminders, from a sidebar panel."""
-
 from __future__ import annotations
 
 from datetime import timedelta

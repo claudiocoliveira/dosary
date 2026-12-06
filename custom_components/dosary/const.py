@@ -1,8 +1,6 @@
-"""Constants for the Dosary integration."""
-
 DOMAIN = "dosary"
 NAME = "Dosary"
-VERSION = "1.16.0"
+VERSION = "1.17.0"
 
 PANEL_URL = "dosary"
 PANEL_ICON = "mdi:pill"

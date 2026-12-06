@@ -1,5 +1,3 @@
-"""Stores doses in a CSV file and settings in a JSON file under /config/dosary."""
-
 from __future__ import annotations
 
 import asyncio
@@ -13,7 +11,7 @@ import uuid
 from homeassistant.core import HomeAssistant
 
 from .const import CSV_FILE, DATA_DIR, SETTINGS_FILE
-from .logic import InvalidInput, _name, clean_entry, clean_settings, clean_skips, follow_edited_dose, ensure_names, reminder_from_dose, same
+from .logic import InvalidInput, _name, clean_avatar, clean_entry, clean_settings, clean_skips, follow_edited_dose, ensure_names, reminder_from_dose, same
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -21,8 +19,6 @@ FIELDS = ["id", "taken_at", "person", "medication", "dose_amount", "dose_unit", 
 
 
 class DoseStore:
-    """File access. Every write goes through a lock."""
-
     def __init__(self, hass: HomeAssistant) -> None:
         self.hass = hass
         self.folder = hass.config.path(DATA_DIR)
@@ -52,10 +48,13 @@ class DoseStore:
                     entries.append(entry)
         self.entries = entries
 
+        self.needs_permissions = True
         if os.path.exists(self.settings_path):
             try:
                 with open(self.settings_path, encoding="utf-8") as f:
-                    self.settings = clean_settings(json.load(f))
+                    raw = json.load(f)
+                self.settings = clean_settings(raw)
+                self.needs_permissions = not isinstance(raw, dict) or "permissions" not in raw
             except (OSError, ValueError) as err:
                 _LOGGER.error("Could not read %s: %s", self.settings_path, err)
 
@@ -76,7 +75,9 @@ class DoseStore:
         os.replace(tmp, self.settings_path)
 
     def snapshot(self) -> dict:
-        return {"entries": copy.deepcopy(self.entries), "settings": copy.deepcopy(self.settings)}
+        settings = copy.deepcopy(self.settings)
+        settings.pop("permissions", None)
+        return {"entries": copy.deepcopy(self.entries), "settings": settings}
 
     async def async_add(self, data, user: str, reminder: tuple[float, float] | None = None) -> dict:
         entry = clean_entry(data)
@@ -102,7 +103,6 @@ class DoseStore:
                 if e["id"] == entry_id:
                     old = dict(e)
                     e.update(clean)
-                    # A reminder created with this dose follows its new time (and person/medication).
                     follow_edited_dose(self.settings["reminders"], old, e)
                     break
             else:
@@ -121,19 +121,21 @@ class DoseStore:
     async def async_save_settings(self, raw: dict) -> None:
         clean = clean_settings(raw)
         async with self.lock:
-            # Skipped alerts belong to each account and only change through async_set_skip.
             current = {r["id"]: r.get("skips", {}) for r in self.settings.get("reminders", [])}
             for r in clean["reminders"]:
                 r["skips"] = dict(current.get(r["id"], {}))
-            self.settings = clean
+            clean["permissions"] = copy.deepcopy(self.settings.get("permissions", {}))
+            clean["person_info"] = copy.deepcopy(self.settings.get("person_info", {}))
+            self.settings = clean_settings(clean)
+            await self.hass.async_add_executor_job(self._write_all)
+
+    async def async_set_permissions(self, perms: dict[str, list[str]]) -> None:
+        async with self.lock:
+            self.settings["permissions"] = perms
+            self.needs_permissions = False
             await self.hass.async_add_executor_job(self._write_all)
 
     async def async_rename_medication(self, old: str, new: str, merge: bool = False) -> dict:
-        """Rename a medication everywhere: settings, reminders and every logged dose.
-
-        If another medication already has the new name, the two are merged only with merge=True:
-        the doses and reminders move over and the other medication's limits are kept.
-        """
         old, new = _name(old), _name(new)
         if not old or not new:
             raise InvalidInput("bad_request")
@@ -158,7 +160,6 @@ class DoseStore:
                 self.settings["medications"] = [m for m in meds if not same(m["name"], old)]
                 if not any(same(m["name"], final) for m in self.settings["medications"]):
                     self.settings["medications"].append({"name": final, "min_interval_h": 0, "max_per_day": 0})
-                # Keep one "every X hours" reminder per person: the one already on the target.
                 kept = {r["person"].casefold() for r in self.settings["reminders"]
                         if r["mode"] == "interval" and same(r["medication"], final)}
                 self.settings["reminders"] = [
@@ -178,8 +179,47 @@ class DoseStore:
             await self.hass.async_add_executor_job(self._write_all)
         return {"name": final, "merged": bool(target)}
 
+    async def async_update_person(self, name: str, new_name: str | None = None, avatar: str | None = None,
+                                  user_id: str | None = None, merge: bool = False) -> dict:
+        old = _name(name)
+        new = _name(new_name) if new_name is not None else old
+        if not old or not new:
+            raise InvalidInput("bad_request")
+        async with self.lock:
+            people = self.settings["people"]
+            current = next((p for p in people if same(p, old)), None)
+            if current is None:
+                raise KeyError(old)
+            info = dict(self.settings.get("person_info", {}).get(current, {}))
+            if avatar is not None:
+                info["avatar"] = clean_avatar(avatar)
+            if user_id is not None:
+                info["user_id"] = str(user_id)[:64]
+            target = None if same(current, new) else next((p for p in people if same(p, new)), None)
+            if target and not merge:
+                raise InvalidInput("name_taken")
+            final = target or new
+            infos = {k: v for k, v in self.settings.get("person_info", {}).items() if not same(k, current)}
+            if target:
+                kept = infos.get(target, {})
+                info = {"avatar": kept.get("avatar") or info.get("avatar", ""),
+                        "user_id": kept.get("user_id") or info.get("user_id", "")}
+                self.settings["people"] = [p for p in people if not same(p, current)]
+            else:
+                self.settings["people"] = [final if same(p, current) else p for p in people]
+            infos[final] = info
+            self.settings["person_info"] = infos
+            for e in self.entries:
+                if same(e["person"], current):
+                    e["person"] = final
+            for r in self.settings["reminders"]:
+                if same(r["person"], current):
+                    r["person"] = final
+            self.settings = clean_settings(self.settings)
+            await self.hass.async_add_executor_job(self._write_all)
+        return {"name": final, "merged": bool(target)}
+
     async def async_set_skip(self, reminder_id: str, user_id: str, when: str | None) -> None:
-        """Skip (or, with when=None, restore) one alert of a reminder for one account."""
         async with self.lock:
             reminder = next((r for r in self.settings["reminders"] if r["id"] == reminder_id), None)
             if reminder is None:

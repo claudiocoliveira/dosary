@@ -1,5 +1,3 @@
-"""Server-side translations, read from the same language files as the panel (www/i18n)."""
-
 from __future__ import annotations
 
 import json
@@ -14,7 +12,6 @@ I18N_DIR = os.path.join(os.path.dirname(__file__), "www", "i18n")
 
 
 def load_languages() -> dict[str, dict]:
-    """Blocking: read every language file. Run in the executor."""
     out: dict[str, dict] = {}
     for lang in LANGUAGES:
         path = os.path.join(I18N_DIR, f"{lang}.json")
@@ -28,7 +25,6 @@ def load_languages() -> dict[str, dict]:
 
 
 def resolve_language(setting: str | None, ha_language: str | None) -> str:
-    """Turn the 'auto' setting into a supported language code."""
     if setting in LANGUAGES:
         return setting
     code = (ha_language or "").split("-")[0].lower()

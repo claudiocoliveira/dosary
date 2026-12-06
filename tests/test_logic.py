@@ -1,0 +1,194 @@
+import pytest
+
+from conftest import TZ, at
+from dosary.logic import (
+    InvalidInput,
+    clean_dose,
+    clean_entry,
+    clean_reminder_request,
+    clean_settings,
+    doses_for,
+    ensure_names,
+    follow_edited_dose,
+    pending_alerts,
+    reminder_from_dose,
+)
+
+ENTRY = {"person": "Anna", "medication": "Paracetamol", "taken_at": "2026-12-06 10:00"}
+
+
+class TestEntries:
+    def test_valid_entry_is_normalised(self):
+        e = clean_entry({**ENTRY, "dose_amount": "2,50", "dose_unit": "ml", "notes": "  fever   38  "})
+        assert e == {"taken_at": "2026-12-06 10:00", "person": "Anna", "medication": "Paracetamol",
+                     "dose_amount": "2.5", "dose_unit": "ml", "status": "taken", "notes": "fever 38"}
+
+    @pytest.mark.parametrize("change,key", [
+        ({"person": " "}, "missing_person"),
+        ({"medication": ""}, "missing_medication"),
+        ({"taken_at": "06/12/2026 10:00"}, "bad_datetime"),
+        ({"status": "lost"}, "bad_request"),
+        ({"dose_amount": "abc", "dose_unit": "mg"}, "bad_dose"),
+        ({"dose_amount": "5", "dose_unit": "spoons"}, "bad_dose"),
+        ({"dose_amount": "-1", "dose_unit": "mg"}, "bad_dose"),
+    ])
+    def test_invalid_entries(self, change, key):
+        with pytest.raises(InvalidInput) as err:
+            clean_entry({**ENTRY, **change})
+        assert err.value.key == key
+
+    def test_not_a_dict(self):
+        with pytest.raises(InvalidInput):
+            clean_entry(None)
+
+    def test_skipped_dose_has_no_amount(self):
+        e = clean_entry({**ENTRY, "status": "skipped", "dose_amount": "5", "dose_unit": "mg"})
+        assert (e["dose_amount"], e["dose_unit"]) == ("", "")
+
+    def test_long_names_and_notes_are_cut(self):
+        e = clean_entry({**ENTRY, "person": "A" * 200, "notes": "x" * 500})
+        assert len(e["person"]) == 80 and len(e["notes"]) == 200
+
+    def test_dose_is_optional(self):
+        assert clean_dose("", "mg") == ("", "")
+        assert clean_dose("0.250", "mg") == ("0.25", "mg")
+
+
+class TestSettings:
+    def test_defaults(self):
+        s = clean_settings(None)
+        assert s["language"] == "auto" and s["alarm_mode"] is True and s["people"] == []
+
+    def test_cleaning(self):
+        s = clean_settings({
+            "language": "xx", "ios_sound": "../../etc", "notify": ["sms", "Bad Name", "notify", "sms"],
+            "people": ["mia", "Anna", "MIA", ""],
+            "medications": ["Zinc", {"name": "aspirin", "min_interval_h": 999, "max_per_day": 3}, {"name": "ZINC"}],
+        })
+        assert s["language"] == "auto"
+        assert s["ios_sound"] == ""
+        assert s["notify"] == ["sms"]
+        assert s["people"] == ["Anna", "mia"]
+        assert [m["name"] for m in s["medications"]] == ["aspirin", "Zinc"]
+        assert s["medications"][0]["min_interval_h"] == 0 and s["medications"][0]["max_per_day"] == 3
+
+    def test_reminders_are_validated(self):
+        s = clean_settings({"reminders": [
+            {"person": "Mia", "medication": "A", "mode": "times", "times": ["08:00", "25:00", "08:00", "20:30"]},
+            {"person": "Mia", "medication": "A", "mode": "interval", "interval_h": 0},
+            {"person": "Mia", "medication": "A", "mode": "weekly"},
+            {"person": "", "medication": "A", "mode": "interval", "interval_h": 8},
+            {"id": "bad id!", "person": "Mia", "medication": "B", "mode": "interval", "interval_h": 8,
+             "until": "never", "ends_at": "2026-12-10 08:00", "skips": {"u1": "2026-12-06 08:00", "u2": "soon"}},
+        ]})
+        times, interval = s["reminders"]
+        assert times["times"] == ["08:00", "20:30"] and times["interval_h"] == 0
+        assert interval["until"] == "" and interval["ends_at"] == "2026-12-10 08:00"
+        assert interval["skips"] == {"u1": "2026-12-06 08:00"}
+        assert len(interval["id"]) == 12
+
+    def test_ensure_names_adds_new_people_and_medications(self):
+        s = clean_settings({"people": ["Anna"], "medications": ["A"]})
+        assert ensure_names(s, "anna", "a") is False
+        assert ensure_names(s, "Mia", "B") is True
+        assert s["people"] == ["Anna", "Mia"] and [m["name"] for m in s["medications"]] == ["A", "B"]
+
+
+class TestFixedTimes:
+    REMINDER = {"id": "r", "mode": "times", "times": ["08:00", "20:00"], "enabled": True}
+
+    def alerts(self, now, doses=(), **kw):
+        return pending_alerts({**self.REMINDER, **kw}, [at(d) for d in doses], at(now), 3, 2, 30)
+
+    def test_due_at_the_time(self):
+        assert self.alerts("2026-12-06 08:00") == [(at("2026-12-06 08:00"), 0)]
+
+    def test_not_before_the_time(self):
+        assert self.alerts("2026-12-06 07:59") == []
+
+    def test_second_alert_after_30_minutes(self):
+        assert self.alerts("2026-12-06 08:30") == [(at("2026-12-06 08:00"), 1)]
+
+    def test_window_closes_after_3_hours(self):
+        assert self.alerts("2026-12-06 11:00") == []
+
+    def test_dose_in_the_2_hours_before_counts(self):
+        assert self.alerts("2026-12-06 08:10", ["2026-12-06 06:30"]) == []
+        assert self.alerts("2026-12-06 08:10", ["2026-12-06 05:30"]) == [(at("2026-12-06 08:00"), 0)]
+
+    def test_yesterday_evening_still_alerts_after_midnight(self):
+        assert self.alerts("2026-12-07 00:30", times=["23:00"]) == [(at("2026-12-06 23:00"), 1)]
+
+    def test_disabled_and_ended(self):
+        assert self.alerts("2026-12-06 08:00", enabled=False) == []
+        assert self.alerts("2026-12-06 08:00", until="2026-12-05") == []
+        assert self.alerts("2026-12-06 08:00", until="2026-12-06") != []
+
+
+class TestInterval:
+    REMINDER = {"id": "r", "mode": "interval", "interval_h": 8, "enabled": True}
+
+    def alerts(self, now, doses, **kw):
+        return pending_alerts({**self.REMINDER, **kw}, [at(d) for d in doses], at(now), 3, 2, 30)
+
+    def test_counts_from_the_last_dose(self):
+        assert self.alerts("2026-12-06 18:00", ["2026-12-06 02:00", "2026-12-06 10:00"]) == [(at("2026-12-06 18:00"), 0)]
+
+    def test_no_dose_no_alert(self):
+        assert self.alerts("2026-12-06 18:00", []) == []
+
+    def test_future_doses_are_ignored(self):
+        assert self.alerts("2026-12-06 18:00", ["2026-12-06 10:00", "2026-12-06 20:00"]) == [(at("2026-12-06 18:00"), 0)]
+
+    def test_missed_slots_move_on(self):
+        assert self.alerts("2026-12-07 10:30", ["2026-12-06 10:00"]) == [(at("2026-12-07 10:00"), 1)]
+
+    def test_long_gap_lands_on_the_schedule(self):
+        assert self.alerts("2027-12-06 10:00", ["2026-12-06 10:00"]) == [(at("2027-12-06 10:00"), 0)]
+
+    def test_short_interval_alerts_the_oldest_open_slot(self):
+        assert self.alerts("2026-12-06 13:00", ["2026-12-06 09:00"], interval_h=0.5) == [(at("2026-12-06 10:30"), 1)]
+
+    def test_stops_at_the_end_of_the_period(self):
+        assert self.alerts("2026-12-06 18:00", ["2026-12-06 10:00"], ends_at="2026-12-06 18:00") == []
+        assert self.alerts("2026-12-06 18:00", ["2026-12-06 10:00"], ends_at="2026-12-06 18:01") != []
+
+
+class TestDoses:
+    def test_doses_for_filters_person_medication_and_status(self):
+        entries = [
+            {**ENTRY, "taken_at": "2026-12-06 12:00"},
+            {**ENTRY, "taken_at": "2026-12-06 08:00", "status": "skipped"},
+            {**ENTRY, "person": "Mia"},
+            {**ENTRY, "taken_at": "bad"},
+        ]
+        assert doses_for(entries, "anna", "paracetamol", TZ) == [at("2026-12-06 12:00")]
+        assert doses_for(entries, "Anna", "Paracetamol", TZ, include_skipped=True) == [at("2026-12-06 08:00"), at("2026-12-06 12:00")]
+
+
+class TestReminderFromDose:
+    def test_request(self):
+        assert clean_reminder_request(None) is None
+        assert clean_reminder_request({"interval_h": "8", "days": 3}) == (8, 3)
+        for bad in ({"interval_h": 0, "days": 3}, {"interval_h": 8}, "x"):
+            with pytest.raises(InvalidInput):
+                clean_reminder_request(bad)
+
+    def test_reminder_ends_after_the_days(self):
+        r = reminder_from_dose({**ENTRY, "id": "e1"}, 8, 3)
+        assert r["ends_at"] == "2026-12-09 10:00" and r["from_entry"] == "e1" and r["interval_h"] == 8
+
+    def test_edited_dose_moves_its_reminder(self):
+        r = reminder_from_dose({**ENTRY, "id": "e1"}, 8, 3)
+        other = {**reminder_from_dose({**ENTRY, "id": "e2"}, 8, 3)}
+        new = {**ENTRY, "id": "e1", "taken_at": "2026-12-06 11:30", "person": "Mia"}
+        assert follow_edited_dose([r, other], {**ENTRY, "id": "e1"}, new) == 1
+        assert r["ends_at"] == "2026-12-09 11:30" and r["person"] == "Mia"
+        assert other["ends_at"] == "2026-12-09 10:00"
+
+    def test_old_reminders_without_link_match_by_whole_days(self):
+        legacy = {"mode": "interval", "person": "Anna", "medication": "Paracetamol", "ends_at": "2026-12-09 10:00", "from_entry": ""}
+        odd = {**legacy, "ends_at": "2026-12-09 11:00"}
+        follow_edited_dose([legacy, odd], {**ENTRY, "id": "e1"}, {**ENTRY, "taken_at": "2026-12-06 09:00"})
+        assert legacy["ends_at"] == "2026-12-09 09:00" and legacy["from_entry"] == "e1"
+        assert odd["ends_at"] == "2026-12-09 11:00"

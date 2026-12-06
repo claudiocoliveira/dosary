@@ -1,51 +1,81 @@
-# Dosary
+<p align="center">
+  <img src="custom_components/dosary/brand/icon@2x.png" alt="Dosary icon" width="112">
+</p>
 
-A Home Assistant integration that adds a sidebar page to log **who took which medication and when**,
-with phone reminders. Built for households: everyone logs from their own phone through the
-Home Assistant app, and the whole family history lives on your Home Assistant server.
+<h1 align="center">Dosary</h1>
 
-The interface is available in English and Portuguese.
+<p align="center">
+  <b>Log who took which medication and when, right inside Home Assistant.</b><br>
+  Reminders on every phone, one-tap logging, and the whole household's history on your own server.
+</p>
 
-## Features
+<p align="center">
+  <a href="https://github.com/claudiocoliveira/dosary/releases"><img alt="Release" src="https://img.shields.io/github/v/release/claudiocoliveira/dosary?style=for-the-badge&color=23705D"></a>
+  <a href="https://hacs.xyz"><img alt="HACS Custom" src="https://img.shields.io/badge/HACS-Custom-41BDF5?style=for-the-badge&logo=homeassistantcommunitystore&logoColor=white"></a>
+  <img alt="Home Assistant 2026.3+" src="https://img.shields.io/badge/Home%20Assistant-2026.3%2B-18BCF2?style=for-the-badge&logo=homeassistant&logoColor=white">
+  <a href="LICENSE"><img alt="License MIT" src="https://img.shields.io/github/license/claudiocoliveira/dosary?style=for-the-badge&color=7A4E9E"></a>
+  <a href="https://github.com/claudiocoliveira/dosary/actions/workflows/validate.yml"><img alt="Validate" src="https://img.shields.io/github/actions/workflow/status/claudiocoliveira/dosary/validate.yml?style=for-the-badge&label=validate"></a>
+</p>
 
-- Log a dose in a couple of taps: person, medication, dose and time (defaults to now, editable).
-- The dose is suggested from the last one logged for that person and medication, with the most recent doses one tap away, and can always be changed.
-- A "Today" view with everything logged today and the reminders coming up in the next 24 hours.
-- History grouped by day, with filters by person, medication, taken or not taken, period (today, yesterday, last 7 or 30 days, a chosen day) and text in the notes; edit or delete entries; export the filtered list to Excel (CSV).
-- Five looks, chosen per device in **Settings > Look**, all on the same data:
-  - **Timeline**: today as a timeline, the next dose on top with Give now / Skip this one, and a sheet to log a dose.
-  - **Family**: a card per person; open someone to give one of their medications in one tap, with Undo.
-  - **Step by step**: one question at a time in large type, on a dark screen for the middle of the night.
-  - **Week**: the week as a pill organiser, one row per person and medication, for tablets and computers.
-  - **Classic**: the original form.
-  - **Automatic** (the default) uses Timeline on phones and Week on screens 1000 px wide or more.
-- Responsive on phones, foldables, tablets and desktop, following the Home Assistant light or dark theme.
-- "Last dose" hint for the selected person and medication.
-- Optional safety checks per medication: minimum interval between doses and maximum per 24 hours.
-- Rename a medication in Settings and the new name is used everywhere: past doses, reminders and alerts. Renaming it to a name already in use merges the two, after confirmation.
-  The page asks for confirmation before logging a dose that breaks them.
-- Optional "Remind me of the next doses" switch when logging: every X hours for N days (for example an antibiotic every 8 hours for 3 days). Alerts count from that dose and stop at the end of the period. Off by default, so one-off doses create no reminders.
-- Every phone alert has two buttons: **Taken** logs the dose now, with the last dose used for that person and medication; **Skipped** records that the dose was not taken (for medicines taken only when needed, such as for a fever). Either way the alert is cleared and the next reminder still goes off on schedule.
-- An optional note on each dose, for example a body temperature.
-- Reminders per person and medication:
-  - **At set times** (e.g. 08:00, 20:00): alerts at that time unless a dose was logged in the 2 hours before.
-  - **Every X hours**: alerts X hours after the last logged dose. Logging a dose (taken or skipped) moves the next alert automatically; there is no need to add the reminder again. Editing the time of a dose moves the next alerts too, and a reminder created with that dose keeps its period (for example 3 days) from the new time.
-  - **Skip next**: silences only the next alert of a reminder, and only on the phones of the account that pressed it; other accounts still get it and the following alerts go off as usual. It can be restored until then. Turning a reminder off applies to everyone.
-  - If nothing is logged 30 minutes later, a second alert is sent. No further alerts after that.
-- Notifications through the Home Assistant companion app. Alerts use their own "Dosary" notification category and sound. With "Ring like an alarm" on (the default), they are also heard with the phone on silent or vibrate: on Android the alert is read aloud at full alarm volume, on iPhone it is a critical alert.
-- Every alert fires a `dosary_alert` event, so you can add your own automations (SMS, speakers, lights).
+<p align="center">
+  🇬🇧 English · 🇵🇹 Português · 🇪🇸 Español · 🇫🇷 Français · 🇮🇹 Italiano · 🇩🇪 Deutsch
+</p>
 
-## Installation
+<p align="center">
+  <img src="docs/images/timeline.png" alt="Timeline" width="23%">
+  <img src="docs/images/by-person.png" alt="By person" width="23%">
+  <img src="docs/images/step-by-step.png" alt="Step by step" width="23%">
+  <img src="docs/images/log-sheet.png" alt="Log a dose" width="23%">
+</p>
+
+---
+
+## ✨ Features
+
+| | |
+| --- | --- |
+| 💊 **Log in two taps** | Person, medication, dose and time. The dose is suggested from the last one and the time defaults to now. |
+| ⏰ **Reminders** | At fixed times, or every X hours from the last dose (for example an antibiotic every 8 hours for 3 days). |
+| 📱 **Actionable alerts** | Every phone alert has **Taken** and **Not Taken** buttons that log the answer without opening the app. |
+| 🔔 **Alarm mode** | Alerts are heard on silent or vibrate: read aloud on Android, critical alerts on iPhone. |
+| 🖼️ **Photos** | Each person can have a photo, adjusted in a round crop, or use the photo of their Home Assistant profile. |
+| 👨‍👩‍👧 **Built for families** | Everyone logs from their own phone, and each account can skip an alert just for itself. |
+| 🔐 **Permissions** | Choose what each Home Assistant account can do: log doses, edit the history, manage medications, reminders or their own alerts. |
+| 🛡️ **Safety checks** | Optional minimum interval and daily maximum per medication, with a warning before logging. |
+| 📒 **History** | Filter by person, medication, status, period or notes, edit any entry and export to Excel. |
+| 🎨 **Five layouts** | Timeline, By Person, Step by Step, Weekly and Classic, chosen on each device. |
+| 🌍 **Six languages** | English, Portuguese, Spanish, French, Italian and German, also used in the notifications. |
+| 🏠 **Local and private** | No cloud and no database: two plain files in your Home Assistant folder, included in backups. |
+
+## 🎨 Layouts
+
+Choose one in **Settings › Appearance**. The choice is saved on each device, so a phone and a wall tablet can use different layouts.
+
+| Layout | Best for |
+| --- | --- |
+| 🕒 **Timeline** | Phones. Today as a timeline, the next dose on top with **Log Now** and **Skip Alert**. |
+| 👥 **By Person** | Families. A card per person; open someone to log one of their medications in one tap, with Undo. |
+| 🌙 **Step by Step** | Night time. One question at a time in large type, on a dark screen. |
+| 🗓️ **Weekly** | Tablets and computers. The week as a pill organiser, one row per person and medication. |
+| 📋 **Classic** | The original single form. |
+
+**Automatic** (the default) uses Timeline on phones and Weekly on screens 1000 px wide or more. All layouts follow the Home Assistant light or dark theme.
+
+<p align="center">
+  <img src="docs/images/weekly.png" alt="Weekly layout on a tablet" width="88%">
+</p>
+
+## 📦 Installation
 
 ### With HACS (recommended)
 
-1. In HACS, open the menu (three dots) > **Custom repositories**.
+1. In HACS, open the menu (⋮) › **Custom repositories**.
 2. Add `https://github.com/claudiocoliveira/dosary` with the type **Integration**.
 3. Find **Dosary** in HACS and select **Download**.
 4. Restart Home Assistant.
-5. Go to **Settings > Devices & services > Add integration** and search for **Dosary**.
+5. Go to **Settings › Devices & services › Add integration** and search for **Dosary**.
 
-New versions then appear in **Settings > Updates**.
+New versions then appear in **Settings › Updates**.
 
 ### Manually
 
@@ -54,50 +84,26 @@ New versions then appear in **Settings > Updates**.
 
 The page appears in the sidebar as **Dosary**, including in the Home Assistant app on every phone.
 
-## Language
+## ⏰ Reminders and alerts
 
-In the page, open **Settings > Language**:
+Choose which devices receive alerts in **Settings › General › Alert Destinations**. Each device is listed with its name in Home Assistant and the account it belongs to; to change a name, rename the device in **Settings › Devices & services** in Home Assistant.
 
-- **Automatic** follows the Home Assistant language of each user.
-- **Deutsch**, **English**, **Español**, **Français**, **Italiano** or **Português** forces that language for everyone.
 
-The chosen language is also used for the notifications.
+- **At fixed times** (for example 08:00, 20:00): alerts at that time unless a dose was logged in the 2 hours before.
+- **Every X hours**: alerts X hours after the last logged dose. Logging a dose, taken or not, moves the next alert automatically, and editing the time of a dose moves it too.
+- **Remind Next Doses**: a switch when logging that creates an every-X-hours reminder for N days, counting from that dose.
+- **Second alert**: if nothing is logged 30 minutes later, one more alert is sent.
+- **Skip Next Alert**: silences only the next alert, and only on the phones of the account that pressed it. Turning a reminder off applies to everyone.
 
-Translations live in `www/i18n/`, one file per language (`de.json`, `en.json`, `es.json`, `fr.json`, `it.json`, `pt.json`). To add a language, copy `en.json`, translate the values (keep the `{placeholders}`), and add its code to `LANGUAGES` in `const.py`, `LANGUAGE_CHOICES` in `logic.py` and `LANGUAGES` in `www/dosary-panel.js`.
-To add a language, copy `en.json` to a new file named after the language code
-(e.g. `es.json`), translate the values and add the code to `LANGUAGES` in
-`const.py` and `www/dosary-panel.js`.
+### 🔊 Sound
 
-## Data
+- **Android**: alerts use their own notification category, "Dosary". After the first alert (or the test button), open the phone's **Settings › Apps › Home Assistant › Notifications** and choose a sound for it.
+- **iPhone**: in **Settings › Alert Sound**, enter the sound file name with its extension, as listed in the Home Assistant app under **Settings › Companion App › Notifications › Sounds**.
+- **Alarm Mode** (on by default): on Android the alert is also read aloud at the maximum alarm volume; on iPhone alerts are critical alerts. On Samsung phones, add Home Assistant to the Do Not Disturb exceptions.
 
-| File | Content |
-| --- | --- |
-| `/config/dosary/doses.csv` | Logged doses (`;` separated, opens in Excel) |
-| `/config/dosary/settings.json` | Language, people, medications, reminders and alert targets |
+### ⚡ The `dosary_alert` event
 
-Both files are included in Home Assistant backups.
-If you edit the CSV by hand, reload the integration afterwards
-(**Settings > Devices & services > Dosary > Reload**), otherwise the next change from the page overwrites it.
-
-CSV columns: `id`, `taken_at` (`YYYY-MM-DD HH:MM`, local time), `person`, `medication`, `dose_amount`, `dose_unit`, `status` (`taken` or `skipped`), `notes`, `logged_by`.
-
-Dose is optional. Units: `mg`, `g`, `mcg`, `ml`, `drops`, `tablets`, `capsules`, `sachets`, `puffs`, `iu`.
-
-## Alerts
-
-In **Settings > Where to send alerts**, choose the phones that receive alerts.
-With nothing selected, alerts appear only in Home Assistant notifications.
-
-### Custom sound
-
-- **Android:** alerts use their own notification channel, "Dosary".
-  After the first alert (or the test button), open the phone's
-  **Settings > Apps > Home Assistant > Notifications** and choose a sound for that channel.
-- **iPhone:** in **Settings > Alert sound**, enter the sound file name (with extension),
-  as listed in the Home Assistant app under **Settings > Companion App > Notifications > Sounds**.
-  Alerts use the time-sensitive interruption level so they get through Focus modes.
-
-### The `dosary_alert` event
+Every alert fires an event you can use in your own automations (SMS, speakers, lights).
 
 | Field | Description |
 | --- | --- |
@@ -107,8 +113,6 @@ With nothing selected, alerts appear only in Home Assistant notifications.
 | `kind` | `due` (it is time) or `overdue` (still not logged 30 minutes later) |
 | `message` | Ready-to-send text, in the chosen language |
 | `reminder_id` | Reminder identifier |
-
-Example automation:
 
 ```yaml
 triggers:
@@ -122,26 +126,101 @@ actions:
       message: "{{ trigger.event.data.message }}"
 ```
 
-## HTTP API
+## 🔐 Users and permissions
+
+In **Settings › Users**, an administrator chooses what each Home Assistant account can do in Dosary:
+
+| Permission | Allows |
+| --- | --- |
+| **Administrator** | Everything, including users, people, language and sound |
+| **Log doses** | Log doses, and correct or delete the entries the account logged itself |
+| **Edit history** | Correct or delete any entry |
+| **Medications** | Add, rename, remove and set limits |
+| **Reminders** | Create, change and delete reminders |
+| **Own alerts** | Choose which of their own devices receive alerts and skip alerts just for themselves |
+
+There must always be at least one administrator, so the last one cannot be removed. When upgrading, Home Assistant administrators become Dosary administrators and every other account keeps all the other permissions. Accounts added later start with **Log doses** and **Own alerts**. The rules are enforced by the server, not just hidden in the page.
+
+## 👥 People
+
+In **Settings › People**, select **Edit** on a person to:
+
+- **Change the name**: it changes everywhere, including past doses and reminders. It saves when you leave the field. Using a name that already exists merges the two, after confirmation.
+- **Change the photo**: choose an image, then drag and zoom it inside the circle. The photo is stored in Dosary and never changes the one in Home Assistant.
+- **Link a Home Assistant profile**: the person then shows the photo of that Home Assistant user, unless a photo was chosen in Dosary. When you add a person with the same name as a Home Assistant user, Dosary offers to link them.
+
+Only administrators add, remove or link people. An account linked to a person can change that person's name and photo, but not remove it.
+
+## 📒 History
+
+<p align="center">
+  <img src="docs/images/history.png" alt="History with filters" width="88%">
+</p>
+
+Filter by person, medication, taken or not taken, period and text in the notes. **Export to Excel** downloads only the filtered entries as a CSV file.
+
+Medications are managed in **Settings › Medications**, with a search box once the list grows. Each one can be renamed; the new name is used everywhere, including past doses and reminders. Renaming to a name already in use merges the two, after confirmation.
+
+## 🌍 Languages
+
+**Settings › Language**: **Automatic** follows each user's Home Assistant language, or choose Deutsch, English, Español, Français, Italiano or Português for everyone. The choice also applies to the notifications.
+
+Translations live in `custom_components/dosary/www/i18n/`, one file per language. To add one, copy `en.json`, translate the values (keep the `{placeholders}`) and add its code to `LANGUAGES` in `const.py`, `LANGUAGE_CHOICES` in `logic.py` and `LANGUAGES` in `www/dosary-panel.js`. Corrections are welcome through a [translation issue](https://github.com/claudiocoliveira/dosary/issues/new/choose).
+
+## 🗂️ Data
+
+| File | Content |
+| --- | --- |
+| `/config/dosary/doses.csv` | Logged doses (`;` separated, opens in Excel) |
+| `/config/dosary/settings.json` | Language, people and their photos, medications, reminders, alert destinations and permissions |
+
+CSV columns: `id`, `taken_at` (`YYYY-MM-DD HH:MM`, local time), `person`, `medication`, `dose_amount`, `dose_unit`, `status` (`taken` or `skipped`), `notes`, `logged_by`.
+
+Both files are included in Home Assistant backups. If you edit the CSV by hand, reload the integration afterwards (**Settings › Devices & services › Dosary › Reload**), otherwise the next change from the page overwrites it.
+
+<details>
+<summary>🔌 <b>HTTP API</b></summary>
 
 All endpoints require a logged-in Home Assistant user.
 
 | Method | Path | Description |
 | --- | --- | --- |
 | GET | `/api/dosary/data` | Entries and settings |
-| POST / DELETE | `/api/dosary/reminders/{id}/skip` | Skip the next alert of a reminder for the calling account: `{"at": "YYYY-MM-DD HH:MM"}` (DELETE restores it) |
-| POST | `/api/dosary/medications/rename` | Rename a medication everywhere (settings, reminders, every dose): `{"from", "to", "merge"}`; `merge: true` joins it with an existing medication of that name |
 | POST | `/api/dosary/entries` | Log a dose: `{"person", "medication", "taken_at", "dose_amount", "dose_unit", "notes", "status"}`, plus optional `"reminder": {"interval_h", "days"}` |
 | PUT | `/api/dosary/entries/{id}` | Update a dose |
 | DELETE | `/api/dosary/entries/{id}` | Delete a dose |
 | PUT | `/api/dosary/settings` | Replace the settings |
+| POST / DELETE | `/api/dosary/reminders/{id}/skip` | Skip the next alert for the calling account: `{"at": "YYYY-MM-DD HH:MM"}` (DELETE restores it) |
+| POST | `/api/dosary/medications/rename` | Rename a medication everywhere: `{"from", "to", "merge"}` |
+| POST | `/api/dosary/people/update` | Rename a person, change the photo or linked account: `{"name", "new_name", "avatar", "user_id", "merge"}` |
+| PUT | `/api/dosary/permissions` | Change permissions (admins only): `{"permissions": {"<user id>": [...]}}` |
 | POST | `/api/dosary/test` | Send a test alert |
 
-## Disclaimer
+</details>
 
-Dosary is a logging and reminder tool. It does not give medical advice.
-Minimum intervals and daily maximums are whatever you enter; take them from the leaflet or your doctor.
+## 🧪 Tests
 
-## Requirements
+Every push runs two sets of automated tests on GitHub:
 
-Home Assistant 2026.3 or newer (for the integration icon). Older versions work without the icon.
+- **Server** (`tests/`): validation, reminders and alerts, files, permissions, people, the HTTP API and the translations, against a small stand-in for Home Assistant.
+- **Page** (`tests/ui/`): every layout, logging and undoing doses, history filters, reminders, settings, photos, permissions, and that every screen size and language fits, in a real browser against a test page.
+
+To run them locally:
+
+```bash
+pip install pytest playwright
+python -m playwright install chromium
+pytest
+```
+
+## 🐞 Issues and ideas
+
+Found a bug or have an idea? [Open an issue](https://github.com/claudiocoliveira/dosary/issues/new/choose). Please leave out names, medications and other personal health details.
+
+## ⚠️ Disclaimer
+
+Dosary is a logging and reminder tool. **It does not give medical advice.** Minimum intervals and daily maximums are whatever you enter; take them from the patient leaflet or your doctor.
+
+## 📄 License
+
+[MIT](LICENSE)
