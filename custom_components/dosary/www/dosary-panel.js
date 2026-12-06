@@ -7,7 +7,7 @@ const DEFAULT_LANGUAGE = "en";
 const UNITS = ["mg", "g", "mcg", "ml", "drops", "tablets", "capsules", "sachets", "puffs", "iu"];
 const PERSON_COLORS = ["#23705D", "#7A4E9E", "#B4572E", "#2F6DA8", "#A23E63", "#6B7A1F", "#8A5A1C", "#2E7F86"];
 const I18N_BASE = new URL("./i18n/", import.meta.url);
-const PAGE_VERSION = "1.17.0";
+const PAGE_VERSION = "1.17.1";
 const URL_VERSION = (new URL(import.meta.url).searchParams.get("v") || "").split("-")[0];
 
 const STYLE = `
@@ -2286,7 +2286,7 @@ const LAYOUT_STYLE = `
   nav button[hidden] { display: none; }
   @media (max-width: 759px) {
     :host(.lay-new) nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; max-width: none; padding: 0 0 env(safe-area-inset-bottom); gap: 0; background: var(--surface); border-top: 1px solid var(--line); }
-    :host(.lay-new) nav button { flex: 1 1 0; min-width: 0; padding: 15px 1px 16px; border-bottom: 0; border-top: 3px solid transparent; font-size: clamp(11px, 3.3vw, 14px); letter-spacing: -0.01em; }
+    :host(.lay-new) nav button { flex: 1 1 0; min-width: 0; padding: 15px 1px 16px; border-bottom: 0; border-top: 3px solid transparent; font-size: clamp(10.5px, 3.05vw, 14px); letter-spacing: -0.01em; }
     :host(.lay-new) nav button[aria-selected="true"] { border-top-color: var(--primary); }
     :host(.lay-new) main { padding-bottom: calc(110px + env(safe-area-inset-bottom)); }
     :host(.lay-new) .toast { bottom: calc(86px + env(safe-area-inset-bottom)); }

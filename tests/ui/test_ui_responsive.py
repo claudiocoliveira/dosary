@@ -34,10 +34,14 @@ def test_fits_the_screen(open_panel, layout, screen):
     assert p.errors == []
 
 
+@pytest.mark.parametrize("font", ["", "DejaVu Sans"])
 @pytest.mark.parametrize("lang", LANGUAGES)
 @pytest.mark.parametrize("layout", ["a", "d"])
-def test_every_language_fits_a_small_phone(open_panel, lang, layout):
+def test_every_language_fits_a_small_phone(open_panel, lang, layout, font):
     p = open_panel(layout, 360, 740, lang=lang)
+    if font:
+        p.js(f"() => document.querySelector('dosary-panel').style.setProperty('--font', '\"{font}\", sans-serif')")
+        p.page.wait_for_timeout(100)
     for tab in ("home", "history", "reminders", "settings"):
         p.tab(tab)
         assert p.js(PROBLEMS)["cut"] == [], (lang, tab)
