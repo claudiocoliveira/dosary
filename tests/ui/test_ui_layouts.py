@@ -93,9 +93,10 @@ def test_weekly_dots_read_left_to_right_three_per_row(open_panel):
       await document.querySelector("dosary-panel")._load(true);
     }""")
     p.page.wait_for_timeout(300)
-    cells = p.js("""() => [...document.querySelector('dosary-panel').shadowRoot.querySelectorAll('.hd-cell')]
+    find = """() => [...document.querySelector('dosary-panel').shadowRoot.querySelectorAll('.hd-cell')]
       .filter((c) => c.querySelectorAll('.hd-dot').length >= 5)
-      .map((c) => [...c.querySelectorAll('.hd-dot')].map((d) => { const b = d.getBoundingClientRect(); return [Math.round(b.top), Math.round(b.left)]; }))""")
+      .map((c) => [...c.querySelectorAll('.hd-dot')].map((d) => { const b = d.getBoundingClientRect(); return [Math.round(b.top), Math.round(b.left)]; }))"""
+    cells = p.js(find)
     assert cells
     dots = cells[0]
     rows = sorted({top for top, _ in dots})

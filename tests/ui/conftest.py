@@ -1,4 +1,5 @@
 import functools
+from datetime import datetime, timezone
 import http.server
 import os
 import threading
@@ -9,6 +10,7 @@ playwright = pytest.importorskip("playwright.sync_api")
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 SHADOW = "dosary-panel >> "
+NOW = datetime(2026, 12, 9, 12, 0, tzinfo=timezone.utc)
 
 
 class _QuietHandler(http.server.SimpleHTTPRequestHandler):
@@ -96,7 +98,8 @@ def open_panel(server, browser):
     contexts = []
 
     def _open(layout="classic", width=1280, height=900, lang="en", perms="admin", extra=""):
-        ctx = browser.new_context(viewport={"width": width, "height": height}, locale="en-GB", has_touch=width < 900)
+        ctx = browser.new_context(viewport={"width": width, "height": height}, locale="en-GB", timezone_id="UTC", has_touch=width < 900)
+        ctx.clock.set_fixed_time(NOW)
         ctx.add_init_script(f"localStorage.setItem('dosary.layout', '{layout}')")
         contexts.append(ctx)
         page = ctx.new_page()
