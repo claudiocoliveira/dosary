@@ -129,7 +129,10 @@
     "unskip": "Restore Alert",
     "skipped_next": "Alert at {skipped} skipped. Next: {when}",
     "skipped": "Alert at {skipped} skipped",
-    "edit_title": "Edit Reminder"
+    "edit_title": "Edit Reminder",
+    "next_label": "Next alert",
+    "next_moved": "Next alert {when} (changed)",
+    "reset_next": "Restore Schedule"
   },
   "settings": {
     "language_title": "Language",
@@ -207,7 +210,9 @@
     "updated_next": "Entry updated. Next alert {when}",
     "person_merged": "{old} was merged into {name}",
     "photo_bad": "This image could not be opened",
-    "reminder_updated": "Reminder updated"
+    "reminder_updated": "Reminder updated",
+    "next_reset": "Normal schedule restored",
+    "next_in_past": "The next alert must be in the future"
   },
   "confirm": {
     "delete_entry": "Delete the {medication} dose for {person} ({when})?",

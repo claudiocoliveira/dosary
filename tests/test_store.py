@@ -3,7 +3,7 @@ import os
 
 import pytest
 
-from conftest import Harness
+from support import Harness
 from dosary.logic import InvalidInput
 
 DOSE = {"person": "Anna", "medication": "Paracetamol", "taken_at": "2026-12-06 10:00", "dose_amount": "500", "dose_unit": "mg"}

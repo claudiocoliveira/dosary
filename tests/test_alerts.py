@@ -3,7 +3,7 @@ import types
 from homeassistant.components import persistent_notification
 from homeassistant.util import dt as dt_util
 
-from conftest import at
+from support import at
 from dosary.const import EVENT_ALERT
 
 DOSE = {"person": "Anna", "medication": "Paracetamol", "taken_at": "2026-12-06 10:00", "dose_amount": "500", "dose_unit": "mg"}
@@ -153,3 +153,12 @@ def test_devices_use_their_home_assistant_names(engine_ha):
     setup(engine_ha)
     assert engine_ha.rt.engine.devices_of("u1") == ["Tom's Pixel"]
     assert engine_ha.rt.engine.devices_of("u2") == ["iPhone"]
+
+
+def test_moved_next_alert_is_sent_at_the_new_time(engine_ha):
+    setup(engine_ha)
+    settings = engine_ha.rt.store.snapshot()["settings"]
+    settings["reminders"][0].update({"next_at": "2026-12-06 09:15", "next_from": "2026-12-06 07:00"})
+    engine_ha.run(engine_ha.rt.store.async_save_settings(settings))
+    assert notifications(check(engine_ha, "2026-12-06 08:00")) == []
+    assert len(notifications(check(engine_ha, "2026-12-06 09:15"))) == 2

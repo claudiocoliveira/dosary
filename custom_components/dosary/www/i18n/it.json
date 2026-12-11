@@ -129,7 +129,10 @@
     "unskip": "Ripristina Avviso",
     "skipped_next": "Avviso delle {skipped} saltato. Successivo: {when}",
     "skipped": "Avviso delle {skipped} saltato",
-    "edit_title": "Modifica Promemoria"
+    "edit_title": "Modifica Promemoria",
+    "next_label": "Prossimo avviso",
+    "next_moved": "Prossimo avviso {when} (modificato)",
+    "reset_next": "Ripristina Orario"
   },
   "settings": {
     "language_title": "Lingua",
@@ -207,7 +210,9 @@
     "updated_next": "Registrazione aggiornata. Prossimo avviso {when}",
     "person_merged": "{old} è stato unito a {name}",
     "photo_bad": "Impossibile aprire questa immagine",
-    "reminder_updated": "Promemoria aggiornato"
+    "reminder_updated": "Promemoria aggiornato",
+    "next_reset": "Orario normale ripristinato",
+    "next_in_past": "Il prossimo avviso deve essere nel futuro"
   },
   "confirm": {
     "delete_entry": "Eliminare l'assunzione di {medication} di {person} ({when})?",

@@ -129,7 +129,10 @@
     "unskip": "Restablecer Aviso",
     "skipped_next": "Aviso de {skipped} omitido. Siguiente: {when}",
     "skipped": "Aviso de {skipped} omitido",
-    "edit_title": "Editar Recordatorio"
+    "edit_title": "Editar Recordatorio",
+    "next_label": "Próximo aviso",
+    "next_moved": "Próximo aviso {when} (cambiado)",
+    "reset_next": "Restaurar Horario"
   },
   "settings": {
     "language_title": "Idioma",
@@ -207,7 +210,9 @@
     "updated_next": "Registro actualizado. Próximo aviso {when}",
     "person_merged": "{old} se ha unido a {name}",
     "photo_bad": "No se ha podido abrir esta imagen",
-    "reminder_updated": "Recordatorio actualizado"
+    "reminder_updated": "Recordatorio actualizado",
+    "next_reset": "Horario normal restaurado",
+    "next_in_past": "El próximo aviso debe ser en el futuro"
   },
   "confirm": {
     "delete_entry": "¿Eliminar el registro de {medication} de {person} ({when})?",

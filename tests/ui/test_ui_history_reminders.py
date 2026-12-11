@@ -107,6 +107,53 @@ def test_edit_reminder_keeps_its_state(open_panel):
     assert (r1["until"], r1["ends_at"]) == ("2026-12-20", "")
 
 
+def test_change_the_next_alert_time(open_panel):
+    p = open_panel("classic")
+    p.tab("reminders")
+    p.click('button[data-editrem="r2"]')
+    assert p.visible("#rNext") and p.q("#rNext").input_value() == "2026-12-09T21:00"
+    p.q("#rNext").fill("2026-12-09T22:30")
+    p.click("#addReminder")
+    p.page.wait_for_timeout(300)
+    r2 = next(r for r in p.last()[2]["reminders"] if r["id"] == "r2")
+    assert (r2["next_at"], r2["next_from"], r2["times"]) == ("2026-12-09 22:30", "2026-12-09 12:00", ["21:00"])
+    status = p.q(".rem", ).filter(has_text="Vitamin D").text_content()
+    assert "22:30" in status and "changed" in status
+    p.click('button[data-resetnext="r2"]')
+    p.page.wait_for_timeout(300)
+    r2 = next(r for r in p.last()[2]["reminders"] if r["id"] == "r2")
+    assert (r2["next_at"], r2["next_from"]) == ("", "")
+    assert "21:00" in p.q(".rem").filter(has_text="Vitamin D").text_content()
+
+
+def test_interval_counts_from_the_moved_alert_until_a_dose(open_panel):
+    p = open_panel("classic")
+    p.js("""async () => {
+      const el = document.querySelector('dosary-panel');
+      const s = JSON.parse(JSON.stringify(el._settings));
+      Object.assign(s.reminders.find((x) => x.id === 'r1'), { next_at: '2026-12-09 11:00', next_from: '2026-12-09 10:00' });
+      el._apply(await el._api('PUT', 'settings', s));
+    }""")
+    p.tab("reminders")
+    assert "19:00" in p.q(".rem").filter(has_text="Ibuprofen syrup").text_content()
+    p.js("""async () => {
+      const el = document.querySelector('dosary-panel');
+      el._apply(await el._api('POST', 'entries', { person: 'Mia', medication: 'Ibuprofen syrup', taken_at: '2026-12-09 11:30', status: 'taken' }));
+    }""")
+    p.page.wait_for_timeout(200)
+    assert "19:30" in p.q(".rem").filter(has_text="Ibuprofen syrup").text_content()
+
+
+def test_next_alert_time_must_be_in_the_future(open_panel):
+    p = open_panel("classic")
+    p.tab("reminders")
+    writes = len(p.writes())
+    p.click('button[data-editrem="r2"]')
+    p.q("#rNext").fill("2026-12-09T08:00")
+    p.click("#addReminder")
+    assert len(p.writes()) == writes and "future" in p.toast()
+
+
 def test_cancel_reminder_edit(open_panel):
     p = open_panel("a", 390, 844)
     p.tab("reminders")

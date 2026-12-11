@@ -93,6 +93,7 @@ Choose which devices receive alerts in **Settings › General › Alert Destinat
 - **Every X hours**: alerts X hours after the last logged dose. Logging a dose, taken or not, moves the next alert automatically, and editing the time of a dose moves it too.
 - **Remind Next Doses**: a switch when logging that creates an every-X-hours reminder for N days, counting from that dose.
 - **Second alert**: if nothing is logged 30 minutes later, one more alert is sent.
+- **Edit**: change a reminder, or move only its next alert to another time. Fixed-time reminders then return to their usual times; every-X-hours reminders count from the moved alert until a dose is logged. **Restore Schedule** undoes the change.
 - **Skip Next Alert**: silences only the next alert, and only on the phones of the account that pressed it. Turning a reminder off applies to everyone.
 
 ### 🔊 Sound

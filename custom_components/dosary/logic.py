@@ -168,6 +168,12 @@ def _clean_reminders(values) -> list[dict]:
         except ValueError:
             ends_at = ""
         skips = clean_skips(r.get("skips"))
+        next_at, next_from = (str(r.get(k) or "").strip() for k in ("next_at", "next_from"))
+        try:
+            datetime.strptime(next_at, DATE_FMT)
+            datetime.strptime(next_from, DATE_FMT)
+        except ValueError:
+            next_at = next_from = ""
         rid = str(r.get("id") or "").strip()
         if not ID_RE.match(rid):
             rid = uuid.uuid4().hex[:12]
@@ -181,6 +187,8 @@ def _clean_reminders(values) -> list[dict]:
             "until": until,
             "ends_at": ends_at,
             "skips": skips,
+            "next_at": next_at,
+            "next_from": next_from,
             "from_entry": str(r.get("from_entry") or "") if ID_RE.match(str(r.get("from_entry") or "")) else "",
             "enabled": bool(r.get("enabled", True)),
         })
@@ -259,6 +267,19 @@ def doses_for(
     return sorted(out)
 
 
+def next_override(reminder: dict, doses: list[datetime], tz) -> tuple[datetime, datetime] | None:
+    if not reminder.get("next_at") or not reminder.get("next_from"):
+        return None
+    try:
+        at = parse_dt(reminder["next_at"], tz)
+        since = parse_dt(reminder["next_from"], tz)
+    except ValueError:
+        return None
+    if any(d >= since for d in doses):
+        return None
+    return at, since
+
+
 def pending_alerts(
     reminder: dict,
     doses: list[datetime],
@@ -269,6 +290,26 @@ def pending_alerts(
 ) -> list[tuple[datetime, int]]:
     if not reminder.get("enabled", True):
         return []
+    override = next_override(reminder, doses, now.tzinfo)
+    if override:
+        at, since = override
+        if at <= now < at + timedelta(hours=window_h):
+            return [(at, 1 if now >= at + timedelta(minutes=repeat_min) else 0)]
+        if reminder["mode"] == "interval":
+            return _scheduled_alerts(reminder, [at], now, window_h, tolerance_h, repeat_min)
+        regular = _scheduled_alerts(reminder, doses, now, window_h, tolerance_h, repeat_min)
+        return [(due, stage) for due, stage in regular if not since <= due <= at]
+    return _scheduled_alerts(reminder, doses, now, window_h, tolerance_h, repeat_min)
+
+
+def _scheduled_alerts(
+    reminder: dict,
+    doses: list[datetime],
+    now: datetime,
+    window_h: float,
+    tolerance_h: float,
+    repeat_min: float,
+) -> list[tuple[datetime, int]]:
     until = reminder.get("until")
     if until:
         try:

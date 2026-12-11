@@ -129,7 +129,10 @@
     "unskip": "Repor Aviso",
     "skipped_next": "Aviso de {skipped} ignorado. Seguinte: {when}",
     "skipped": "Aviso de {skipped} ignorado",
-    "edit_title": "Editar Lembrete"
+    "edit_title": "Editar Lembrete",
+    "next_label": "Próximo aviso",
+    "next_moved": "Próximo aviso {when} (alterado)",
+    "reset_next": "Repor Horário"
   },
   "settings": {
     "language_title": "Idioma",
@@ -207,7 +210,9 @@
     "updated_next": "Registo atualizado. Próximo aviso {when}",
     "person_merged": "{old} foi agregado a {name}",
     "photo_bad": "Não foi possível abrir esta imagem",
-    "reminder_updated": "Lembrete atualizado"
+    "reminder_updated": "Lembrete atualizado",
+    "next_reset": "Horário normal reposto",
+    "next_in_past": "O próximo aviso tem de ser no futuro"
   },
   "confirm": {
     "delete_entry": "Apagar o registo de {medication} de {person} ({when})?",

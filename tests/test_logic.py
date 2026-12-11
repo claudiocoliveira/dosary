@@ -1,6 +1,6 @@
 import pytest
 
-from conftest import TZ, at
+from support import TZ, at
 from dosary.logic import (
     InvalidInput,
     clean_dose,
@@ -192,3 +192,45 @@ class TestReminderFromDose:
         follow_edited_dose([legacy, odd], {**ENTRY, "id": "e1"}, {**ENTRY, "taken_at": "2026-12-06 09:00"})
         assert legacy["ends_at"] == "2026-12-09 09:00" and legacy["from_entry"] == "e1"
         assert odd["ends_at"] == "2026-12-09 11:00"
+
+
+class TestNextAlertOverride:
+    TIMES = {"id": "r", "mode": "times", "times": ["08:00", "20:00"], "enabled": True}
+    INTERVAL = {"id": "r", "mode": "interval", "interval_h": 8, "enabled": True}
+
+    def alerts(self, reminder, now, doses=(), **kw):
+        return pending_alerts({**reminder, **kw}, [at(d) for d in doses], at(now), 3, 2, 30)
+
+    def test_moved_time_replaces_the_next_fixed_time(self):
+        moved = {"next_at": "2026-12-06 21:30", "next_from": "2026-12-06 15:00"}
+        assert self.alerts(self.TIMES, "2026-12-06 20:10", **moved) == []
+        assert self.alerts(self.TIMES, "2026-12-06 21:30", **moved) == [(at("2026-12-06 21:30"), 0)]
+        assert self.alerts(self.TIMES, "2026-12-06 22:05", **moved) == [(at("2026-12-06 21:30"), 1)]
+        assert self.alerts(self.TIMES, "2026-12-07 08:00", **moved) == [(at("2026-12-07 08:00"), 0)]
+
+    def test_moved_time_for_an_interval_reminder(self):
+        moved = {"next_at": "2026-12-06 19:30", "next_from": "2026-12-06 12:00"}
+        doses = ["2026-12-06 10:00"]
+        assert self.alerts(self.INTERVAL, "2026-12-06 18:05", doses, **moved) == []
+        assert self.alerts(self.INTERVAL, "2026-12-06 19:30", doses, **moved) == [(at("2026-12-06 19:30"), 0)]
+        assert self.alerts(self.INTERVAL, "2026-12-07 02:00", doses, **moved) == []
+        assert self.alerts(self.INTERVAL, "2026-12-07 03:30", doses, **moved) == [(at("2026-12-07 03:30"), 0)]
+        assert self.alerts(self.INTERVAL, "2026-12-07 11:30", doses, **moved) == [(at("2026-12-07 11:30"), 0)]
+
+    def test_a_dose_after_the_change_returns_to_the_normal_schedule(self):
+        moved = {"next_at": "2026-12-06 19:30", "next_from": "2026-12-06 12:00"}
+        doses = ["2026-12-06 10:00", "2026-12-06 13:00"]
+        assert self.alerts(self.INTERVAL, "2026-12-06 19:30", doses, **moved) == []
+        assert self.alerts(self.INTERVAL, "2026-12-06 21:00", doses, **moved) == [(at("2026-12-06 21:00"), 0)]
+
+    def test_moved_time_is_kept_when_cleaned(self):
+        s = clean_settings({"reminders": [
+            {**self.TIMES, "person": "Mia", "medication": "A", "next_at": "2026-12-06 21:30", "next_from": "2026-12-06 15:00"},
+            {**self.TIMES, "person": "Mia", "medication": "B", "next_at": "tonight", "next_from": "2026-12-06 15:00"},
+        ]})
+        assert (s["reminders"][0]["next_at"], s["reminders"][0]["next_from"]) == ("2026-12-06 21:30", "2026-12-06 15:00")
+        assert (s["reminders"][1]["next_at"], s["reminders"][1]["next_from"]) == ("", "")
+
+    def test_disabled_reminder_ignores_the_moved_time(self):
+        moved = {"next_at": "2026-12-06 21:30", "next_from": "2026-12-06 15:00", "enabled": False}
+        assert self.alerts(self.TIMES, "2026-12-06 21:30", **moved) == []
