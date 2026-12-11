@@ -7,7 +7,7 @@ const DEFAULT_LANGUAGE = "en";
 const UNITS = ["mg", "g", "mcg", "ml", "drops", "tablets", "capsules", "sachets", "puffs", "iu"];
 const PERSON_COLORS = ["#23705D", "#7A4E9E", "#B4572E", "#2F6DA8", "#A23E63", "#6B7A1F", "#8A5A1C", "#2E7F86"];
 const I18N_BASE = new URL("./i18n/", import.meta.url);
-const PAGE_VERSION = "1.17.1";
+const PAGE_VERSION = "1.17.2";
 const URL_VERSION = (new URL(import.meta.url).searchParams.get("v") || "").split("-")[0];
 
 const STYLE = `
@@ -229,6 +229,11 @@ const STYLE = `
   .more { display: block; margin: 14px auto 0; }
 
   .rem-actions { display: grid; gap: 8px; justify-items: end; }
+  @media (max-width: 600px) {
+    .rem { grid-template-columns: auto 1fr; row-gap: 8px; }
+    .rem-actions { grid-column: 2; display: flex; flex-wrap: wrap; gap: 6px 18px; justify-content: flex-start; }
+  }
+  #remPanel { scroll-margin-top: 72px; }
   .rem { display: grid; grid-template-columns: auto 1fr auto; gap: 14px; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--line); }
   .rem:last-child { border-bottom: 0; }
   .rem.off .rem-body { opacity: .5; }
@@ -254,6 +259,10 @@ const STYLE = `
   .row-item { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
   .row-item:last-child { border-bottom: 0; }
   .row-item .grow { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 550; }
+  .rem-buttons { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
+  .rem-buttons .btn { flex: 1 1 160px; }
+  #remPanel.editing { box-shadow: 0 0 0 2px var(--primary); }
+  .rem.editing { background: var(--primary-soft); border-radius: 12px; padding-left: 10px; padding-right: 10px; }
   .med-limits { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 4px 0 8px; }
   .meds-panel { max-width: none; }
   :host(.np-admin) .need-admin, :host(.np-meds) .need-meds, :host(.np-reminders) .need-reminders,
@@ -745,8 +754,8 @@ class DosaryPanel extends HTMLElement {
 
         <section id="tab-reminders" hidden>
           <div class="split even">
-            <div class="panel need-reminders">
-              <h2>${t("reminders.new")}</h2>
+            <div class="panel need-reminders" id="remPanel">
+              <h2 id="remTitle">${t("reminders.new")}</h2>
               <div class="form-grid">
                 <div class="two">
                   <label>${t("reminders.person")}<select class="field" id="rPerson"></select></label>
@@ -765,7 +774,10 @@ class DosaryPanel extends HTMLElement {
                   <input class="field" type="number" id="rInterval" min="0.25" max="168" step="0.25" inputmode="decimal" placeholder="${t("form.example", { value: "8" })}">
                 </label>
                 <label>${t("reminders.until")}<input class="field" type="date" id="rUntil"></label>
-                <button class="btn" id="addReminder">${t("reminders.add")}</button>
+                <div class="rem-buttons">
+                  <button class="btn quiet" id="cancelRem" hidden>${t("form.cancel")}</button>
+                  <button class="btn" id="addReminder">${t("reminders.add")}</button>
+                </div>
               </div>
             </div>
             <div class="panel">
@@ -954,6 +966,7 @@ class DosaryPanel extends HTMLElement {
 
     this.$("rMode").addEventListener("change", () => this._toggleMode());
     this.$("addReminder").addEventListener("click", () => this._addReminder());
+    this.$("cancelRem").addEventListener("click", () => this._endReminderEdit());
     this.$("reminders").addEventListener("click", (e) => this._onReminderClick(e));
     this.$("reminders").addEventListener("change", (e) => this._onReminderChange(e));
 
@@ -1653,7 +1666,15 @@ class DosaryPanel extends HTMLElement {
     const mode = this.$("rMode").value;
     if (!person) { this._toast(this.t("toast.choose_person")); return; }
     if (!medication) { this._toast(this.t("toast.choose_medication")); return; }
-    const r = { id: Date.now().toString(36), person, medication, mode, enabled: true, until: this.$("rUntil").value || "", times: [], interval_h: 0 };
+    const editing = this._remEdit ? this._settings.reminders.find((x) => x.id === this._remEdit) : null;
+    const until = this.$("rUntil").value || "";
+    const r = editing
+      ? { ...editing, person, medication, mode, times: [], interval_h: 0 }
+      : { id: Date.now().toString(36), person, medication, mode, enabled: true, until, times: [], interval_h: 0 };
+    if (editing && until !== this._remUntilShown) {
+      r.until = until;
+      r.ends_at = "";
+    }
     if (mode === "times") {
       const times = this._parseTimes(this.$("rTimes").value);
       if (!times || !times.length) { this._toast(this.t("toast.bad_times")); return; }
@@ -1664,13 +1685,45 @@ class DosaryPanel extends HTMLElement {
       r.interval_h = n;
     }
     const next = this._clone();
-    next.reminders.push(r);
-    const okKey = this._settings.notify.length ? "toast.reminder_added" : "toast.reminder_added_no_notify";
-    if (await this._saveSettings(next, okKey)) {
-      this.$("rTimes").value = "";
-      this.$("rInterval").value = "";
-      this.$("rUntil").value = "";
-    }
+    if (editing) next.reminders = next.reminders.map((x) => (x.id === r.id ? r : x));
+    else next.reminders.push(r);
+    const okKey = editing ? "toast.reminder_updated" : this._settings.notify.length ? "toast.reminder_added" : "toast.reminder_added_no_notify";
+    if (await this._saveSettings(next, okKey)) this._endReminderEdit();
+  }
+
+  _startReminderEdit(id) {
+    const r = this._settings.reminders.find((x) => x.id === id);
+    if (!r) return;
+    this._remEdit = id;
+    this._renderReminderSelects();
+    this.$("rPerson").value = r.person;
+    this.$("rMed").value = r.medication;
+    this.$("rMode").value = r.mode;
+    this._toggleMode();
+    this.$("rTimes").value = (r.times || []).join(", ");
+    this.$("rInterval").value = r.interval_h || "";
+    this._remUntilShown = r.until || (r.ends_at ? r.ends_at.slice(0, 10) : "");
+    this.$("rUntil").value = this._remUntilShown;
+    this.$("remTitle").textContent = this.t("reminders.edit_title");
+    this.$("addReminder").textContent = this.t("form.save_edit");
+    this.$("cancelRem").hidden = false;
+    this.$("remPanel").classList.add("editing");
+    this._renderReminders();
+    this.$("remPanel").scrollIntoView({ behavior: "smooth", block: "start" });
+    this.$("rPerson").focus({ preventScroll: true });
+  }
+
+  _endReminderEdit() {
+    this._remEdit = "";
+    this._remUntilShown = "";
+    this.$("rTimes").value = "";
+    this.$("rInterval").value = "";
+    this.$("rUntil").value = "";
+    this.$("remTitle").textContent = this.t("reminders.new");
+    this.$("addReminder").textContent = this.t("reminders.add");
+    this.$("cancelRem").hidden = true;
+    this.$("remPanel").classList.remove("editing");
+    this._renderReminders();
   }
 
   _reminderStatus(r) {
@@ -1702,7 +1755,7 @@ class DosaryPanel extends HTMLElement {
       const until = r.ends_at
         ? `, ${this.t("reminders.until_when", { when: this._fmtWhen(parseTakenAt(r.ends_at)) })}`
         : r.until ? `, ${this.t("reminders.until_short", { date: this._fmtShortDate(new Date(r.until + "T00:00")) })}` : "";
-      return `<div class="rem ${r.enabled ? "" : "off"}">
+      return `<div class="rem ${r.enabled ? "" : "off"}${r.id === this._remEdit ? " editing" : ""}">
         <label class="switch"><input type="checkbox" data-toggle="${esc(r.id)}" ${r.enabled ? "checked" : ""} ${this._can("reminders") ? "" : "disabled"} aria-label="${esc(this.t("reminders.enabled"))}"><span></span></label>
         <div class="rem-body">
           <strong>${esc(this.t("reminders.for", { medication: r.medication, person: r.person }))}</strong>
@@ -1713,6 +1766,7 @@ class DosaryPanel extends HTMLElement {
           ${this._skipActive(r)
             ? `<button class="link" data-unskip="${esc(r.id)}">${esc(this.t("reminders.unskip"))}</button>`
             : r.enabled && this._nextDue(r) ? `<button class="link" data-skip="${esc(r.id)}">${esc(this.t("reminders.skip"))}</button>` : ""}
+          <button class="link need-reminders" data-editrem="${esc(r.id)}">${esc(this.t("history.edit"))}</button>
           <button class="link danger need-reminders" data-rmrem="${esc(r.id)}">${esc(this.t("history.delete"))}</button>
         </div>
       </div>`;
@@ -1765,6 +1819,8 @@ class DosaryPanel extends HTMLElement {
       }
       return;
     }
+    const edit = e.target.closest("button[data-editrem]");
+    if (edit) { this._startReminderEdit(edit.dataset.editrem); return; }
     const b = e.target.closest("button[data-rmrem]");
     if (!b) return;
     const r = this._settings.reminders.find((x) => x.id === b.dataset.rmrem);
@@ -1773,7 +1829,7 @@ class DosaryPanel extends HTMLElement {
     if (!ok) return;
     const next = this._clone();
     next.reminders = next.reminders.filter((x) => x.id !== r.id);
-    await this._saveSettings(next, "toast.reminder_deleted");
+    if (await this._saveSettings(next, "toast.reminder_deleted") && this._remEdit === r.id) this._endReminderEdit();
   }
 
   _renderLanguage() {

@@ -128,7 +128,8 @@
     "skip": "Omitir Próximo Aviso",
     "unskip": "Restablecer Aviso",
     "skipped_next": "Aviso de {skipped} omitido. Siguiente: {when}",
-    "skipped": "Aviso de {skipped} omitido"
+    "skipped": "Aviso de {skipped} omitido",
+    "edit_title": "Editar Recordatorio"
   },
   "settings": {
     "language_title": "Idioma",
@@ -205,7 +206,8 @@
     "medication_merged": "{old} se ha unido a {name}",
     "updated_next": "Registro actualizado. Próximo aviso {when}",
     "person_merged": "{old} se ha unido a {name}",
-    "photo_bad": "No se ha podido abrir esta imagen"
+    "photo_bad": "No se ha podido abrir esta imagen",
+    "reminder_updated": "Recordatorio actualizado"
   },
   "confirm": {
     "delete_entry": "¿Eliminar el registro de {medication} de {person} ({when})?",

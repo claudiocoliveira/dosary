@@ -128,7 +128,8 @@
     "skip": "Nächste Erinnerung Überspringen",
     "unskip": "Erinnerung Wiederherstellen",
     "skipped_next": "Erinnerung von {skipped} übersprungen. Nächste: {when}",
-    "skipped": "Erinnerung von {skipped} übersprungen"
+    "skipped": "Erinnerung von {skipped} übersprungen",
+    "edit_title": "Erinnerung Bearbeiten"
   },
   "settings": {
     "language_title": "Sprache",
@@ -205,7 +206,8 @@
     "medication_merged": "{old} wurde mit {name} zusammengeführt",
     "updated_next": "Eintrag aktualisiert. Nächste Erinnerung {when}",
     "person_merged": "{old} wurde mit {name} zusammengeführt",
-    "photo_bad": "Dieses Bild konnte nicht geöffnet werden"
+    "photo_bad": "Dieses Bild konnte nicht geöffnet werden",
+    "reminder_updated": "Erinnerung aktualisiert"
   },
   "confirm": {
     "delete_entry": "Einnahme von {medication} für {person} ({when}) löschen?",

@@ -128,7 +128,8 @@
     "skip": "Ignorer le Prochain Rappel",
     "unskip": "Rétablir le Rappel",
     "skipped_next": "Rappel de {skipped} ignoré. Suivant : {when}",
-    "skipped": "Rappel de {skipped} ignoré"
+    "skipped": "Rappel de {skipped} ignoré",
+    "edit_title": "Modifier le Rappel"
   },
   "settings": {
     "language_title": "Langue",
@@ -205,7 +206,8 @@
     "medication_merged": "{old} a été fusionné avec {name}",
     "updated_next": "Entrée mise à jour. Prochain rappel {when}",
     "person_merged": "{old} a été fusionné avec {name}",
-    "photo_bad": "Impossible d'ouvrir cette image"
+    "photo_bad": "Impossible d'ouvrir cette image",
+    "reminder_updated": "Rappel modifié"
   },
   "confirm": {
     "delete_entry": "Supprimer la prise de {medication} de {person} ({when}) ?",

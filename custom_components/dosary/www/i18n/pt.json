@@ -128,7 +128,8 @@
     "skip": "Ignorar Próximo Aviso",
     "unskip": "Repor Aviso",
     "skipped_next": "Aviso de {skipped} ignorado. Seguinte: {when}",
-    "skipped": "Aviso de {skipped} ignorado"
+    "skipped": "Aviso de {skipped} ignorado",
+    "edit_title": "Editar Lembrete"
   },
   "settings": {
     "language_title": "Idioma",
@@ -205,7 +206,8 @@
     "medication_merged": "{old} foi agregado a {name}",
     "updated_next": "Registo atualizado. Próximo aviso {when}",
     "person_merged": "{old} foi agregado a {name}",
-    "photo_bad": "Não foi possível abrir esta imagem"
+    "photo_bad": "Não foi possível abrir esta imagem",
+    "reminder_updated": "Lembrete atualizado"
   },
   "confirm": {
     "delete_entry": "Apagar o registo de {medication} de {person} ({when})?",

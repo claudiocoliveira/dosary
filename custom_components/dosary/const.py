@@ -1,6 +1,6 @@
 DOMAIN = "dosary"
 NAME = "Dosary"
-VERSION = "1.17.1"
+VERSION = "1.17.2"
 
 PANEL_URL = "dosary"
 PANEL_ICON = "mdi:pill"

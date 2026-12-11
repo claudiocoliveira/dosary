@@ -128,7 +128,8 @@
     "skip": "Skip Next Alert",
     "unskip": "Restore Alert",
     "skipped_next": "Alert at {skipped} skipped. Next: {when}",
-    "skipped": "Alert at {skipped} skipped"
+    "skipped": "Alert at {skipped} skipped",
+    "edit_title": "Edit Reminder"
   },
   "settings": {
     "language_title": "Language",
@@ -205,7 +206,8 @@
     "medication_merged": "{old} was merged into {name}",
     "updated_next": "Entry updated. Next alert {when}",
     "person_merged": "{old} was merged into {name}",
-    "photo_bad": "This image could not be opened"
+    "photo_bad": "This image could not be opened",
+    "reminder_updated": "Reminder updated"
   },
   "confirm": {
     "delete_entry": "Delete the {medication} dose for {person} ({when})?",

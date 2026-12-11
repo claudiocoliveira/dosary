@@ -32,6 +32,7 @@ def test_log_only_account(open_panel):
     assert 0 < edits < p.count("#history .dose")
     p.tab("reminders")
     assert not p.visible(".need-reminders") and p.q("input[data-toggle]").first.is_disabled()
+    assert not p.visible("button[data-editrem]")
     p.tab("settings")
     assert not p.visible(".need-notify") and not p.visible("#languageSeg")
     assert not p.visible('#setSeg button[data-sub="users"]') and p.visible('#setSeg button[data-sub="people"]')
