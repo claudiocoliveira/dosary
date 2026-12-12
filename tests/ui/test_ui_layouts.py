@@ -118,3 +118,17 @@ def test_switch_layout_in_settings(open_panel):
 def test_automatic_layout_follows_the_width(open_panel):
     assert open_panel("auto", 390, 844).el("el.classList.contains('lay-a')")
     assert open_panel("auto", 1280, 800).el("el.classList.contains('lay-d')")
+
+
+def test_timeline_lists_today_newest_first(open_panel):
+    p = open_panel("a", 390, 844)
+    times = p.q(".ha-line .t").all_text_contents()
+    assert len(times) > 2 and times == sorted(times, reverse=True)
+
+
+def test_floating_bottom_bar(open_panel):
+    p = open_panel("a", 390, 844)
+    nav = p.q("nav").bounding_box()
+    assert nav["x"] >= 6 and 844 - (nav["y"] + nav["height"]) >= 6
+    active = p.q('nav button[aria-selected="true"]').evaluate("(b) => getComputedStyle(b).backgroundColor")
+    assert active not in ("rgba(0, 0, 0, 0)", "transparent")

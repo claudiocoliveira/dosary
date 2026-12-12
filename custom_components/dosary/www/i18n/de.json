@@ -108,7 +108,7 @@
     "mode_times": "Zu festen Uhrzeiten",
     "mode_interval": "In regelmäßigen Abständen (nach der letzten Einnahme)",
     "times_label": "Uhrzeiten (durch Komma getrennt)",
-    "times_placeholder": "z. B. 08:00, 20:00",
+    "times_placeholder": "z. B. 7.30, 20",
     "interval_label": "Abstand (Stunden)",
     "until": "Enddatum (optional)",
     "add": "Erinnerung Hinzufügen",
@@ -304,7 +304,8 @@
     "ios_sound": "Auf dem iPhone wird der Ton hier festgelegt, für alle iPhones. Geben Sie den Namen einer Tondatei mit Endung ein (zum Beispiel Fanfare.wav), wie er in der Home Assistant App unter Einstellungen, Companion App, Mitteilungen, Töne steht. Leer verwendet den Standardton.",
     "limits": "Optionale Sicherheitsprüfungen für jedes Medikament. Mindestabstand: Stunden, die zwischen zwei Einnahmen derselben Person liegen müssen. Maximum in 24 Stunden: Anzahl der Einnahmen, die dieselbe Person an einem Tag haben darf. Überschreitet eine Einnahme ein Limit, warnt die Seite und fragt nach einer Bestätigung, blockiert die Erfassung aber nie. Leer bedeutet keine Prüfung. Verwenden Sie die Werte aus dem Beipackzettel oder vom Arzt, da sie von Person und Dosis abhängen.",
     "alarm": "Wenn aktiviert, sind Benachrichtigungen auch im Lautlos- oder Vibrationsmodus hörbar. Unter Android wird die Benachrichtigung mit maximaler Weckerlautstärke vorgelesen, danach kehrt die Lautstärke auf den vorherigen Wert zurück; die Benachrichtigung behält ihren eigenen Ton der Kategorie \"Dosary\". Auf dem iPhone sind es kritische Hinweise: Erlauben Sie kritische Hinweise für die Home Assistant App unter Einstellungen, Mitteilungen. Auf Samsung-Geräten kann „Nicht stören\" die Benachrichtigung stummschalten: Fügen Sie Home Assistant zu den Ausnahmen dieses Modus hinzu. Wenn deaktiviert, folgen Benachrichtigungen dem normalen Ton des Telefons.",
-    "users": "Administrator: alles, einschließlich Benutzer, Personen, Sprache und Ton. Einnahmen erfassen: schließt das Korrigieren oder Löschen eigener Einträge ein. Verlauf bearbeiten: jeden Eintrag korrigieren oder löschen. Medikamente: hinzufügen, umbenennen, entfernen und Grenzen festlegen. Erinnerungen: erstellen, ändern und löschen. Eigene Benachrichtigungen: wählen, welche eigenen Geräte benachrichtigt werden, und Benachrichtigungen nur für sich überspringen. Es muss immer mindestens einen Administrator geben. Neue Konten beginnen mit Einnahmen erfassen und Eigene Benachrichtigungen. Home-Assistant-Administratoren sind immer Dosary-Administratoren."
+    "users": "Administrator: alles, einschließlich Benutzer, Personen, Sprache und Ton. Einnahmen erfassen: schließt das Korrigieren oder Löschen eigener Einträge ein. Verlauf bearbeiten: jeden Eintrag korrigieren oder löschen. Medikamente: hinzufügen, umbenennen, entfernen und Grenzen festlegen. Erinnerungen: erstellen, ändern und löschen. Eigene Benachrichtigungen: wählen, welche eigenen Geräte benachrichtigt werden, und Benachrichtigungen nur für sich überspringen. Es muss immer mindestens einen Administrator geben. Neue Konten beginnen mit Einnahmen erfassen und Eigene Benachrichtigungen. Home-Assistant-Administratoren sind immer Dosary-Administratoren.",
+    "times": "Geben Sie jede Uhrzeit mit Punkt, Doppelpunkt oder nur Ziffern ein: 7.30, 7:30, 7h30 oder 730 werden zu 07:30, und 20 wird zu 20:00. Trennen Sie mehrere Uhrzeiten mit Komma oder Leerzeichen, zum Beispiel 7.30, 13, 20."
   },
   "layout": {
     "home_a": "Heute",

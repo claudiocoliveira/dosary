@@ -108,7 +108,7 @@
     "mode_times": "À heures fixes",
     "mode_interval": "À intervalles réguliers (après la dernière prise)",
     "times_label": "Heures (séparées par des virgules)",
-    "times_placeholder": "Ex. : 08:00, 20:00",
+    "times_placeholder": "Ex. : 7.30, 20",
     "interval_label": "Intervalle (heures)",
     "until": "Date de fin (facultatif)",
     "add": "Ajouter le Rappel",
@@ -304,7 +304,8 @@
     "ios_sound": "Sur iPhone, le son se définit ici, pour tous les iPhone. Saisissez le nom d'un fichier son avec son extension (par exemple Fanfare.wav), tel qu'il apparaît dans l'application Home Assistant sous Réglages, Companion App, Notifications, Sons. Vide utilise le son par défaut.",
     "limits": "Contrôles de sécurité facultatifs pour chaque médicament. Intervalle minimal : nombre d'heures entre deux prises de la même personne. Maximum en 24 heures : nombre de prises qu'une même personne peut faire en une journée. Si une prise dépasse une limite, la page prévient et demande une confirmation, sans jamais bloquer l'enregistrement. Vide signifie aucun contrôle. Utilisez les valeurs de la notice ou du médecin, car elles dépendent de la personne et de la dose.",
     "alarm": "Lorsqu'il est activé, les alertes sont audibles même si le téléphone est en silencieux ou en vibreur. Sur Android, l'alerte est lue à voix haute au volume maximal du réveil, qui revient ensuite à sa valeur précédente ; la notification garde le son propre à la catégorie \"Dosary\". Sur iPhone, ce sont des alertes critiques : autorisez les Alertes critiques pour l'application Home Assistant dans Réglages, Notifications. Sur les Samsung, le mode Ne pas déranger peut couper l'alerte : ajoutez Home Assistant aux exceptions de ce mode. Lorsqu'il est désactivé, les alertes suivent le son normal du téléphone.",
-    "users": "Administrateur : tout, y compris les utilisateurs, les personnes, la langue et le son. Enregistrer des prises : permet aussi de corriger ou supprimer ses propres entrées. Modifier l'historique : corriger ou supprimer n'importe quelle entrée. Médicaments : ajouter, renommer, supprimer et fixer des limites. Rappels : créer, modifier et supprimer des rappels. Ses alertes : choisir lesquels de ses appareils reçoivent les alertes et ignorer une alerte pour soi seul. Il doit toujours y avoir au moins un administrateur. Les nouveaux comptes commencent avec Enregistrer des prises et Ses alertes. Les administrateurs Home Assistant sont toujours administrateurs de Dosary."
+    "users": "Administrateur : tout, y compris les utilisateurs, les personnes, la langue et le son. Enregistrer des prises : permet aussi de corriger ou supprimer ses propres entrées. Modifier l'historique : corriger ou supprimer n'importe quelle entrée. Médicaments : ajouter, renommer, supprimer et fixer des limites. Rappels : créer, modifier et supprimer des rappels. Ses alertes : choisir lesquels de ses appareils reçoivent les alertes et ignorer une alerte pour soi seul. Il doit toujours y avoir au moins un administrateur. Les nouveaux comptes commencent avec Enregistrer des prises et Ses alertes. Les administrateurs Home Assistant sont toujours administrateurs de Dosary.",
+    "times": "Écrivez chaque heure avec un point, deux-points ou seulement des chiffres : 7.30, 7:30, 7h30 ou 730 deviennent 07:30, et 20 devient 20:00. Séparez plusieurs heures par des virgules ou des espaces, par exemple 7.30, 13, 20."
   },
   "layout": {
     "home_a": "Aujourd'hui",

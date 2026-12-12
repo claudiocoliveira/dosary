@@ -49,14 +49,14 @@
 
 ## 🎨 Layouts
 
-Choose one in **Settings › Appearance**. The choice is saved on each device, so a phone and a wall tablet can use different layouts.
+Choose one in **Settings › General › Appearance**. The choice is saved on each device, so a phone and a wall tablet can use different layouts.
 
 | Layout | Best for |
 | --- | --- |
-| 🕒 **Timeline** | Phones. Today as a timeline, the next dose on top with **Log Now** and **Skip Alert**. |
+| 🕒 **Timeline** | Phones. Today as a timeline, newest first, with the next dose on top and **Log Now** and **Skip Alert**. |
 | 👥 **By Person** | Families. A card per person; open someone to log one of their medications in one tap, with Undo. |
 | 🌙 **Step by Step** | Night time. One question at a time in large type, on a dark screen. |
-| 🗓️ **Weekly** | Tablets and computers. The week as a pill organiser, one row per person and medication. |
+| 🗓️ **Weekly** | Tablets and computers. The week as a pill organiser, one row per person and medication, with up to three doses per row in each day. |
 | 📋 **Classic** | The original single form. |
 
 **Automatic** (the default) uses Timeline on phones and Weekly on screens 1000 px wide or more. All layouts follow the Home Assistant light or dark theme.
@@ -88,8 +88,7 @@ The page appears in the sidebar as **Dosary**, including in the Home Assistant a
 
 Choose which devices receive alerts in **Settings › General › Alert Destinations**. Each device is listed with its name in Home Assistant and the account it belongs to; to change a name, rename the device in **Settings › Devices & services** in Home Assistant.
 
-
-- **At fixed times** (for example 08:00, 20:00): alerts at that time unless a dose was logged in the 2 hours before.
+- **At fixed times** (for example 08:00, 20:00): alerts at that time unless a dose was logged in the 2 hours before. On a phone keyboard without a colon, type 7.30, 7h30 or 730 for 07:30, and 20 for 20:00.
 - **Every X hours**: alerts X hours after the last logged dose. Logging a dose, taken or not, moves the next alert automatically, and editing the time of a dose moves it too.
 - **Remind Next Doses**: a switch when logging that creates an every-X-hours reminder for N days, counting from that dose.
 - **Second alert**: if nothing is logged 30 minutes later, one more alert is sent.
@@ -99,7 +98,7 @@ Choose which devices receive alerts in **Settings › General › Alert Destinat
 ### 🔊 Sound
 
 - **Android**: alerts use their own notification category, "Dosary". After the first alert (or the test button), open the phone's **Settings › Apps › Home Assistant › Notifications** and choose a sound for it.
-- **iPhone**: in **Settings › Alert Sound**, enter the sound file name with its extension, as listed in the Home Assistant app under **Settings › Companion App › Notifications › Sounds**.
+- **iPhone**: in **Settings › General › Alert Sound**, enter the sound file name with its extension, as listed in the Home Assistant app under **Settings › Companion App › Notifications › Sounds**.
 - **Alarm Mode** (on by default): on Android the alert is also read aloud at the maximum alarm volume; on iPhone alerts are critical alerts. On Samsung phones, add Home Assistant to the Do Not Disturb exceptions.
 
 ### ⚡ The `dosary_alert` event
@@ -160,11 +159,11 @@ Only administrators add, remove or link people. An account linked to a person ca
 
 Filter by person, medication, taken or not taken, period and text in the notes. **Export to Excel** downloads only the filtered entries as a CSV file.
 
-Medications are managed in **Settings › Medications**, with a search box once the list grows. Each one can be renamed; the new name is used everywhere, including past doses and reminders. Renaming to a name already in use merges the two, after confirmation.
+Medications are managed in **Settings › Medications**, with a search box once the list grows. When adding one, you can set its minimum interval and daily maximum straight away, or leave them empty for no limit. Each one can be renamed; the new name is used everywhere, including past doses and reminders. Renaming to a name already in use merges the two, after confirmation.
 
 ## 🌍 Languages
 
-**Settings › Language**: **Automatic** follows each user's Home Assistant language, or choose Deutsch, English, Español, Français, Italiano or Português for everyone. The choice also applies to the notifications.
+**Settings › General › Language**: **Automatic** follows each user's Home Assistant language, or choose Deutsch, English, Español, Français, Italiano or Português for everyone. The choice also applies to the notifications.
 
 Translations live in `custom_components/dosary/www/i18n/`, one file per language. To add one, copy `en.json`, translate the values (keep the `{placeholders}`) and add its code to `LANGUAGES` in `const.py`, `LANGUAGE_CHOICES` in `logic.py` and `LANGUAGES` in `www/dosary-panel.js`. Corrections are welcome through a [translation issue](https://github.com/claudiocoliveira/dosary/issues/new/choose).
 
@@ -204,7 +203,7 @@ All endpoints require a logged-in Home Assistant user.
 Every push runs two sets of automated tests on GitHub:
 
 - **Server** (`tests/`): validation, reminders and alerts, files, permissions, people, the HTTP API and the translations, against a small stand-in for Home Assistant.
-- **Page** (`tests/ui/`): every layout, logging and undoing doses, history filters, reminders, settings, photos, permissions, and that every screen size and language fits, in a real browser against a test page.
+- **Page** (`tests/ui/`): every layout, logging and undoing doses, safety warnings, history filters, deleting and exporting, reminders, settings, photos, permissions, and that every screen size and language fits, in a real browser against a test page.
 
 To run them locally:
 

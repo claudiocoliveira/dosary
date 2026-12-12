@@ -165,6 +165,27 @@ def test_cancel_reminder_edit(open_panel):
     assert p.q("#rTimes").input_value() == "" and p.count(".rem.editing") == 0
 
 
+def test_times_can_be_typed_without_a_colon(open_panel):
+    p = open_panel("classic")
+    p.tab("reminders")
+    p.q("#rPerson").select_option("Anna")
+    p.q("#rMed").select_option("Vitamin D")
+    p.q("#rTimes").fill("7.30 730, 7h30 1215 20")
+    p.click("#addReminder")
+    p.page.wait_for_timeout(300)
+    added = [r for r in p.last()[2]["reminders"] if r["person"] == "Anna" and r["medication"] == "Vitamin D"]
+    assert added[0]["times"] == ["07:30", "12:15", "20:00"]
+
+
+def test_times_help(open_panel):
+    p = open_panel("a", 390, 844)
+    p.tab("reminders")
+    assert p.q("#rTimes").get_attribute("inputmode") == "decimal"
+    assert not p.visible("#help-times")
+    p.click('button.help[data-help="times"]')
+    assert p.visible("#help-times") and "730" in p.q("#help-times").text_content()
+
+
 def test_skip_and_restore_next_alert(open_panel):
     p = open_panel("classic")
     p.tab("reminders")

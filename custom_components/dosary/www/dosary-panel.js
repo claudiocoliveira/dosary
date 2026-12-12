@@ -7,7 +7,7 @@ const DEFAULT_LANGUAGE = "en";
 const UNITS = ["mg", "g", "mcg", "ml", "drops", "tablets", "capsules", "sachets", "puffs", "iu"];
 const PERSON_COLORS = ["#23705D", "#7A4E9E", "#B4572E", "#2F6DA8", "#A23E63", "#6B7A1F", "#8A5A1C", "#2E7F86"];
 const I18N_BASE = new URL("./i18n/", import.meta.url);
-const PAGE_VERSION = "1.17.4";
+const PAGE_VERSION = "1.17.8";
 const URL_VERSION = (new URL(import.meta.url).searchParams.get("v") || "").split("-")[0];
 
 const STYLE = `
@@ -248,6 +248,11 @@ const STYLE = `
   .switch input:focus-visible + span { outline: 3px solid var(--focus); outline-offset: 2px; }
   .form-grid { display: grid; gap: 14px; }
   .form-grid label { display: grid; gap: 6px; font-size: 14px; font-weight: 600; color: var(--muted); }
+  .field-help { display: grid; gap: 6px; }
+  .add-med { display: grid; gap: 10px; margin: 0 0 14px; padding: 0 0 16px; border-bottom: 1px solid var(--line); }
+  .add-med .med-limits { padding: 0; }
+  .add-med .btn { justify-self: end; min-width: 140px; }
+  .field-help .bubble { margin: 0; }
   .form-grid .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 
   .seg { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: 14px; background: var(--sunk); }
@@ -767,9 +772,11 @@ class DosaryPanel extends HTMLElement {
                     <option value="interval">${t("reminders.mode_interval")}</option>
                   </select>
                 </label>
-                <label id="rTimesField">${t("reminders.times_label")}
-                  <input class="field" type="text" id="rTimes" placeholder="${t("reminders.times_placeholder")}" inputmode="numeric" autocomplete="off">
-                </label>
+                <div id="rTimesField" class="field-help">
+                  <div class="with-help"><label for="rTimes">${t("reminders.times_label")}</label>${this._helpButton("times")}</div>
+                  ${this._helpBubble("times")}
+                  <input class="field" type="text" id="rTimes" placeholder="${t("reminders.times_placeholder")}" inputmode="decimal" autocomplete="off">
+                </div>
                 <label id="rIntervalField" hidden>${t("reminders.interval_label")}
                   <input class="field" type="number" id="rInterval" min="0.25" max="168" step="0.25" inputmode="decimal" placeholder="${t("form.example", { value: "8" })}">
                 </label>
@@ -833,8 +840,14 @@ class DosaryPanel extends HTMLElement {
           <div class="panel meds-panel" id="sub-meds" hidden>
             <h2 class="with-help"><span>${t("settings.medications_title")}</span>${this._helpButton("limits")}</h2>
             ${this._helpBubble("limits")}
-            <div class="add-row need-meds" style="margin:0 0 12px">
+            <div class="add-med need-meds">
               <input class="field" id="addMedName" placeholder="${t("settings.new_medication")}" autocomplete="off">
+              <div class="med-limits">
+                <label>${t("settings.min_interval")}
+                  <input class="field" type="number" id="addMedMin" min="0" max="168" step="0.5" inputmode="decimal" placeholder="${t("settings.no_limit")}"></label>
+                <label>${t("settings.max_per_day")}
+                  <input class="field" type="number" id="addMedMax" min="0" max="50" step="1" inputmode="numeric" placeholder="${t("settings.no_limit")}"></label>
+              </div>
               <button class="btn quiet" id="addMed">${t("settings.add")}</button>
             </div>
             <input class="field" id="medSearch" type="search" placeholder="${t("meds.search")}" autocomplete="off" hidden>
@@ -983,7 +996,7 @@ class DosaryPanel extends HTMLElement {
     this.$("iosSound").addEventListener("keydown", (e) => { if (e.key === "Enter") this._saveIosSound(); });
     this.$("addMed").addEventListener("click", () => this._addSettingName("medication"));
     this.$("addPerson").addEventListener("click", () => this._addSettingName("person"));
-    this.$("addMedName").addEventListener("keydown", (e) => { if (e.key === "Enter") this._addSettingName("medication"); });
+    ["addMedName", "addMedMin", "addMedMax"].forEach((id) => this.$(id).addEventListener("keydown", (e) => { if (e.key === "Enter") this._addSettingName("medication"); }));
     this.$("addPersonName").addEventListener("keydown", (e) => { if (e.key === "Enter") this._addSettingName("person"); });
     this.$("medSettings").addEventListener("change", (e) => this._onMedSettingChange(e));
     this.$("medSearch").addEventListener("input", () => this._renderMeds());
@@ -1650,7 +1663,7 @@ class DosaryPanel extends HTMLElement {
     const parts = text.split(/[,;\s]+/).map((s) => s.trim()).filter(Boolean);
     const out = [];
     for (const p of parts) {
-      const m = p.match(/^(\d{1,2})(?:[:h.](\d{2}))?$/);
+      const m = p.match(/^(\d{1,2})(?:[:hH.](\d{2}))?$/) || p.match(/^(\d{1,2})(\d{2})$/);
       if (!m) return null;
       const h = +m[1], mi = m[2] ? +m[2] : 0;
       if (h > 23 || mi > 59) return null;
@@ -2322,15 +2335,22 @@ class DosaryPanel extends HTMLElement {
     const next = this._clone();
     if (kind === "medication") {
       if (next.medications.some((m) => same(m.name, name))) { this._toast(this.t("toast.exists")); return; }
-      next.medications.push({ name, min_interval_h: 0, max_per_day: 0 });
+      const num = (id, max) => {
+        const n = parseFloat(String(this.$(id).value).replace(",", "."));
+        return n > 0 && n <= max ? n : 0;
+      };
+      next.medications.push({ name, min_interval_h: num("addMedMin", 168), max_per_day: Math.round(num("addMedMax", 50)) });
+      this.$("addMedMin").value = "";
+      this.$("addMedMax").value = "";
     } else {
       if (next.people.some((p) => same(p, name))) { this._toast(this.t("toast.exists")); return; }
       next.people.push(name);
     }
     input.value = "";
-    input.blur();
+    if (this.shadowRoot.activeElement) this.shadowRoot.activeElement.blur();
     try {
       this._apply(await this._api("PUT", "settings", next));
+      this._renderSettings();
       this._toast(this.t("toast.added", { name }));
       if (kind !== "medication") await this._offerProfile(name);
     } catch (err) {
@@ -2387,9 +2407,13 @@ const LAYOUT_STYLE = `
 
   nav button[hidden] { display: none; }
   @media (max-width: 759px) {
-    :host(.lay-new) nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; max-width: none; padding: 0 0 env(safe-area-inset-bottom); gap: 0; background: var(--surface); border-top: 1px solid var(--line); }
-    :host(.lay-new) nav button { flex: 1 1 0; min-width: 0; padding: 15px 1px 16px; border-bottom: 0; border-top: 3px solid transparent; font-size: clamp(10.5px, 3.05vw, 14px); letter-spacing: -0.01em; }
-    :host(.lay-new) nav button[aria-selected="true"] { border-top-color: var(--primary); }
+    :host(.lay-new) nav { position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 6; max-width: none; margin: 0; padding: 6px; gap: 4px; background: var(--surface); border: 1px solid var(--line); border-radius: 20px; box-shadow: 0 6px 24px rgba(15, 23, 42, .14); }
+    :host(.lay-new) nav button { flex: 1 1 0; min-width: 0; padding: 11px 1px; border: 0; border-radius: 14px; font-weight: 600; color: var(--muted); font-size: clamp(10.5px, 3.05vw, 14px); letter-spacing: -0.01em; transition: background-color .15s, color .15s; }
+    @media (max-width: 420px) {
+      :host(.lay-new) nav { left: 8px; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom)); padding: 4px; gap: 2px; border-radius: 18px; }
+      :host(.lay-new) nav button { padding: 11px 0; font-size: clamp(10px, 2.95vw, 14px); letter-spacing: -0.02em; }
+    }
+    :host(.lay-new) nav button[aria-selected="true"] { background: var(--primary); color: var(--primary-ink, #fff); }
     :host(.lay-new) main { padding-bottom: calc(110px + env(safe-area-inset-bottom)); }
     :host(.lay-new) .toast { bottom: calc(86px + env(safe-area-inset-bottom)); }
   }
@@ -2708,7 +2732,7 @@ const LayoutMixin = {
     const today = toDateStr(new Date());
     const items = this._sorted().filter((e) => e.taken_at.startsWith(today)).map((e) => ({ at: parseTakenAt(e.taken_at), e }));
     for (const { r, due } of this._dueSoon(24)) if (toDateStr(due) === today) items.push({ at: due, r });
-    return items.sort((a, b) => a.at - b.at);
+    return items.sort((a, b) => b.at - a.at);
   },
 
   _renderA() {

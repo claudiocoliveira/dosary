@@ -54,6 +54,30 @@ def test_medication_limits_save(open_panel):
     assert p.last()[1] == "dosary/settings" and vitamin["max_per_day"] == 2
 
 
+def test_add_medication_with_limits(open_panel):
+    p = open_panel()
+    p.settings("meds")
+    p.q("#addMedName").fill("Ibuprofen 400")
+    p.q("#addMedMin").fill("6.5")
+    p.q("#addMedMax").fill("3")
+    p.q("#addMedMax").press("Enter")
+    p.page.wait_for_timeout(300)
+    added = next(m for m in p.last()[2]["medications"] if m["name"] == "Ibuprofen 400")
+    assert (added["min_interval_h"], added["max_per_day"]) == (6.5, 3)
+    assert p.q("#addMedMin").input_value() == "" and p.q("#addMedName").input_value() == ""
+    assert "6" in p.q("#medSettings .med-item").filter(has_text="Ibuprofen 400").text_content()
+
+
+def test_add_medication_without_limits(open_panel):
+    p = open_panel()
+    p.settings("meds")
+    p.q("#addMedName").fill("Zinc")
+    p.click("#addMed")
+    p.page.wait_for_timeout(300)
+    added = next(m for m in p.last()[2]["medications"] if m["name"] == "Zinc")
+    assert (added["min_interval_h"], added["max_per_day"]) == (0, 0)
+
+
 def test_medication_search_appears_with_many_medications(open_panel):
     p = open_panel()
     p.settings("meds")

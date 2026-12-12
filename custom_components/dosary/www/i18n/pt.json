@@ -108,7 +108,7 @@
     "mode_times": "A horas fixas",
     "mode_interval": "Em intervalos regulares (após a última toma)",
     "times_label": "Horas (separadas por vírgula)",
-    "times_placeholder": "Ex.: 08:00, 20:00",
+    "times_placeholder": "Ex.: 7.30, 20",
     "interval_label": "Intervalo (horas)",
     "until": "Data de fim (opcional)",
     "add": "Adicionar Lembrete",
@@ -304,7 +304,8 @@
     "ios_sound": "No iPhone, o som define-se aqui, para todos os iPhones. Escreva o nome de um ficheiro de som, com a extensão (por exemplo Fanfare.wav), tal como aparece na app Home Assistant em Definições, Companion App, Notificações, Sons. Vazio usa o som predefinido.",
     "limits": "Verificações de segurança opcionais, por medicamento. Intervalo mínimo: horas que têm de passar entre duas tomas da mesma pessoa. Máximo em 24 horas: número de tomas que a mesma pessoa pode fazer num dia. Quando uma toma ultrapassa um limite, a página avisa e pede confirmação, mas nunca impede o registo. Vazio significa sem verificação. Use os valores do folheto informativo ou do médico, porque dependem da pessoa e da dose.",
     "alarm": "Quando ativo, os alertas ouvem-se mesmo com o telemóvel em silêncio ou vibração. No Android, o alerta é lido em voz alta com o volume máximo do despertador, que depois volta ao valor anterior; a notificação mantém o som próprio da categoria \"Dosary\". No iPhone são alertas críticos: permita Alertas críticos para a app Home Assistant em Definições, Notificações. Nos Samsung, o modo Não incomodar pode silenciar o alerta: adicione o Home Assistant às exceções desse modo. Quando desativado, os alertas seguem o som normal do telemóvel.",
-    "users": "Administrador: tudo, incluindo utilizadores, pessoas, idioma e som. Registar tomas: inclui corrigir ou apagar os registos que a própria conta fez. Editar histórico: corrigir ou apagar qualquer registo. Medicamentos: adicionar, renomear, remover e definir limites. Lembretes: criar, alterar e apagar lembretes. Os seus alertas: escolher quais dos seus dispositivos recebem avisos e ignorar avisos só para si. Tem de existir sempre pelo menos um administrador. Contas novas começam com Registar tomas e Os seus alertas. Os administradores do Home Assistant são sempre administradores do Dosary."
+    "users": "Administrador: tudo, incluindo utilizadores, pessoas, idioma e som. Registar tomas: inclui corrigir ou apagar os registos que a própria conta fez. Editar histórico: corrigir ou apagar qualquer registo. Medicamentos: adicionar, renomear, remover e definir limites. Lembretes: criar, alterar e apagar lembretes. Os seus alertas: escolher quais dos seus dispositivos recebem avisos e ignorar avisos só para si. Tem de existir sempre pelo menos um administrador. Contas novas começam com Registar tomas e Os seus alertas. Os administradores do Home Assistant são sempre administradores do Dosary.",
+    "times": "Escreva cada hora com ponto, dois pontos ou só números: 7.30, 7:30, 7h30 ou 730 ficam 07:30, e 20 fica 20:00. Separe várias horas com vírgula ou espaço, por exemplo 7.30, 13, 20."
   },
   "layout": {
     "home_a": "Hoje",

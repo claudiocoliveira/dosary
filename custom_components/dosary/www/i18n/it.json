@@ -108,7 +108,7 @@
     "mode_times": "A orari fissi",
     "mode_interval": "A intervalli regolari (dopo l'ultima assunzione)",
     "times_label": "Orari (separati da virgola)",
-    "times_placeholder": "Es.: 08:00, 20:00",
+    "times_placeholder": "Es.: 7.30, 20",
     "interval_label": "Intervallo (ore)",
     "until": "Data di fine (facoltativa)",
     "add": "Aggiungi Promemoria",
@@ -304,7 +304,8 @@
     "ios_sound": "Su iPhone il suono si imposta qui, per tutti gli iPhone. Scrivi il nome di un file audio con l'estensione (ad esempio Fanfare.wav), come appare nell'app Home Assistant in Impostazioni, Companion App, Notifiche, Suoni. Vuoto usa il suono predefinito.",
     "limits": "Controlli di sicurezza facoltativi per ogni farmaco. Intervallo minimo: ore che devono passare tra due assunzioni della stessa persona. Massimo in 24 ore: numero di assunzioni che la stessa persona può fare in un giorno. Se un'assunzione supera un limite, la pagina avvisa e chiede conferma, ma non blocca mai la registrazione. Vuoto significa nessun controllo. Usa i valori del foglietto illustrativo o del medico, perché dipendono dalla persona e dalla dose.",
     "alarm": "Se attiva, gli avvisi si sentono anche con il telefono in silenzioso o vibrazione. Su Android l'avviso viene letto ad alta voce al volume massimo della sveglia, che poi torna al valore precedente; la notifica mantiene il suono della categoria \"Dosary\". Su iPhone sono avvisi critici: consenti gli Avvisi critici per l'app Home Assistant in Impostazioni, Notifiche. Sui Samsung la modalità Non disturbare può silenziare l'avviso: aggiungi Home Assistant alle eccezioni di questa modalità. Se disattivata, gli avvisi seguono il suono normale del telefono.",
-    "users": "Amministratore: tutto, compresi utenti, persone, lingua e suono. Registrare le dosi: include correggere o eliminare le voci registrate dal proprio account. Modificare la cronologia: correggere o eliminare qualsiasi voce. Farmaci: aggiungere, rinominare, rimuovere e impostare i limiti. Promemoria: creare, modificare ed eliminare promemoria. I propri avvisi: scegliere quali dei propri dispositivi ricevono gli avvisi e ignorare un avviso solo per sé. Deve esserci sempre almeno un amministratore. I nuovi account iniziano con Registrare le dosi e I propri avvisi. Gli amministratori di Home Assistant sono sempre amministratori di Dosary."
+    "users": "Amministratore: tutto, compresi utenti, persone, lingua e suono. Registrare le dosi: include correggere o eliminare le voci registrate dal proprio account. Modificare la cronologia: correggere o eliminare qualsiasi voce. Farmaci: aggiungere, rinominare, rimuovere e impostare i limiti. Promemoria: creare, modificare ed eliminare promemoria. I propri avvisi: scegliere quali dei propri dispositivi ricevono gli avvisi e ignorare un avviso solo per sé. Deve esserci sempre almeno un amministratore. I nuovi account iniziano con Registrare le dosi e I propri avvisi. Gli amministratori di Home Assistant sono sempre amministratori di Dosary.",
+    "times": "Scrivi ogni orario con il punto, i due punti o solo cifre: 7.30, 7:30, 7h30 o 730 diventano 07:30, e 20 diventa 20:00. Separa più orari con virgole o spazi, per esempio 7.30, 13, 20."
   },
   "layout": {
     "home_a": "Oggi",
@@ -399,7 +400,7 @@
   "crop": {
     "title": "Regola Foto",
     "zoom": "Zoom",
-    "hint": "Trascini per posizionare. Usi il cursore, la rotella del mouse o due dita per ingrandire.",
+    "hint": "Trascina per posizionare. Usa il cursore, la rotella del mouse o due dita per ingrandire.",
     "ok": "Usa Foto"
   },
   "update": {
