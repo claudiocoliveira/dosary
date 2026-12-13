@@ -174,7 +174,13 @@
     "timing_title": "Délais des Alertes",
     "fixed_window": "Heures fixes : marge avant et après (heures)",
     "interval_window": "Intervalles réguliers : alerte active pendant (heures)",
-    "interval_tolerance": "Intervalles réguliers : tolérance (minutes)"
+    "interval_tolerance": "Intervalles réguliers : tolérance (minutes)",
+    "sub_general": "Apparence, langue et alertes",
+    "sub_meds": "{n} médicaments",
+    "sub_meds_one": "1 médicament",
+    "sub_people": "{n} personnes",
+    "sub_people_one": "1 personne",
+    "sub_users": "Autorisations de chaque compte"
   },
   "toast": {
     "load_failed": "Chargement impossible : {error}",

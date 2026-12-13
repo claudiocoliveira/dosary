@@ -7,7 +7,7 @@ const DEFAULT_LANGUAGE = "en";
 const UNITS = ["mg", "g", "mcg", "ml", "drops", "tablets", "capsules", "sachets", "puffs", "iu"];
 const PERSON_COLORS = ["#23705D", "#7A4E9E", "#B4572E", "#2F6DA8", "#A23E63", "#6B7A1F", "#8A5A1C", "#2E7F86"];
 const I18N_BASE = new URL("./i18n/", import.meta.url);
-const PAGE_VERSION = "1.18.0";
+const PAGE_VERSION = "1.18.1";
 const URL_VERSION = (new URL(import.meta.url).searchParams.get("v") || "").split("-")[0];
 
 const STYLE = `
@@ -346,6 +346,31 @@ const STYLE = `
   .perm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); column-gap: 12px; }
   @media (max-width: 560px) { :host(:not(.np-admin)) .sub-seg { grid-auto-flow: row; grid-template-columns: 1fr 1fr; } }
   .perm-grid .check { padding: 7px 0; }
+  .set-menu, .set-back { display: none; }
+  @media (max-width: 759px) {
+    #tab-settings #setSeg { display: none; }
+    #tab-settings.in-menu .set-menu { display: block; }
+    #tab-settings.in-menu > [id^="sub-"] { display: none; }
+    #tab-settings:not(.in-menu) .set-back { display: grid; gap: 4px; margin: 0 0 14px; }
+    .set-menu { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg, 20px); padding: 4px 16px; }
+    .set-menu button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 68px; padding: 12px 0; border: 0; border-top: 1px solid var(--line); background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+    .set-menu button:first-child { border-top: 0; }
+    .set-menu .grow { display: grid; gap: 2px; flex: 1; min-width: 0; }
+    .set-menu .med-name { font-size: 17px; font-weight: 600; }
+    .set-menu .sub { font-size: 14px; color: var(--muted); }
+    .set-menu .ico { color: var(--muted); }
+    .set-menu .menu-ico { width: 40px; height: 40px; border-radius: 12px; background: var(--primary-soft); color: var(--primary); display: flex; align-items: center; justify-content: center; flex: none; }
+    .set-menu .menu-ico .ico { width: 22px; height: 22px; color: inherit; }
+    .set-back .back-btn { display: inline-flex; align-items: center; gap: 2px; justify-self: start; padding: 6px 0; font-size: 15px; }
+    .set-back .back-btn .ico { transform: scaleX(-1); }
+    .set-back h2 { margin: 0; font-size: 22px; }
+    #layoutSeg, #languageSeg { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; padding: 0; background: none; border-radius: 0; }
+    #layoutSeg button, #languageSeg button { display: flex; align-items: center; justify-content: space-between; min-height: 50px; padding: 0 2px; border-radius: 0; border-top: 1px solid var(--line); background: none; box-shadow: none; color: var(--ink); font-size: 16px; font-weight: 500; text-align: left; }
+    #layoutSeg button:first-child, #languageSeg button:first-child { border-top: 0; }
+    #layoutSeg button::after, #languageSeg button::after { content: ""; width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--line-strong, #b8bfc6); box-sizing: border-box; flex: none; }
+    #layoutSeg button[aria-pressed="true"], #languageSeg button[aria-pressed="true"] { background: none; box-shadow: none; font-weight: 650; }
+    #layoutSeg button[aria-pressed="true"]::after, #languageSeg button[aria-pressed="true"]::after { border: 6px solid var(--primary); }
+  }
   .sub-seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; width: 100%; max-width: 760px; margin: 0 0 14px; box-sizing: border-box; }
   .sub-seg button { flex: 1 1 0; min-width: 0; padding: 0 2px; font-size: clamp(13px, 3.7vw, 15px); letter-spacing: -0.01em; }
   .sub-seg button[aria-selected="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.12); }
@@ -419,6 +444,10 @@ const FILTER_SVG = ICON('<path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/
 const DOWNLOAD_SVG = ICON('<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 20h14"/>');
 const SHEET_SVG = ICON('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M8.5 12.5h7M8.5 16h7M12 11v8"/>');
 const PDF_SVG = ICON('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 16.5h4"/>');
+const GENERAL_SVG = ICON('<path d="M4 10a2 2 0 1 0 4 0a2 2 0 0 0-4 0M6 4v4M6 12v8M10 16a2 2 0 1 0 4 0a2 2 0 0 0-4 0M12 4v10M12 18v2M16 7a2 2 0 1 0 4 0a2 2 0 0 0-4 0M18 4v1M18 9v11"/>');
+const MEDS_SVG = ICON('<path d="m4.5 12.5 8-8a4.94 4.94 0 0 1 7 7l-8 8a4.94 4.94 0 0 1-7-7M8.5 8.5l7 7"/>');
+const PEOPLE_SVG = ICON('<path d="M5 7a4 4 0 1 0 8 0a4 4 0 1 0-8 0M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2M16 3.13a4 4 0 0 1 0 7.75M21 21v-2a4 4 0 0 0-3-3.85"/>');
+const USER_SHIELD_SVG = ICON('<path d="M6 21v-2a4 4 0 0 1 4-4h2M22 16c0 4-2.5 6-3.5 6S15 20 15 16c1 0 2.5-.5 3.5-1.5c1 1 2.5 1.5 3.5 1.5zM8 7a4 4 0 1 0 8 0a4 4 0 0 0-8 0"/>');
 const CHEVRON_SVG = ICON('<path d="m9 6 6 6-6 6"/>');
 const HELVETICA = [278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584];
 const HELVETICA_BOLD = [278,333,474,556,556,889,722,238,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,333,333,584,584,584,611,975,722,722,722,722,667,611,778,722,278,556,722,611,833,722,778,667,778,722,667,611,722,667,944,667,667,611,333,278,333,584,556,333,556,611,556,611,556,333,611,611,278,278,556,278,889,611,611,611,611,389,556,333,611,556,778,556,556,500,389,280,389,584];
@@ -1041,6 +1070,16 @@ class DosaryPanel extends HTMLElement {
         </section>
 
         <section id="tab-settings" hidden>
+          <div class="set-menu" id="setMenu">
+            <button data-sub="general"><span class="menu-ico">${GENERAL_SVG}</span><span class="grow"><span class="med-name">${t("settings.general")}</span><span class="sub">${t("settings.sub_general")}</span></span>${CHEVRON_SVG}</button>
+            <button data-sub="meds"><span class="menu-ico">${MEDS_SVG}</span><span class="grow"><span class="med-name">${t("settings.medications_title")}</span><span class="sub" id="subMeds"></span></span>${CHEVRON_SVG}</button>
+            <button data-sub="people"><span class="menu-ico">${PEOPLE_SVG}</span><span class="grow"><span class="med-name">${t("settings.people_title")}</span><span class="sub" id="subPeople"></span></span>${CHEVRON_SVG}</button>
+            <button data-sub="users" class="need-admin"><span class="menu-ico">${USER_SHIELD_SVG}</span><span class="grow"><span class="med-name">${t("settings.users_title")}</span><span class="sub">${t("settings.sub_users")}</span></span>${CHEVRON_SVG}</button>
+          </div>
+          <div class="set-back" id="setBack">
+            <button class="link back-btn" id="setBackBtn">${CHEVRON_SVG}<span>${t("nav.settings")}</span></button>
+            <h2 id="setTitle"></h2>
+          </div>
           <div class="seg sub-seg" id="setSeg" role="tablist">
             <button role="tab" data-sub="general">${t("settings.general")}</button><button role="tab" data-sub="meds">${t("settings.medications_title")}</button><button role="tab" data-sub="people">${t("settings.people_title")}</button><button role="tab" data-sub="users" class="need-admin">${t("settings.users_title")}</button>
           </div>
@@ -1289,6 +1328,14 @@ class DosaryPanel extends HTMLElement {
     this.$("medSearch").addEventListener("input", () => this._renderMeds());
     this.$("usersSettings").addEventListener("change", (e) => this._onPermChange(e));
     this.$("setSeg").addEventListener("click", (e) => { const b = e.target.closest("button[data-sub]"); if (b) { this._showSub(b.dataset.sub); window.scrollTo(0, 0); } });
+    this.$("setMenu").addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-sub]");
+      if (!b) return;
+      this._subMenu = false;
+      this._showSub(b.dataset.sub);
+      window.scrollTo(0, 0);
+    });
+    this.$("setBackBtn").addEventListener("click", () => { this._subMenu = true; this._showSub(); window.scrollTo(0, 0); });
     this.shadowRoot.addEventListener("click", (e) => this._closeEditOutside(e));
     this.$("medSettings").addEventListener("click", (e) => {
       const open = e.target.closest("button[data-medopen]");
@@ -1331,7 +1378,11 @@ class DosaryPanel extends HTMLElement {
     this._tabName = name;
     this.shadowRoot.querySelectorAll("nav button").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.tab === name)));
     ["home", "log", "history", "reminders", "settings"].forEach((n) => { this.$(`tab-${n}`).hidden = n !== name; });
-    if (name === "settings") { this._renderNotify(); this._showSub(); }
+    if (name === "settings") {
+      if (!keepScroll) this._subMenu = true;
+      this._renderNotify();
+      this._showSub();
+    }
     if (!keepScroll) window.scrollTo(0, 0);
   }
 
@@ -2450,6 +2501,10 @@ class DosaryPanel extends HTMLElement {
     if (sub === "users" && !this._can("admin")) sub = this._sub = "general";
     this.$("setSeg").querySelectorAll("button").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.sub === sub)));
     ["general", "meds", "people", "users"].forEach((n) => { this.$(`sub-${n}`).hidden = n !== sub; });
+    if (this._subMenu === undefined) this._subMenu = true;
+    this.$("tab-settings").classList.toggle("in-menu", this._subMenu);
+    const titles = { general: "settings.general", meds: "settings.medications_title", people: "settings.people_title", users: "settings.users_title" };
+    this.$("setTitle").textContent = this.t(titles[sub]);
   }
 
   _checkVersion(server) {
@@ -2490,6 +2545,8 @@ class DosaryPanel extends HTMLElement {
   }
 
   _renderPeople() {
+    const count = this._people().length;
+    this.$("subPeople").textContent = this.t(count === 1 ? "settings.sub_people_one" : "settings.sub_people", { n: count });
     const t = (k, v) => esc(this.t(k, v));
     const admin = this._can("admin");
     const people = this._people();
@@ -2715,6 +2772,8 @@ class DosaryPanel extends HTMLElement {
   }
 
   _renderMeds() {
+    const count = (this._settings.medications || []).length;
+    this.$("subMeds").textContent = this.t(count === 1 ? "settings.sub_meds_one" : "settings.sub_meds", { n: count });
     const t = (k, v) => esc(this.t(k, v));
     const all = [...this._settings.medications].sort((a, b) => byName(a.name, b.name));
     const search = this.$("medSearch");

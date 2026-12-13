@@ -34,11 +34,12 @@ def test_log_only_account(open_panel):
     assert not p.visible(".need-reminders") and p.q("input[data-toggle]").first.is_disabled()
     assert not p.visible("button[data-editrem]")
     p.tab("settings")
+    assert not p.visible('#setMenu button[data-sub="users"]') and p.visible('#setMenu button[data-sub="people"]')
+    p.settings("general")
     assert not p.visible(".need-notify") and p.visible("#languageSeg")
-    assert not p.visible('#setSeg button[data-sub="users"]') and p.visible('#setSeg button[data-sub="people"]')
-    p.click('#setSeg button[data-sub="meds"]')
+    p.settings("meds")
     assert not p.visible("[data-medopen]") and not p.visible("#addMedName")
-    p.click('#setSeg button[data-sub="people"]')
+    p.settings("people")
     assert p.count("[data-personopen]") == 0 and not p.visible("#addPersonName")
 
 

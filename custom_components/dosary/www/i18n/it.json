@@ -174,7 +174,13 @@
     "timing_title": "Tempi degli Avvisi",
     "fixed_window": "Orari fissi: margine prima e dopo (ore)",
     "interval_window": "Intervalli regolari: avviso attivo per (ore)",
-    "interval_tolerance": "Intervalli regolari: tolleranza (minuti)"
+    "interval_tolerance": "Intervalli regolari: tolleranza (minuti)",
+    "sub_general": "Aspetto, lingua e avvisi",
+    "sub_meds": "{n} farmaci",
+    "sub_meds_one": "1 farmaco",
+    "sub_people": "{n} persone",
+    "sub_people_one": "1 persona",
+    "sub_users": "Permessi di ogni account"
   },
   "toast": {
     "load_failed": "Impossibile caricare: {error}",

@@ -174,7 +174,13 @@
     "timing_title": "Tiempos de los Avisos",
     "fixed_window": "Horas fijas: margen antes y después (horas)",
     "interval_window": "Intervalos regulares: aviso activo durante (horas)",
-    "interval_tolerance": "Intervalos regulares: tolerancia (minutos)"
+    "interval_tolerance": "Intervalos regulares: tolerancia (minutos)",
+    "sub_general": "Apariencia, idioma y avisos",
+    "sub_meds": "{n} medicamentos",
+    "sub_meds_one": "1 medicamento",
+    "sub_people": "{n} personas",
+    "sub_people_one": "1 persona",
+    "sub_users": "Permisos de cada cuenta"
   },
   "toast": {
     "load_failed": "No se pudo cargar: {error}",

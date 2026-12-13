@@ -107,7 +107,12 @@ class Panel:
 
     def settings(self, sub):
         self.tab("settings")
-        self.click(f'#setSeg button[data-sub="{sub}"]')
+        if self.visible("#setBack"):
+            self.click("#setBackBtn")
+        if self.visible("#setMenu"):
+            self.click(f'#setMenu button[data-sub="{sub}"]')
+        else:
+            self.click(f'#setSeg button[data-sub="{sub}"]')
 
 
 @pytest.fixture

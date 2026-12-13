@@ -174,7 +174,13 @@
     "timing_title": "Zeiten der Benachrichtigungen",
     "fixed_window": "Feste Uhrzeiten: Spielraum davor und danach (Stunden)",
     "interval_window": "Regelmäßige Abstände: Erinnerung aktiv für (Stunden)",
-    "interval_tolerance": "Regelmäßige Abstände: Toleranz (Minuten)"
+    "interval_tolerance": "Regelmäßige Abstände: Toleranz (Minuten)",
+    "sub_general": "Darstellung, Sprache und Benachrichtigungen",
+    "sub_meds": "{n} Medikamente",
+    "sub_meds_one": "1 Medikament",
+    "sub_people": "{n} Personen",
+    "sub_people_one": "1 Person",
+    "sub_users": "Berechtigungen für jedes Konto"
   },
   "toast": {
     "load_failed": "Laden nicht möglich: {error}",

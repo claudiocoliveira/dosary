@@ -107,9 +107,10 @@ def test_weekly_dots_read_left_to_right_three_per_row(open_panel):
 
 def test_switch_layout_in_settings(open_panel):
     p = open_panel("a", 390, 844)
-    p.tab("settings")
+    p.settings("general")
     p.click('#layoutSeg button[data-layout="b"]')
     assert p.el("el.classList.contains('lay-b')") and p.js("localStorage.getItem('dosary.layout')") == "b"
+    assert p.visible("#sub-general")
     p.click('#layoutSeg button[data-layout="classic"]')
     assert p.visible('nav button[data-tab="log"]')
     assert p.errors == []

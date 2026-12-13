@@ -174,7 +174,13 @@
     "timing_title": "Alert Timing",
     "fixed_window": "Fixed times: margin before and after (hours)",
     "interval_window": "Regular intervals: alert stays on for (hours)",
-    "interval_tolerance": "Regular intervals: tolerance (minutes)"
+    "interval_tolerance": "Regular intervals: tolerance (minutes)",
+    "sub_general": "Appearance, language and alerts",
+    "sub_meds": "{n} medications",
+    "sub_meds_one": "1 medication",
+    "sub_people": "{n} people",
+    "sub_people_one": "1 person",
+    "sub_users": "Permissions for each account"
   },
   "toast": {
     "load_failed": "Could not load: {error}",

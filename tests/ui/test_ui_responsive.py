@@ -20,7 +20,7 @@ PROBLEMS = """() => {
     const cs = getComputedStyle(el);
     return (cs.overflow === 'hidden' || cs.textOverflow === 'ellipsis') && el.scrollWidth > el.clientWidth + 2;
   }).map((el) => (el.textContent || '').trim());
-  const cut = [...root.querySelectorAll('nav button, #setSeg button')].filter((b) => shown(b) && b.scrollWidth > b.clientWidth + 1).map((b) => b.textContent);
+  const cut = [...root.querySelectorAll('nav button, #setSeg button, #setMenu button, #setBackBtn')].filter((b) => shown(b) && b.scrollWidth > b.clientWidth + 1).map((b) => b.textContent);
   return { page: document.documentElement.scrollWidth > width, overflow, clipped, cut };
 }"""
 
@@ -46,7 +46,7 @@ def test_every_language_fits_a_small_phone(open_panel, lang, layout, font):
         p.tab(tab)
         assert p.js(PROBLEMS)["cut"] == [], (lang, tab)
     for sub in ("general", "meds", "people", "users"):
-        p.click(f'#setSeg button[data-sub="{sub}"]')
+        p.settings(sub)
         result = p.js(PROBLEMS)
         assert result["page"] is False and result["cut"] == [], (lang, sub)
     assert p.errors == []
