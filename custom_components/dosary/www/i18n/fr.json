@@ -374,7 +374,7 @@
     "d_empty": "Rien d'enregistré ni de prévu cette semaine.",
     "d_hint": "Touchez un cercle pour voir ou corriger la prise.",
     "title": "Apparence",
-    "hint": "Enregistré uniquement sur cet appareil. Automatique utilise la Chronologie sur téléphone et la vue Hebdomadaire sur grand écran.",
+    "hint": "Enregistré uniquement sur cet appareil. Automatique utilise la Chronologie sur téléphone et la vue Hebdomadaire sur grand écran. La couleur change les boutons, les mises en avant et le logo.",
     "name_auto": "Automatique",
     "name_classic": "Classique",
     "name_a": "Chronologie",
@@ -383,7 +383,14 @@
     "name_d": "Hebdomadaire",
     "changed": "Apparence : {name}",
     "close": "Fermer",
-    "c_who": "Qui l'a Prise ?"
+    "c_who": "Qui l'a Prise ?",
+    "color_title": "Couleur",
+    "color_theme": "Du Thème",
+    "color_green": "Vert",
+    "color_yellow": "Jaune",
+    "color_red": "Rouge",
+    "color_blue": "Bleu",
+    "color_changed": "Couleur : {name}"
   },
   "meds": {
     "search": "Rechercher un médicament",

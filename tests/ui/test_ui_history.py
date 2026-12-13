@@ -104,6 +104,7 @@ def test_desktop_cancel_next_to_save(open_panel):
     p.page.wait_for_timeout(200)
     save, cancel = p.q("#save").bounding_box(), p.q("#cancelEdit").bounding_box()
     assert abs(save["y"] - cancel["y"]) < 2 and cancel["x"] < save["x"]
+    assert abs(save["width"] - cancel["width"]) < 2 and abs(save["height"] - cancel["height"]) < 2
     p.click("#cancelEdit")
     assert not p.visible("#cancelEdit")
 
@@ -160,3 +161,14 @@ def test_long_pdf_has_several_pages(open_panel):
     assert len(reader.pages) > 2
     assert f"Page {len(reader.pages)} of {len(reader.pages)}" in text
     assert text.count("Vitamin D") >= 151
+
+
+def test_save_and_cancel_same_size_in_every_language(open_panel):
+    for lang in ("pt", "de", "fr", "es", "it"):
+        p = open_panel("classic", 1280, 900, lang=lang)
+        p.tab("history")
+        p.open_entry(0)
+        p.click("#histDetail button[data-edit]")
+        p.page.wait_for_timeout(150)
+        save, cancel = p.q("#save").bounding_box(), p.q("#cancelEdit").bounding_box()
+        assert abs(save["width"] - cancel["width"]) < 2 and abs(save["height"] - cancel["height"]) < 2, lang

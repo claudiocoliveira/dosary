@@ -43,7 +43,7 @@
 | 🔐 **Permissions** | Choose what each Home Assistant account can do: log doses, edit the history, manage medications, reminders or their own alerts. |
 | 🛡️ **Safety checks** | Optional minimum interval and daily maximum per medication, with a warning before logging. |
 | 📒 **History** | Filter by person, medication, status, period or notes, see the details of each entry, edit it and export to Excel or PDF. |
-| 🎨 **Five layouts** | Timeline, By Person, Step by Step, Weekly and Classic, chosen on each device. |
+| 🎨 **Five layouts, four colors** | Timeline, By Person, Step by Step, Weekly and Classic, in the theme's color or in green, yellow, red or blue, chosen on each device. |
 | 🌍 **Six languages** | English, Portuguese, Spanish, French, Italian and German. Each account chooses its own, and its notifications follow it. |
 | 🏠 **Local and private** | No cloud and no database: two plain files in your Home Assistant folder, included in backups. |
 
@@ -63,6 +63,14 @@ Choose one in **Settings › General › Appearance**. The choice is saved on ea
 
 <p align="center">
   <img src="docs/images/weekly.png" alt="Weekly layout on a tablet" width="88%">
+</p>
+
+### 🎨 Colors
+
+Each layout has its own color. In **Settings › General › Appearance › Color** you can keep it (**Theme**) or choose **Green**, **Yellow**, **Red** or **Blue**. The color changes the buttons, the highlights and the logo, works with every layout and with the light and dark themes, and is saved on each device, like the layout.
+
+<p align="center">
+  <img src="docs/images/colors.png" alt="Timeline in green, yellow, red and blue" width="88%">
 </p>
 
 ## 📦 Installation
@@ -184,6 +192,10 @@ Texts that belong to no account, such as the Home Assistant notification shown w
 
 Translations live in `custom_components/dosary/www/i18n/`, one file per language. To add one, copy `en.json`, translate the values (keep the `{placeholders}`) and add its code to `LANGUAGES` in `const.py`, `LANGUAGE_CHOICES` in `logic.py` and `LANGUAGES` in `www/dosary-panel.js`. Corrections are welcome through a [translation issue](https://github.com/claudiocoliveira/dosary/issues/new/choose).
 
+## ⚙️ Settings
+
+Settings are split into four sections: **General** (appearance, color, language, alert destinations, alert timing and sound), **Medications**, **People** and **Users** (administrators only). On a computer they are tabs; on a phone, Settings opens on a menu of the sections, each on its own page with a back button, and choices such as the layout, color and language are shown as lists.
+
 ## 🗂️ Data
 
 | File | Content |
@@ -220,7 +232,7 @@ All endpoints require a logged-in Home Assistant user.
 Every push runs two sets of automated tests on GitHub:
 
 - **Server** (`tests/`): validation, reminders and alerts, files, permissions, people, the HTTP API and the translations, against a small stand-in for Home Assistant.
-- **Page** (`tests/ui/`): every layout, logging and undoing doses, safety warnings, history filters, details, deleting, exporting to Excel and PDF, each account's language, reminders, settings, photos, permissions, and that every screen size and language fits, in a real browser against a test page.
+- **Page** (`tests/ui/`): every layout and color, logging and undoing doses, safety warnings, history filters, details, deleting, exporting to Excel and PDF, each account's language, reminders, settings, photos, permissions, and that every screen size and language fits, in a real browser against a test page.
 
 To run them locally:
 

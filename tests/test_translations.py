@@ -11,7 +11,7 @@ from dosary.i18n import Translator, load_languages, resolve_language
 ROOT = os.path.join(os.path.dirname(__file__), "..", "custom_components", "dosary")
 PANEL = open(os.path.join(ROOT, "www", "dosary-panel.js"), encoding="utf-8").read()
 PYTHON = "".join(open(p, encoding="utf-8").read() for p in glob.glob(os.path.join(ROOT, "*.py")))
-DYNAMIC = ("csv.", "help.", "units.", "layout.home_", "layout.name_")
+DYNAMIC = ("csv.", "help.", "units.", "layout.home_", "layout.name_", "layout.color_")
 
 
 def flat(node, prefix=""):
@@ -85,3 +85,11 @@ def test_server_translator():
 ])
 def test_language_choice(setting, ha, expected):
     assert resolve_language(setting, ha) == expected
+
+
+def test_every_color_has_a_name():
+    page = open(os.path.join(os.path.dirname(__file__), "..", "custom_components", "dosary", "www", "dosary-panel.js"), encoding="utf-8").read()
+    accents = re.findall(r'"(\w+)"', re.search(r"const ACCENTS = \[(.*?)\]", page).group(1))
+    assert accents == ["theme", "green", "yellow", "red", "blue"]
+    for a in accents:
+        assert f"layout.color_{a}" in EN

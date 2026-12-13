@@ -374,7 +374,7 @@
     "d_empty": "Nothing logged or planned this week.",
     "d_hint": "Tap a circle to see or correct the dose.",
     "title": "Appearance",
-    "hint": "Saved on this device only. Automatic uses Timeline on phones and Weekly on large screens.",
+    "hint": "Saved on this device only. Automatic uses Timeline on phones and Weekly on large screens. The color changes the buttons, highlights and the logo.",
     "name_auto": "Automatic",
     "name_classic": "Classic",
     "name_a": "Timeline",
@@ -383,7 +383,14 @@
     "name_d": "Weekly",
     "changed": "Appearance: {name}",
     "close": "Close",
-    "c_who": "Who Took It?"
+    "c_who": "Who Took It?",
+    "color_title": "Color",
+    "color_theme": "Theme",
+    "color_green": "Green",
+    "color_yellow": "Yellow",
+    "color_red": "Red",
+    "color_blue": "Blue",
+    "color_changed": "Color: {name}"
   },
   "meds": {
     "search": "Search medications",

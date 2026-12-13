@@ -374,7 +374,7 @@
     "d_empty": "Nada registrado ni previsto esta semana.",
     "d_hint": "Toque un círculo para ver o corregir la toma.",
     "title": "Apariencia",
-    "hint": "Se guarda solo en este dispositivo. Automático usa la Cronología en el teléfono y la vista Semanal en pantallas grandes.",
+    "hint": "Se guarda solo en este dispositivo. Automático usa la Cronología en el teléfono y la vista Semanal en pantallas grandes. El color cambia los botones, los resaltados y el logotipo.",
     "name_auto": "Automático",
     "name_classic": "Clásico",
     "name_a": "Cronología",
@@ -383,7 +383,14 @@
     "name_d": "Semanal",
     "changed": "Apariencia: {name}",
     "close": "Cerrar",
-    "c_who": "¿Quién la Tomó?"
+    "c_who": "¿Quién la Tomó?",
+    "color_title": "Color",
+    "color_theme": "Del Tema",
+    "color_green": "Verde",
+    "color_yellow": "Amarillo",
+    "color_red": "Rojo",
+    "color_blue": "Azul",
+    "color_changed": "Color: {name}"
   },
   "meds": {
     "search": "Buscar medicamento",

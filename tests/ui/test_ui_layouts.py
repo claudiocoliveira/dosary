@@ -133,3 +133,29 @@ def test_floating_bottom_bar(open_panel):
     assert nav["x"] >= 6 and 844 - (nav["y"] + nav["height"]) >= 6
     active = p.q('nav button[aria-selected="true"]').evaluate("(b) => getComputedStyle(b).backgroundColor")
     assert active not in ("rgba(0, 0, 0, 0)", "transparent")
+
+
+def test_log_form_survives_switching_layouts(open_panel):
+    p = open_panel("auto", 1280, 900)
+    p.settings("general")
+    for lay in ("a", "b", "classic", "c", "d", "auto", "a", "auto"):
+        p.click(f'#layoutSeg button[data-layout="{lay}"]')
+        p.page.wait_for_timeout(150)
+    p.tab("home")
+    assert p.el("!!el.shadowRoot.getElementById('formPanel')")
+    assert p.visible("#inlineForm #formPanel") and p.visible("#personChips")
+    p.click('#personChips button[data-person="Mia"]')
+    p.click('#medChips button[data-med="Vitamin D"]')
+    p.click("#save")
+    p.page.wait_for_timeout(300)
+    assert p.last()[0] == "POST"
+    assert p.errors == []
+
+
+def test_log_form_survives_switching_on_a_phone(open_panel):
+    p = open_panel("a", 390, 844)
+    p.settings("general")
+    for lay in ("d", "classic", "a"):
+        p.click(f'#layoutSeg button[data-layout="{lay}"]')
+        p.page.wait_for_timeout(150)
+    assert p.el("!!el.shadowRoot.getElementById('formPanel')")

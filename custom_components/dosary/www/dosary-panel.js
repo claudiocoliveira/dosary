@@ -7,7 +7,7 @@ const DEFAULT_LANGUAGE = "en";
 const UNITS = ["mg", "g", "mcg", "ml", "drops", "tablets", "capsules", "sachets", "puffs", "iu"];
 const PERSON_COLORS = ["#23705D", "#7A4E9E", "#B4572E", "#2F6DA8", "#A23E63", "#6B7A1F", "#8A5A1C", "#2E7F86"];
 const I18N_BASE = new URL("./i18n/", import.meta.url);
-const PAGE_VERSION = "1.18.1";
+const PAGE_VERSION = "1.19.0";
 const URL_VERSION = (new URL(import.meta.url).searchParams.get("v") || "").split("-")[0];
 
 const STYLE = `
@@ -173,8 +173,9 @@ const STYLE = `
   .save-row #cancelEdit { display: none; background: var(--surface); }
   .is-editing .save-row #cancelEdit { display: block; }
   @media (min-width: 760px) {
-    .is-editing .save-row { grid-template-columns: minmax(120px, auto) 1fr; }
-    .is-editing .save-row #cancelEdit { order: -1; min-height: 54px; }
+    .is-editing .save-row { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; }
+    .is-editing .save-row #cancelEdit { order: -1; }
+    .is-editing .save-row .btn { min-height: 54px; height: 100%; }
   }
   .sheet .is-editing .editing-bar:not(.has-action) { display: none; }
   .sheet .editing-bar #editingText { display: none; }
@@ -364,12 +365,14 @@ const STYLE = `
     .set-back .back-btn { display: inline-flex; align-items: center; gap: 2px; justify-self: start; padding: 6px 0; font-size: 15px; }
     .set-back .back-btn .ico { transform: scaleX(-1); }
     .set-back h2 { margin: 0; font-size: 22px; }
-    #layoutSeg, #languageSeg { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; padding: 0; background: none; border-radius: 0; }
-    #layoutSeg button, #languageSeg button { display: flex; align-items: center; justify-content: space-between; min-height: 50px; padding: 0 2px; border-radius: 0; border-top: 1px solid var(--line); background: none; box-shadow: none; color: var(--ink); font-size: 16px; font-weight: 500; text-align: left; }
-    #layoutSeg button:first-child, #languageSeg button:first-child { border-top: 0; }
-    #layoutSeg button::after, #languageSeg button::after { content: ""; width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--line-strong, #b8bfc6); box-sizing: border-box; flex: none; }
-    #layoutSeg button[aria-pressed="true"], #languageSeg button[aria-pressed="true"] { background: none; box-shadow: none; font-weight: 650; }
-    #layoutSeg button[aria-pressed="true"]::after, #languageSeg button[aria-pressed="true"]::after { border: 6px solid var(--primary); }
+    #layoutSeg, #languageSeg, #accentSeg { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; padding: 0; background: none; border-radius: 0; }
+    #layoutSeg button, #languageSeg button, #accentSeg button { display: flex; align-items: center; justify-content: space-between; min-height: 50px; padding: 0 2px; border-radius: 0; border-top: 1px solid var(--line); background: none; box-shadow: none; color: var(--ink); font-size: 16px; font-weight: 500; text-align: left; }
+    #layoutSeg button:first-child, #languageSeg button:first-child, #accentSeg button:first-child { border-top: 0; }
+    #accentSeg button { justify-content: flex-start; gap: 12px; }
+    #accentSeg button::after { margin-left: auto; }
+    #layoutSeg button::after, #languageSeg button::after, #accentSeg button::after { content: ""; width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--line-strong, #b8bfc6); box-sizing: border-box; flex: none; }
+    #layoutSeg button[aria-pressed="true"], #languageSeg button[aria-pressed="true"], #accentSeg button[aria-pressed="true"] { background: none; box-shadow: none; font-weight: 650; }
+    #layoutSeg button[aria-pressed="true"]::after, #languageSeg button[aria-pressed="true"]::after, #accentSeg button[aria-pressed="true"]::after { border: 6px solid var(--primary); }
   }
   .sub-seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; width: 100%; max-width: 760px; margin: 0 0 14px; box-sizing: border-box; }
   .sub-seg button { flex: 1 1 0; min-width: 0; padding: 0 2px; font-size: clamp(13px, 3.7vw, 15px); letter-spacing: -0.01em; }
@@ -1088,6 +1091,8 @@ class DosaryPanel extends HTMLElement {
               <div class="panel">
                 <h2>${t("layout.title")}</h2>
                 <div class="seg" id="layoutSeg" role="group"></div>
+                <h3 class="sub-title">${t("layout.color_title")}</h3>
+                <div class="seg" id="accentSeg" role="group"></div>
                 <p class="prose" style="margin:12px 0 0">${t("layout.hint")}</p>
               </div>
               <div class="panel">
@@ -1365,6 +1370,7 @@ class DosaryPanel extends HTMLElement {
     this.$("home").addEventListener("click", (e) => this._onHomeClick(e));
     this.$("home").addEventListener("input", (e) => { if (e.target.id === "cNote" && this._c) this._c.note = e.target.value; });
     this.$("layoutSeg").addEventListener("click", (e) => this._onLayoutPick(e));
+    this.$("accentSeg").addEventListener("click", (e) => this._onAccentPick(e));
     this.$("sheetClose").addEventListener("click", () => this._closeSheet());
     this.$("sheet").addEventListener("click", (e) => { if (e.target === this.$("sheet")) this._closeSheet(); });
     this.$("sheet").addEventListener("keydown", (e) => { if (e.key === "Escape") this._closeSheet(); });
@@ -2900,6 +2906,7 @@ class DosaryPanel extends HTMLElement {
 }
 
 const LAYOUTS = ["auto", "classic", "a", "b", "c", "d"];
+const ACCENTS = ["theme", "green", "yellow", "red", "blue"];
 const WIDE = 1000;
 
 const LAYOUT_STYLE = `
@@ -2910,6 +2917,22 @@ const LAYOUT_STYLE = `
   :host(.lay-c), :host(.lay-c.dark) { --paper:#0F1714; --surface:#141F1A; --sunk:#1B2A23; --ink:#E8F1EC; --muted:#9DB1A7; --line:#2A3A33; --primary:#5FD3A1; --primary-ink:#062A1B; --primary-soft:#15241D; --amber:#E8A84E; --amber-soft:#382A16; --danger:#F2867D; --focus:#8AB8E8; --radius-lg:24px; }
   :host(.lay-d) { --paper:#F7F7F5; --surface:#FFFFFF; --sunk:#EFEFEC; --ink:#111827; --muted:#4B5563; --line:#E5E7EB; --primary:#2B59C3; --primary-ink:#FFFFFF; --primary-soft:#EEF2FC; --radius-lg:18px; }
   :host(.lay-d.dark) { --paper:#0E1117; --surface:#161B24; --sunk:#1E2430; --ink:#E6E9EF; --muted:#9AA3B2; --line:#2A3140; --primary:#7EA2F2; --primary-ink:#0B1630; --primary-soft:#1C2742; }
+  :host(.accent.accent-green) { --primary:#1F7A5C; --primary-ink:#FFFFFF; --primary-soft:#E2F1EA; }
+  :host(.accent.accent-yellow) { --primary:#A36B00; --primary-ink:#FFFFFF; --primary-soft:#FBF1DC; }
+  :host(.accent.accent-red) { --primary:#B83227; --primary-ink:#FFFFFF; --primary-soft:#FBE7E4; }
+  :host(.accent.accent-blue) { --primary:#2B59C3; --primary-ink:#FFFFFF; --primary-soft:#EEF2FC; }
+  :host(.accent.accent-green.dark), :host(.accent.accent-green.lay-c) { --primary:#5FD3A1; --primary-ink:#062A1B; --primary-soft:#15302A; }
+  :host(.accent.accent-yellow.dark), :host(.accent.accent-yellow.lay-c) { --primary:#F2C14E; --primary-ink:#2A1E00; --primary-soft:#3A2E12; }
+  :host(.accent.accent-red.dark), :host(.accent.accent-red.lay-c) { --primary:#F2867D; --primary-ink:#330B07; --primary-soft:#3A1C1A; }
+  :host(.accent.accent-blue.dark), :host(.accent.accent-blue.lay-c) { --primary:#7EA2F2; --primary-ink:#0B1630; --primary-soft:#1C2742; }
+  .sub-title { font-size: 15px; font-weight: 600; margin: 18px 0 8px; }
+  #accentSeg button { display: inline-flex; align-items: center; gap: 8px; }
+  .swatch { width: 16px; height: 16px; border-radius: 50%; flex: none; box-shadow: inset 0 0 0 1px rgba(0,0,0,.12); }
+  .sw-theme { background: conic-gradient(#23705D 0 25%, #C9930E 0 50%, #B83227 0 75%, #2B59C3 0); }
+  .sw-green { background: #1F7A5C; }
+  .sw-yellow { background: #E0A812; }
+  .sw-red { background: #C8382C; }
+  .sw-blue { background: #2B59C3; }
 
   nav button[hidden] { display: none; }
   @media (max-width: 759px) {
@@ -3063,6 +3086,7 @@ const LAYOUT_STYLE = `
 
 const LayoutMixin = {
   _layoutChoice() { const v = this._lsGet("dosary.layout"); return LAYOUTS.includes(v) ? v : "auto"; },
+  _accentChoice() { const v = this._lsGet("dosary.accent"); return ACCENTS.includes(v) ? v : "theme"; },
   _layout() {
     const c = this._layoutChoice();
     if (c !== "auto") return c;
@@ -3077,6 +3101,9 @@ const LayoutMixin = {
     this._lay = lay;
     ["classic", "a", "b", "c", "d"].forEach((l) => this.classList.toggle(`lay-${l}`, l === lay));
     this.classList.toggle("lay-new", lay !== "classic");
+    const accent = this._accentChoice();
+    this.classList.toggle("accent", accent !== "theme");
+    ACCENTS.forEach((a) => this.classList.toggle(`accent-${a}`, a === accent && a !== "theme"));
     const home = this.shadowRoot.querySelector('nav button[data-tab="home"]');
     const log = this.shadowRoot.querySelector('nav button[data-tab="log"]');
     home.hidden = lay === "classic";
@@ -3084,6 +3111,8 @@ const LayoutMixin = {
     if (lay !== "classic") home.textContent = this.t(`layout.home_${lay}`);
     if (lay === "classic" && this._tabName === "home") this._tabName = "log";
     if (lay !== "classic" && this._tabName === "log") this._tabName = "home";
+    const form = this.$("formPanel");
+    if (form && this.$("home").contains(form)) this._formHome.insertBefore(form, this._formHome.firstChild);
     this.$("home").innerHTML = this._homeSkeleton(lay);
     this._closeSheet(true);
     this._placeForm();
@@ -3506,6 +3535,17 @@ const LayoutMixin = {
     if (!seg) return;
     const cur = this._layoutChoice();
     seg.innerHTML = LAYOUTS.map((l) => `<button data-layout="${l}" aria-pressed="${l === cur}">${esc(this.t(`layout.name_${l}`))}</button>`).join("");
+    const accents = this.$("accentSeg");
+    const chosen = this._accentChoice();
+    if (accents) accents.innerHTML = ACCENTS.map((a) => `<button data-accent="${a}" aria-pressed="${a === chosen}"><span class="swatch sw-${a}" aria-hidden="true"></span><span>${esc(this.t(`layout.color_${a}`))}</span></button>`).join("");
+  },
+
+  _onAccentPick(e) {
+    const b = e.target.closest("button[data-accent]");
+    if (!b) return;
+    this._lsSet("dosary.accent", b.dataset.accent);
+    this._applyLayout();
+    this._toast(this.t("layout.color_changed", { name: this.t(`layout.color_${b.dataset.accent}`) }));
   },
 
   _onLayoutPick(e) {

@@ -374,7 +374,7 @@
     "d_empty": "Nulla registrato o previsto questa settimana.",
     "d_hint": "Tocca un cerchio per vedere o correggere l'assunzione.",
     "title": "Aspetto",
-    "hint": "Salvato solo su questo dispositivo. Automatica usa la Linea temporale sul telefono e la vista Settimanale sugli schermi grandi.",
+    "hint": "Salvato solo su questo dispositivo. Automatica usa la Linea temporale sul telefono e la vista Settimanale sugli schermi grandi. Il colore cambia i pulsanti, gli elementi in evidenza e il logo.",
     "name_auto": "Automatica",
     "name_classic": "Classica",
     "name_a": "Linea Temporale",
@@ -383,7 +383,14 @@
     "name_d": "Settimanale",
     "changed": "Aspetto: {name}",
     "close": "Chiudi",
-    "c_who": "Chi l'ha Presa?"
+    "c_who": "Chi l'ha Presa?",
+    "color_title": "Colore",
+    "color_theme": "Del Tema",
+    "color_green": "Verde",
+    "color_yellow": "Giallo",
+    "color_red": "Rosso",
+    "color_blue": "Blu",
+    "color_changed": "Colore: {name}"
   },
   "meds": {
     "search": "Cerca farmaco",

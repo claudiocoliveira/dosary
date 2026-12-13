@@ -374,7 +374,7 @@
     "d_empty": "In dieser Woche nichts erfasst oder geplant.",
     "d_hint": "Tippen Sie auf einen Kreis, um die Einnahme anzusehen oder zu korrigieren.",
     "title": "Darstellung",
-    "hint": "Nur auf diesem Gerät gespeichert. Automatisch verwendet die Zeitleiste auf Telefonen und die Wochenansicht auf großen Bildschirmen.",
+    "hint": "Nur auf diesem Gerät gespeichert. Automatisch verwendet die Zeitleiste auf Telefonen und die Wochenansicht auf großen Bildschirmen. Die Farbe ändert die Schaltflächen, Hervorhebungen und das Logo.",
     "name_auto": "Automatisch",
     "name_classic": "Klassisch",
     "name_a": "Zeitleiste",
@@ -383,7 +383,14 @@
     "name_d": "Wochenansicht",
     "changed": "Darstellung: {name}",
     "close": "Schließen",
-    "c_who": "Wer Hat Es Eingenommen?"
+    "c_who": "Wer Hat Es Eingenommen?",
+    "color_title": "Farbe",
+    "color_theme": "Vom Design",
+    "color_green": "Grün",
+    "color_yellow": "Gelb",
+    "color_red": "Rot",
+    "color_blue": "Blau",
+    "color_changed": "Farbe: {name}"
   },
   "meds": {
     "search": "Medikament suchen",
