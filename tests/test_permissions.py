@@ -3,7 +3,7 @@ import copy
 from dosary.permissions import DEFAULT, effective, initial, settings_change_error
 
 SETTINGS = {
-    "language": "auto", "alarm_mode": True, "ios_sound": "", "people": ["Mia"],
+    "alarm_mode": True, "ios_sound": "", "people": ["Mia"],
     "notify": ["mobile_app_a"], "medications": [{"name": "A", "min_interval_h": 0, "max_per_day": 0}],
     "reminders": [{"id": "r1", "person": "Mia", "medication": "A", "skips": {"u1": "2026-01-01 08:00"}}],
 }
@@ -36,7 +36,13 @@ def test_settings_changes_need_the_right_permission():
     meds = changed(medications=[{"name": "B", "min_interval_h": 0, "max_per_day": 0}])
     assert settings_change_error(SETTINGS, meds, {"log"}, set()) == "forbidden"
     assert settings_change_error(SETTINGS, meds, {"meds"}, set()) is None
-    assert settings_change_error(SETTINGS, changed(language="pt"), {"meds", "reminders", "alerts"}, set()) == "forbidden"
+    assert settings_change_error(SETTINGS, changed(alarm_mode=False), {"meds", "reminders", "alerts"}, set()) == "forbidden"
+
+
+def test_alert_timing_is_for_admins_only():
+    timing = changed(timing={"fixed_window_h": 1, "interval_window_h": 1, "interval_tolerance_min": 10})
+    assert settings_change_error(SETTINGS, timing, {"log", "history", "meds", "reminders", "alerts"}, set()) == "forbidden"
+    assert settings_change_error(SETTINGS, timing, {"admin"}, set()) is None
 
 
 def test_skips_alone_are_not_a_reminder_change():

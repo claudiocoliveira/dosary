@@ -47,15 +47,15 @@ def test_broken_settings_file_falls_back_to_defaults(ha, tmp_path):
     with open(ha.rt.store.settings_path, "w", encoding="utf-8") as f:
         f.write("{ not json")
     fresh, again = reload(ha, tmp_path)
-    assert again.settings["people"] == [] and again.settings["language"] == "auto"
+    assert again.settings["people"] == [] and again.settings["user_languages"] == {}
     fresh.loop.close()
 
 
 def test_settings_file_is_valid_json(ha):
-    ha.run(ha.rt.store.async_save_settings({"people": ["Anna"], "language": "pt"}))
+    ha.run(ha.rt.store.async_save_settings({"people": ["Anna"], "alarm_mode": False}))
     with open(ha.rt.store.settings_path, encoding="utf-8") as f:
         data = json.load(f)
-    assert data["people"] == ["Anna"] and data["language"] == "pt"
+    assert data["people"] == ["Anna"] and data["alarm_mode"] is False
     assert not os.path.exists(ha.rt.store.settings_path + ".tmp")
 
 

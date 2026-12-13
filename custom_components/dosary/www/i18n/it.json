@@ -50,7 +50,7 @@
   },
   "history": {
     "title": "Cronologia",
-    "export": "Esporta in Excel",
+    "export": "Esporta",
     "all_people": "Tutte le Persone",
     "empty": "Ancora nessuna registrazione",
     "more": "Mostra Altro",
@@ -76,7 +76,14 @@
     "f_clear": "Cancella Filtri",
     "count": "{n} registrazioni",
     "count_one": "1 registrazione",
-    "no_match": "Nessuna registrazione corrisponde ai filtri"
+    "no_match": "Nessuna registrazione corrisponde ai filtri",
+    "filters": "Filtri",
+    "export_csv": "Excel (.csv)",
+    "export_pdf": "PDF",
+    "details": "Dettagli",
+    "pick": "Scegli una voce per vedere i dettagli.",
+    "when": "Quando",
+    "see": "Vedi Risultati ({n})"
   },
   "time": {
     "just_now": "proprio ora",
@@ -157,13 +164,17 @@
     "people_title": "Persone",
     "people_empty": "Ancora nessuna persona",
     "new_person": "Nuova persona",
-    "language_hint": "Automatica segue la lingua di Home Assistant di ogni persona. La scelta vale anche per le notifiche.",
+    "language_hint": "Cambia solo il tuo account, su tutti i tuoi dispositivi, notifiche comprese. Automatico segue la lingua del tuo profilo di Home Assistant.",
     "sound_android_value": "Si imposta su ogni telefono",
     "sound_ios_value": "Si imposta qui",
     "alarm_toggle": "Modalità Sveglia",
     "account": "Account {name}",
     "general": "Generali",
-    "users_title": "Utenti"
+    "users_title": "Utenti",
+    "timing_title": "Tempi degli Avvisi",
+    "fixed_window": "Orari fissi: margine prima e dopo (ore)",
+    "interval_window": "Intervalli regolari: avviso attivo per (ore)",
+    "interval_tolerance": "Intervalli regolari: tolleranza (minuti)"
   },
   "toast": {
     "load_failed": "Impossibile caricare: {error}",
@@ -305,7 +316,8 @@
     "limits": "Controlli di sicurezza facoltativi per ogni farmaco. Intervallo minimo: ore che devono passare tra due assunzioni della stessa persona. Massimo in 24 ore: numero di assunzioni che la stessa persona può fare in un giorno. Se un'assunzione supera un limite, la pagina avvisa e chiede conferma, ma non blocca mai la registrazione. Vuoto significa nessun controllo. Usa i valori del foglietto illustrativo o del medico, perché dipendono dalla persona e dalla dose.",
     "alarm": "Se attiva, gli avvisi si sentono anche con il telefono in silenzioso o vibrazione. Su Android l'avviso viene letto ad alta voce al volume massimo della sveglia, che poi torna al valore precedente; la notifica mantiene il suono della categoria \"Dosary\". Su iPhone sono avvisi critici: consenti gli Avvisi critici per l'app Home Assistant in Impostazioni, Notifiche. Sui Samsung la modalità Non disturbare può silenziare l'avviso: aggiungi Home Assistant alle eccezioni di questa modalità. Se disattivata, gli avvisi seguono il suono normale del telefono.",
     "users": "Amministratore: tutto, compresi utenti, persone, lingua e suono. Registrare le dosi: include correggere o eliminare le voci registrate dal proprio account. Modificare la cronologia: correggere o eliminare qualsiasi voce. Farmaci: aggiungere, rinominare, rimuovere e impostare i limiti. Promemoria: creare, modificare ed eliminare promemoria. I propri avvisi: scegliere quali dei propri dispositivi ricevono gli avvisi e ignorare un avviso solo per sé. Deve esserci sempre almeno un amministratore. I nuovi account iniziano con Registrare le dosi e I propri avvisi. Gli amministratori di Home Assistant sono sempre amministratori di Dosary.",
-    "times": "Scrivi ogni orario con il punto, i due punti o solo cifre: 7.30, 7:30, 7h30 o 730 diventano 07:30, e 20 diventa 20:00. Separa più orari con virgole o spazi, per esempio 7.30, 13, 20."
+    "times": "Scrivi ogni orario con il punto, i due punti o solo cifre: 7.30, 7:30, 7h30 o 730 diventano 07:30, e 20 diventa 20:00. Separa più orari con virgole o spazi, per esempio 7.30, 13, 20.\n\nUna dose registrata entro il margine impostato nelle Impostazioni (2 ore di default) prima o dopo un orario vale per quell'orario. L'avviso si ripete dopo 30 minuti e si ferma quando il margine finisce.",
+    "timing": "Orari fissi: una dose registrata entro questo margine prima o dopo un orario vale per quell'orario, e l'avviso si ferma quando il margine finisce. L'avviso successivo resta all'orario fisso successivo.\n\nIntervalli regolari: l'avviso resta attivo per questo tempo dopo aver suonato e poi si ferma. Con una tolleranza, una dose registrata entro quei minuti dall'avviso mantiene l'orario; una dose più tardi o più presto fa contare il successivo da essa. Con 0, l'avviso successivo conta sempre dall'ora esatta della dose.\n\nL'avviso si ripete dopo 30 minuti. Solo gli amministratori possono cambiare questi valori."
   },
   "layout": {
     "home_a": "Oggi",
@@ -405,5 +417,11 @@
   },
   "update": {
     "restart": "Aggiornamento incompleto: la pagina è già la versione {page}, ma il server è ancora la {server}. Riavvii Home Assistant (Impostazioni › Sistema › Riavvia) per completare."
+  },
+  "pdf": {
+    "title": "Cronologia dei Farmaci",
+    "generated": "Creato il {when}",
+    "page": "Pagina {n} di {m}",
+    "no_filters": "Tutte le voci"
   }
 }

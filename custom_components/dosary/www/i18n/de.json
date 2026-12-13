@@ -50,7 +50,7 @@
   },
   "history": {
     "title": "Verlauf",
-    "export": "Nach Excel Exportieren",
+    "export": "Exportieren",
     "all_people": "Alle Personen",
     "empty": "Noch keine Einträge",
     "more": "Mehr Anzeigen",
@@ -76,7 +76,14 @@
     "f_clear": "Filter Zurücksetzen",
     "count": "{n} Einträge",
     "count_one": "1 Eintrag",
-    "no_match": "Keine Einträge passen zu diesen Filtern"
+    "no_match": "Keine Einträge passen zu diesen Filtern",
+    "filters": "Filter",
+    "export_csv": "Excel (.csv)",
+    "export_pdf": "PDF",
+    "details": "Details",
+    "pick": "Wählen Sie einen Eintrag, um die Details zu sehen.",
+    "when": "Wann",
+    "see": "Ergebnisse Anzeigen ({n})"
   },
   "time": {
     "just_now": "gerade eben",
@@ -157,13 +164,17 @@
     "people_title": "Personen",
     "people_empty": "Noch keine Personen",
     "new_person": "Neue Person",
-    "language_hint": "Automatisch folgt der Home-Assistant-Sprache jeder Person. Die Auswahl gilt auch für Benachrichtigungen.",
+    "language_hint": "Ändert nur Ihr Konto, auf allen Ihren Geräten, einschließlich der Benachrichtigungen. Automatisch folgt der Sprache Ihres Home-Assistant-Profils.",
     "sound_android_value": "Auf jedem Telefon festgelegt",
     "sound_ios_value": "Hier festgelegt",
     "alarm_toggle": "Weckermodus",
     "account": "Konto {name}",
     "general": "Allgemein",
-    "users_title": "Benutzer"
+    "users_title": "Benutzer",
+    "timing_title": "Zeiten der Benachrichtigungen",
+    "fixed_window": "Feste Uhrzeiten: Spielraum davor und danach (Stunden)",
+    "interval_window": "Regelmäßige Abstände: Erinnerung aktiv für (Stunden)",
+    "interval_tolerance": "Regelmäßige Abstände: Toleranz (Minuten)"
   },
   "toast": {
     "load_failed": "Laden nicht möglich: {error}",
@@ -305,7 +316,8 @@
     "limits": "Optionale Sicherheitsprüfungen für jedes Medikament. Mindestabstand: Stunden, die zwischen zwei Einnahmen derselben Person liegen müssen. Maximum in 24 Stunden: Anzahl der Einnahmen, die dieselbe Person an einem Tag haben darf. Überschreitet eine Einnahme ein Limit, warnt die Seite und fragt nach einer Bestätigung, blockiert die Erfassung aber nie. Leer bedeutet keine Prüfung. Verwenden Sie die Werte aus dem Beipackzettel oder vom Arzt, da sie von Person und Dosis abhängen.",
     "alarm": "Wenn aktiviert, sind Benachrichtigungen auch im Lautlos- oder Vibrationsmodus hörbar. Unter Android wird die Benachrichtigung mit maximaler Weckerlautstärke vorgelesen, danach kehrt die Lautstärke auf den vorherigen Wert zurück; die Benachrichtigung behält ihren eigenen Ton der Kategorie \"Dosary\". Auf dem iPhone sind es kritische Hinweise: Erlauben Sie kritische Hinweise für die Home Assistant App unter Einstellungen, Mitteilungen. Auf Samsung-Geräten kann „Nicht stören\" die Benachrichtigung stummschalten: Fügen Sie Home Assistant zu den Ausnahmen dieses Modus hinzu. Wenn deaktiviert, folgen Benachrichtigungen dem normalen Ton des Telefons.",
     "users": "Administrator: alles, einschließlich Benutzer, Personen, Sprache und Ton. Einnahmen erfassen: schließt das Korrigieren oder Löschen eigener Einträge ein. Verlauf bearbeiten: jeden Eintrag korrigieren oder löschen. Medikamente: hinzufügen, umbenennen, entfernen und Grenzen festlegen. Erinnerungen: erstellen, ändern und löschen. Eigene Benachrichtigungen: wählen, welche eigenen Geräte benachrichtigt werden, und Benachrichtigungen nur für sich überspringen. Es muss immer mindestens einen Administrator geben. Neue Konten beginnen mit Einnahmen erfassen und Eigene Benachrichtigungen. Home-Assistant-Administratoren sind immer Dosary-Administratoren.",
-    "times": "Geben Sie jede Uhrzeit mit Punkt, Doppelpunkt oder nur Ziffern ein: 7.30, 7:30, 7h30 oder 730 werden zu 07:30, und 20 wird zu 20:00. Trennen Sie mehrere Uhrzeiten mit Komma oder Leerzeichen, zum Beispiel 7.30, 13, 20."
+    "times": "Geben Sie jede Uhrzeit mit Punkt, Doppelpunkt oder nur Ziffern ein: 7.30, 7:30, 7h30 oder 730 werden zu 07:30, und 20 wird zu 20:00. Trennen Sie mehrere Uhrzeiten mit Komma oder Leerzeichen, zum Beispiel 7.30, 13, 20.\n\nEine Einnahme, die innerhalb des in den Einstellungen festgelegten Spielraums (standardmäßig 2 Stunden) vor oder nach einer Uhrzeit erfasst wird, zählt für diese Uhrzeit. Die Erinnerung wiederholt sich nach 30 Minuten und endet mit dem Spielraum.",
+    "timing": "Feste Uhrzeiten: Eine Einnahme, die innerhalb dieses Spielraums vor oder nach einer Uhrzeit erfasst wird, zählt für diese Uhrzeit, und die Erinnerung endet mit dem Spielraum. Die nächste Erinnerung bleibt bei der nächsten festen Uhrzeit.\n\nRegelmäßige Abstände: Die Erinnerung bleibt nach dem Auslösen so lange aktiv und endet dann. Mit Toleranz behält eine Einnahme, die innerhalb so vieler Minuten um die Erinnerung erfasst wird, den Zeitplan bei; eine spätere oder frühere Einnahme lässt die nächste Erinnerung ab ihr zählen. Bei 0 zählt die nächste Erinnerung immer ab der genauen Uhrzeit der Einnahme.\n\nDie Erinnerung wiederholt sich nach 30 Minuten. Nur Administratoren können diese Werte ändern."
   },
   "layout": {
     "home_a": "Heute",
@@ -405,5 +417,11 @@
   },
   "update": {
     "restart": "Aktualisierung unvollständig: Die Seite ist bereits Version {page}, der Server noch {server}. Starten Sie Home Assistant neu (Einstellungen › System › Neu starten), um sie abzuschließen."
+  },
+  "pdf": {
+    "title": "Medikamentenverlauf",
+    "generated": "Erstellt am {when}",
+    "page": "Seite {n} von {m}",
+    "no_filters": "Alle Einträge"
   }
 }

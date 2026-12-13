@@ -28,13 +28,13 @@ def test_log_only_account(open_panel):
     assert not p.visible("#remindStep")
     p.click("#sheetClose")
     p.tab("history")
-    edits = p.count("#history [data-edit]")
-    assert 0 < edits < p.count("#history .dose")
+    edits = p.editable_entries()
+    assert 0 < edits < p.rows()
     p.tab("reminders")
     assert not p.visible(".need-reminders") and p.q("input[data-toggle]").first.is_disabled()
     assert not p.visible("button[data-editrem]")
     p.tab("settings")
-    assert not p.visible(".need-notify") and not p.visible("#languageSeg")
+    assert not p.visible(".need-notify") and p.visible("#languageSeg")
     assert not p.visible('#setSeg button[data-sub="users"]') and p.visible('#setSeg button[data-sub="people"]')
     p.click('#setSeg button[data-sub="meds"]')
     assert not p.visible("[data-medopen]") and not p.visible("#addMedName")
@@ -54,7 +54,7 @@ def test_history_only_account_can_edit_but_not_log(open_panel):
     p = open_panel("classic", 1280, 800, perms="history")
     assert not p.visible("#formPanel")
     p.tab("history")
-    assert p.count("#history [data-edit]") == p.count("#history .dose")
+    assert p.editable_entries() == p.rows()
 
 
 def test_linked_account_edits_only_its_own_person(open_panel):

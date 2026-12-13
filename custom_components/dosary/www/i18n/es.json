@@ -50,7 +50,7 @@
   },
   "history": {
     "title": "Historial",
-    "export": "Exportar a Excel",
+    "export": "Exportar",
     "all_people": "Todas las Personas",
     "empty": "Todavía no hay registros",
     "more": "Mostrar Más",
@@ -76,7 +76,14 @@
     "f_clear": "Borrar Filtros",
     "count": "{n} registros",
     "count_one": "1 registro",
-    "no_match": "Ningún registro coincide con estos filtros"
+    "no_match": "Ningún registro coincide con estos filtros",
+    "filters": "Filtros",
+    "export_csv": "Excel (.csv)",
+    "export_pdf": "PDF",
+    "details": "Detalles",
+    "pick": "Elija un registro para ver los detalles.",
+    "when": "Cuándo",
+    "see": "Ver Resultados ({n})"
   },
   "time": {
     "just_now": "ahora mismo",
@@ -157,13 +164,17 @@
     "people_title": "Personas",
     "people_empty": "Todavía no hay personas",
     "new_person": "Nueva persona",
-    "language_hint": "Automático sigue el idioma de Home Assistant de cada persona. La elección también se aplica a las notificaciones.",
+    "language_hint": "Cambia solo su cuenta, en todos sus dispositivos, incluidas las notificaciones. Automático sigue el idioma de su perfil de Home Assistant.",
     "sound_android_value": "Se define en cada teléfono",
     "sound_ios_value": "Se define aquí",
     "alarm_toggle": "Modo Alarma",
     "account": "Cuenta {name}",
     "general": "General",
-    "users_title": "Usuarios"
+    "users_title": "Usuarios",
+    "timing_title": "Tiempos de los Avisos",
+    "fixed_window": "Horas fijas: margen antes y después (horas)",
+    "interval_window": "Intervalos regulares: aviso activo durante (horas)",
+    "interval_tolerance": "Intervalos regulares: tolerancia (minutos)"
   },
   "toast": {
     "load_failed": "No se pudo cargar: {error}",
@@ -305,7 +316,8 @@
     "limits": "Comprobaciones de seguridad opcionales para cada medicamento. Intervalo mínimo: horas que deben pasar entre dos tomas de la misma persona. Máximo en 24 horas: número de tomas que la misma persona puede hacer en un día. Si una toma supera un límite, la página avisa y pide confirmación, pero nunca impide el registro. Vacío significa sin comprobación. Use los valores del prospecto o del médico, porque dependen de la persona y de la dosis.",
     "alarm": "Cuando está activado, los avisos se oyen aunque el teléfono esté en silencio o vibración. En Android, el aviso se lee en voz alta con el volumen máximo de la alarma, que después vuelve a su valor anterior; la notificación mantiene el sonido propio de la categoría \"Dosary\". En iPhone son avisos críticos: permita Avisos críticos para la app Home Assistant en Ajustes, Notificaciones. En los Samsung, el modo No molestar puede silenciar el aviso: añada Home Assistant a las excepciones de ese modo. Cuando está desactivado, los avisos siguen el sonido normal del teléfono.",
     "users": "Administrador: todo, incluidos usuarios, personas, idioma y sonido. Registrar tomas: incluye corregir o eliminar los registros hechos por la propia cuenta. Editar historial: corregir o eliminar cualquier registro. Medicamentos: añadir, renombrar, eliminar y fijar límites. Recordatorios: crear, cambiar y eliminar recordatorios. Sus avisos: elegir cuáles de sus dispositivos reciben avisos y omitir avisos solo para sí. Siempre debe haber al menos un administrador. Las cuentas nuevas empiezan con Registrar tomas y Sus avisos. Los administradores de Home Assistant siempre son administradores de Dosary.",
-    "times": "Escriba cada hora con punto, dos puntos o solo números: 7.30, 7:30, 7h30 o 730 se convierten en 07:30, y 20 en 20:00. Separe varias horas con comas o espacios, por ejemplo 7.30, 13, 20."
+    "times": "Escriba cada hora con punto, dos puntos o solo números: 7.30, 7:30, 7h30 o 730 se convierten en 07:30, y 20 en 20:00. Separe varias horas con comas o espacios, por ejemplo 7.30, 13, 20.\n\nUna toma registrada dentro del margen definido en Ajustes (2 horas por defecto) antes o después de una hora cuenta para esa hora. El aviso se repite a los 30 minutos y se detiene cuando termina el margen.",
+    "timing": "Horas fijas: una toma registrada dentro de este margen antes o después de una hora cuenta para esa hora, y el aviso se detiene cuando termina el margen. El siguiente aviso queda en la siguiente hora fija.\n\nIntervalos regulares: el aviso sigue activo durante este tiempo después de sonar y luego se detiene. Con tolerancia, una toma registrada a ese número de minutos del aviso mantiene el horario; una toma más tarde o más temprano pasa a contar desde ella. Con 0, el siguiente aviso cuenta siempre desde la hora exacta de la toma.\n\nEl aviso se repite a los 30 minutos. Solo los administradores pueden cambiar estos valores."
   },
   "layout": {
     "home_a": "Hoy",
@@ -405,5 +417,11 @@
   },
   "update": {
     "restart": "Actualización incompleta: la página ya es la versión {page}, pero el servidor sigue en la {server}. Reinicie Home Assistant (Ajustes › Sistema › Reiniciar) para terminar."
+  },
+  "pdf": {
+    "title": "Historial de Medicamentos",
+    "generated": "Creado el {when}",
+    "page": "Página {n} de {m}",
+    "no_filters": "Todos los registros"
   }
 }

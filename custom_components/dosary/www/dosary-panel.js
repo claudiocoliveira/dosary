@@ -7,7 +7,7 @@ const DEFAULT_LANGUAGE = "en";
 const UNITS = ["mg", "g", "mcg", "ml", "drops", "tablets", "capsules", "sachets", "puffs", "iu"];
 const PERSON_COLORS = ["#23705D", "#7A4E9E", "#B4572E", "#2F6DA8", "#A23E63", "#6B7A1F", "#8A5A1C", "#2E7F86"];
 const I18N_BASE = new URL("./i18n/", import.meta.url);
-const PAGE_VERSION = "1.17.8";
+const PAGE_VERSION = "1.19.1";
 const URL_VERSION = (new URL(import.meta.url).searchParams.get("v") || "").split("-")[0];
 
 const STYLE = `
@@ -169,6 +169,15 @@ const STYLE = `
   .ticket .sentence .soft { color: var(--muted); font-weight: 500; }
   .ticket .notice { font-size: 14px; color: var(--amber); background: var(--amber-soft); border-radius: 10px; padding: 10px 12px; }
   .ticket .notice:empty { display: none; }
+  .save-row { display: grid; gap: 8px; }
+  .save-row #cancelEdit { display: none; background: var(--surface); }
+  .is-editing .save-row #cancelEdit { display: block; }
+  @media (min-width: 760px) {
+    .is-editing .save-row { grid-template-columns: minmax(120px, auto) 1fr; }
+    .is-editing .save-row #cancelEdit { order: -1; min-height: 54px; }
+  }
+  .sheet .is-editing .editing-bar:not(.has-action) { display: none; }
+  .sheet .editing-bar #editingText { display: none; }
   .btn {
     min-height: 54px; border: 0; border-radius: 14px; cursor: pointer;
     padding: 0 22px; font-size: 18px; font-weight: 650;
@@ -177,6 +186,7 @@ const STYLE = `
   .btn:disabled { opacity: .55; cursor: default; }
   .btn.quiet { background: var(--sunk); color: var(--ink); font-weight: 600; font-size: 16px; min-height: 46px; }
   .btn.danger { background: var(--danger); color: #fff; }
+  .btn.danger-text { color: var(--danger); }
   .editing-bar { display: none; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin: -4px 0 16px; padding: 12px 12px 12px 16px; border-radius: 14px; background: var(--sunk); color: var(--ink); font-weight: 600; font-size: 15px; line-height: 1.35; }
   .is-editing .editing-bar { display: flex; }
   .editing-bar #editingText { flex: 1 1 200px; }
@@ -216,16 +226,70 @@ const STYLE = `
   .upcoming .d { font-size: 13px; color: var(--muted); }
 
   .filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
-  .hist-filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
+  .filters.stacked { flex-direction: column; align-items: flex-start; }
+  .hist-filters { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin-bottom: 16px; }
   .hist-filters label { display: grid; gap: 4px; font-size: 13px; font-weight: 600; color: var(--muted); min-width: 0; }
   .hist-filters .field { min-height: 44px; font-size: 16px; }
-  .hist-filters .wide { grid-column: 1 / -1; }
-  .hist-filters .period:not(.with-day) { grid-column: 1 / -1; }
-  @media (min-width: 760px) {
-    .hist-filters { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-    .hist-filters .wide, .hist-filters .period:not(.with-day) { grid-column: auto; }
-  }
+  .side-label { display: block; font-size: 13px; font-weight: 600; color: var(--muted); margin-bottom: 6px; }
+  .hist-layout { display: grid; gap: 20px; align-items: start; }
+  .hist-main { min-width: 0; }
+  .hist-layout > .panel { margin: 0; }
+  .hist-head { flex-wrap: wrap; gap: 10px; }
+  .hist-tools { display: flex; gap: 8px; align-items: center; margin-left: auto; }
+  .ico { width: 18px; height: 18px; flex: none; }
+  .tool-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-size: 15px; font-weight: 600; cursor: pointer; }
+  .tool-btn .badge { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--primary); color: var(--primary-ink); font-size: 12px; display: inline-flex; align-items: center; justify-content: center; }
+  .tool-btn .badge[hidden] { display: none; }
+  .menu-wrap { position: relative; }
+  .pop-menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 6; min-width: 210px; padding: 6px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); box-shadow: 0 10px 30px rgba(0, 0, 0, .14); display: grid; }
+  .pop-menu[hidden] { display: none; }
+  .pop-menu button { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; border: 0; border-radius: 10px; background: none; color: var(--ink); font-size: 15px; text-align: left; cursor: pointer; }
+  .pop-menu button:hover, .pop-menu button:focus-visible { background: var(--sunk); }
   .hist-count { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 14px; color: var(--muted); margin-bottom: 8px; }
+  .h-headrow { display: none; }
+  .h-row { display: grid; grid-template-columns: 52px minmax(0, 1fr) 20px; grid-template-areas: "t med chev" ". who chev" ". note chev"; gap: 3px 12px; align-items: center; width: 100%; padding: 12px 0; border: 0; border-bottom: 1px solid var(--line); background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+  .h-row:last-child { border-bottom: 0; }
+  .h-row .h-t { grid-area: t; font-size: 17px; font-weight: 650; font-variant-numeric: tabular-nums; }
+  .h-row .h-med { grid-area: med; font-size: 16px; overflow-wrap: anywhere; }
+  .h-row .h-med strong { font-weight: 600; }
+  .h-row .amount { color: var(--muted); font-weight: 500; white-space: nowrap; }
+  .h-row .h-who { grid-area: who; display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--muted); min-width: 0; }
+  .h-row .h-note { grid-area: note; font-size: 14px; font-style: italic; color: var(--muted); overflow-wrap: anywhere; }
+  .h-row .h-note:empty { display: none; }
+  .h-row .h-chev { grid-area: chev; color: var(--muted); display: flex; }
+  .h-row.skipped .h-t { color: var(--muted); }
+  .h-row.skipped .h-med strong { color: var(--muted); font-weight: 500; }
+  .h-row[aria-current="true"] { background: var(--primary-soft); }
+  .h-row:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+  @media (min-width: 760px) {
+    .h-headrow, .h-row { grid-template-columns: 64px minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1.2fr) 20px; grid-template-areas: "t med who note chev"; }
+    .h-headrow { display: grid; gap: 12px; padding: 0 10px 8px; font-size: 13px; font-weight: 600; color: var(--muted); border-bottom: 1px solid var(--line); }
+    .h-row { padding: 12px 10px; gap: 12px; }
+    .h-row .h-note:empty { display: block; }
+    .h-row .h-note { font-style: normal; }
+  }
+  .kv { display: flex; justify-content: space-between; gap: 16px; padding: 11px 0; border-top: 1px solid var(--line); font-size: 15px; }
+  .kv > span:first-child { color: var(--muted); flex: none; }
+  .kv > span:last-child { text-align: right; overflow-wrap: anywhere; display: flex; align-items: center; gap: 6px; justify-content: flex-end; }
+  .detail-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
+  .detail-actions .btn { min-height: 48px; font-size: 16px; }
+  .detail-empty { color: var(--muted); font-size: 15px; padding: 4px 0; }
+  .pane-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+  .pane-head h2 { margin: 0; }
+  .pane-foot { display: grid; gap: 8px; }
+  .hist-scrim[hidden] { display: none; }
+  @media (min-width: 1000px) {
+    .hist-layout { grid-template-columns: 250px minmax(0, 1fr) 300px; }
+    .hist-pane { position: sticky; top: 12px; }
+    .hist-pane .pane-close, .hist-pane .pane-only, .hist-tools #openFilters, .hist-main .filters.quick { display: none; }
+    .hist-scrim { display: none; }
+  }
+  @media (max-width: 999px) {
+    .side-people { display: none; }
+    .hist-pane { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; max-height: 88vh; max-height: 88dvh; overflow-y: auto; overscroll-behavior: contain; border-radius: 24px 24px 0 0; padding-bottom: calc(20px + env(safe-area-inset-bottom)); margin: 0 auto; max-width: 640px; }
+    .hist-pane:not(.open) { display: none; }
+    .hist-scrim { position: fixed; inset: 0; z-index: 9; background: rgba(8, 12, 16, .5); }
+  }
   .more { display: block; margin: 14px auto 0; }
 
   .rem-actions { display: grid; gap: 8px; justify-items: end; }
@@ -297,6 +361,7 @@ const STYLE = `
   #medSearch { width: 100%; margin: 0 0 6px; }
   .med-limits label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); font-weight: 600; }
   .med-limits .field { min-height: 42px; font-size: 16px; }
+  .med-limits.timing { grid-template-columns: 1fr; padding: 0; }
   .add-row { display: flex; gap: 10px; margin-top: 14px; }
   .add-row .field { flex: 1; }
   .prose { font-size: 14px; color: var(--muted); margin: 0 0 12px; }
@@ -313,7 +378,7 @@ const STYLE = `
   .help[aria-expanded="true"] { background: var(--primary); border-color: var(--primary); color: var(--primary-ink); }
   .bubble {
     position: relative; margin: 10px 0 12px; padding: 12px 14px; border-radius: 12px;
-    background: var(--sunk); color: var(--ink); font-size: 14px; line-height: 1.5; font-weight: 400;
+    background: var(--sunk); color: var(--ink); font-size: 14px; line-height: 1.5; font-weight: 400; white-space: pre-line;
   }
   .bubble::before { content: ""; position: absolute; top: -6px; left: 18px; width: 12px; height: 12px; background: var(--sunk); transform: rotate(45deg); }
   .toggle-row { display: flex; align-items: center; gap: 12px; cursor: pointer; font-size: 16px; font-weight: 550; }
@@ -349,6 +414,123 @@ const STYLE = `
 
 const MENU_SVG = '<svg viewBox="0 0 24 24"><path d="M3 6h18v2H3V6m0 5h18v2H3v-2m0 5h18v2H3v-2z"/></svg>';
 const PILL_SVG = '<svg viewBox="0 0 24 24"><g transform="rotate(-45 12 12)"><rect x="2.5" y="8" width="19" height="8" rx="4" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M6.5 8.85h5.5v6.3H6.5a3.15 3.15 0 0 1 0-6.3z" fill="currentColor"/></g></svg>';
+const ICON = (d) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+const FILTER_SVG = ICON('<path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>');
+const DOWNLOAD_SVG = ICON('<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 20h14"/>');
+const SHEET_SVG = ICON('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M8.5 12.5h7M8.5 16h7M12 11v8"/>');
+const PDF_SVG = ICON('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 16.5h4"/>');
+const CHEVRON_SVG = ICON('<path d="m9 6 6 6-6 6"/>');
+const HELVETICA = [278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584];
+const HELVETICA_BOLD = [278,333,474,556,556,889,722,238,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,333,333,584,584,584,611,975,722,722,722,722,667,611,778,722,278,556,722,611,833,722,778,667,778,722,667,611,722,667,944,667,667,611,333,278,333,584,556,333,556,611,556,611,556,333,611,611,278,278,556,278,889,611,611,611,611,389,556,333,611,556,778,556,556,500,389,280,389,584];
+const WIN_ANSI = { 8364: 128, 8230: 133, 8216: 145, 8217: 146, 8220: 147, 8221: 148, 8226: 149, 8211: 150, 8212: 151, 8482: 153, 338: 140, 339: 156, 352: 138, 353: 154, 381: 142, 382: 158, 376: 159 };
+
+function pdfByte(ch) {
+  const c = ch.codePointAt(0);
+  if (c >= 32 && c <= 126) return c;
+  if (c >= 160 && c <= 255) return c;
+  return WIN_ANSI[c] || 63;
+}
+
+function pdfWidth(text, size, bold) {
+  const table = bold ? HELVETICA_BOLD : HELVETICA;
+  let w = 0;
+  for (const ch of text) {
+    const c = ch.codePointAt(0);
+    const base = c >= 32 && c <= 126 ? c : (ch.normalize("NFD").codePointAt(0) || 63);
+    w += base >= 32 && base <= 126 ? table[base - 32] : 556;
+  }
+  return (w * size) / 1000;
+}
+
+function pdfWrap(text, width, size, bold) {
+  const out = [];
+  for (const para of String(text).split(/\r?\n/)) {
+    let line = "";
+    for (const word of para.split(/\s+/).filter(Boolean)) {
+      const next = line ? `${line} ${word}` : word;
+      if (pdfWidth(next, size, bold) <= width) { line = next; continue; }
+      if (line) out.push(line);
+      line = "";
+      let piece = "";
+      for (const ch of word) {
+        if (pdfWidth(piece + ch, size, bold) > width && piece) { out.push(piece); piece = ""; }
+        piece += ch;
+      }
+      line = piece;
+    }
+    out.push(line);
+  }
+  return out.length ? out : [""];
+}
+
+function buildPdf({ title, subtitle, columns, rows, footer }) {
+  const W = 842, H = 595, M = 36, size = 9, lead = 12, pad = 4;
+  const total = columns.reduce((a, c) => a + c.w, 0);
+  const cols = columns.map((c) => ({ ...c, width: ((W - 2 * M) * c.w) / total }));
+  const str = (t) => `(${Array.from(String(t), (ch) => {
+    const b = pdfByte(ch);
+    const c = String.fromCharCode(b);
+    return c === "(" || c === ")" || c === "\\" ? `\\${c}` : c;
+  }).join("")})`;
+  const text = (x, y, t, sz, bold, gray) => `BT /${bold ? "F2" : "F1"} ${sz} Tf ${gray ? "0.4 0.45 0.44 rg" : "0.1 0.12 0.12 rg"} ${x.toFixed(2)} ${y.toFixed(2)} Td ${str(t)} Tj ET\n`;
+  const pages = [];
+  let ops = "", y = 0;
+  const header = () => {
+    let x = M;
+    ops += `0.92 0.94 0.93 rg ${M} ${(y - lead - pad).toFixed(2)} ${W - 2 * M} ${(lead + 2 * pad).toFixed(2)} re f\n`;
+    cols.forEach((c) => { ops += text(x + pad, y - lead + 2, c.label, size, true); x += c.width; });
+    y -= lead + 2 * pad;
+  };
+  const newPage = (first) => {
+    if (ops) pages.push(ops);
+    ops = "";
+    y = H - M;
+    if (first) {
+      ops += text(M, y - 16, title, 16, true);
+      y -= 24;
+      for (const line of pdfWrap(subtitle, W - 2 * M, size, false)) { ops += text(M, y - lead, line, size, false, true); y -= lead; }
+      y -= 8;
+    }
+    header();
+  };
+  newPage(true);
+  for (const row of rows) {
+    const cells = row.map((v, i) => pdfWrap(v, cols[i].width - 2 * pad, size, false));
+    const h = Math.max(...cells.map((c) => c.length)) * lead + 2 * pad;
+    if (y - h < M + 20) newPage(false);
+    let x = M;
+    cells.forEach((lines, i) => {
+      lines.forEach((line, j) => { if (line) ops += text(x + pad, y - pad - (j + 1) * lead + 3, line, size, false); });
+      x += cols[i].width;
+    });
+    y -= h;
+    ops += `0.86 0.89 0.88 RG 0.5 w ${M} ${y.toFixed(2)} m ${W - M} ${y.toFixed(2)} l S\n`;
+  }
+  pages.push(ops);
+  const objects = [];
+  const add = (body) => { objects.push(body); return objects.length; };
+  const catalog = add("");
+  const pagesId = add("");
+  const f1 = add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>");
+  const f2 = add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>");
+  const kids = pages.map((content, i) => {
+    const full = content + text(W - M - pdfWidth(footer(i + 1, pages.length), 8, false), M - 18, footer(i + 1, pages.length), 8, false, true);
+    const stream = add(`<< /Length ${full.length} >>\nstream\n${full}endstream`);
+    return add(`<< /Type /Page /Parent ${pagesId} 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /Font << /F1 ${f1} 0 R /F2 ${f2} 0 R >> >> /Contents ${stream} 0 R >>`);
+  });
+  objects[catalog - 1] = `<< /Type /Catalog /Pages ${pagesId} 0 R >>`;
+  objects[pagesId - 1] = `<< /Type /Pages /Kids [${kids.map((k) => `${k} 0 R`).join(" ")}] /Count ${kids.length} >>`;
+  let out = "%PDF-1.4\n%âãÏÓ\n";
+  const offsets = [];
+  objects.forEach((body, i) => { offsets.push(out.length); out += `${i + 1} 0 obj\n${body}\nendobj\n`; });
+  const xref = out.length;
+  out += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n${offsets.map((o) => `${String(o).padStart(10, "0")} 00000 n \n`).join("")}`;
+  out += `trailer\n<< /Size ${objects.length + 1} /Root ${catalog} 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+  const bytes = new Uint8Array(out.length);
+  for (let i = 0; i < out.length; i++) bytes[i] = out.charCodeAt(i) & 255;
+  return bytes;
+}
+
 const REFRESH_SVG = '<svg viewBox="0 0 24 24"><path d="M17.65 6.35A7.96 7.96 0 0 0 12 4a8 8 0 1 0 7.73 10h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>';
 
 const pad = (n) => String(n).padStart(2, "0");
@@ -394,7 +576,7 @@ class DosaryPanel extends HTMLElement {
   constructor() {
     super();
     this.attachShadow({ mode: "open" });
-    this._data = { entries: [], settings: { language: "auto", ios_sound: "", notify: [], people: [], medications: [], reminders: [] } };
+    this._data = { entries: [], settings: { ios_sound: "", notify: [], people: [], medications: [], reminders: [] } };
     this._i18n = {};
     this._lang = DEFAULT_LANGUAGE;
     this._tabName = "log";
@@ -460,6 +642,7 @@ class DosaryPanel extends HTMLElement {
     this._lang = this._resolveLanguage();
     this._build();
     if (error) this._toast(this.t("toast.load_failed", { error: this._errMsg(error) }));
+    else this._reportDetectedLanguage();
   }
 
   connectedCallback() {
@@ -485,11 +668,23 @@ class DosaryPanel extends HTMLElement {
     window.removeEventListener("resize", this._onResizeBound);
   }
 
-  _resolveLanguage() {
-    const chosen = this._data.settings.language;
-    if (LANGUAGES.includes(chosen)) return chosen;
+  _haLanguage() {
     const ha = String((this._hass && (this._hass.language || (this._hass.locale && this._hass.locale.language))) || "").split("-")[0].toLowerCase();
-    return LANGUAGES.includes(ha) ? ha : DEFAULT_LANGUAGE;
+    return LANGUAGES.includes(ha) ? ha : "";
+  }
+
+  _resolveLanguage() {
+    const chosen = this._me && this._me.language;
+    if (LANGUAGES.includes(chosen)) return chosen;
+    return this._haLanguage() || DEFAULT_LANGUAGE;
+  }
+
+  async _reportDetectedLanguage() {
+    const me = this._me;
+    const detected = this._haLanguage();
+    if (!me || !me.id || this._reportedLanguage || (me.language && me.language !== "auto") || !detected || me.detected === detected) return;
+    this._reportedLanguage = true;
+    try { await this._api("PUT", "language", { language: "auto", detected }); } catch (err) { }
   }
 
   t(key, values) {
@@ -624,6 +819,7 @@ class DosaryPanel extends HTMLElement {
       else if (this._built) this._renderUsers();
     }
     this._data = data;
+    this._reportDetectedLanguage();
     const lang = this._resolveLanguage();
     if (lang !== this._lang) {
       this._lang = lang;
@@ -641,6 +837,22 @@ class DosaryPanel extends HTMLElement {
   _medCfg(name) { return this._settings.medications.find((m) => same(m.name, name)); }
   _sorted() { return [...this._data.entries].sort((a, b) => b.taken_at.localeCompare(a.taken_at)); }
   _taken() { return this._sorted().filter((e) => (e.status || "taken") !== "skipped"); }
+  _timing() { return { fixed_window_h: 2, interval_window_h: 1, interval_tolerance_min: 0, ...(this._settings.timing || {}) }; }
+
+  _nextAfterDose(r, at) {
+    const step = r.interval_h * 3600000;
+    const times = this._data.entries
+      .filter((e) => same(e.person, r.person) && same(e.medication, r.medication))
+      .map((e) => parseTakenAt(e.taken_at).getTime())
+      .filter((t) => at === undefined || t < at.getTime());
+    if (at !== undefined) times.push(at.getTime());
+    times.sort((a, b) => a - b);
+    if (!times.length) return null;
+    const tolerance = this._timing().interval_tolerance_min * 60000;
+    let anchor = null;
+    for (const t of times) anchor = anchor !== null && Math.abs(t - (anchor + step)) <= tolerance ? anchor + step : t;
+    return new Date(anchor + step);
+  }
 
   _html() {
     const t = (k, v) => esc(this.t(k, v));
@@ -662,7 +874,7 @@ class DosaryPanel extends HTMLElement {
         <section id="tab-log">
           <div class="split">
             <div class="panel" id="formPanel">
-              <div class="editing-bar"><span id="editingText">${t("form.editing")}</span><span class="bar-actions"><button class="btn quiet" id="cancelEdit">${t("form.cancel")}</button><button class="btn" id="markTaken" hidden>${t("form.mark_taken")}</button></span></div>
+              <div class="editing-bar"><span id="editingText">${t("form.editing")}</span><span class="bar-actions"><button class="btn" id="markTaken" hidden>${t("form.mark_taken")}</button></span></div>
               <div class="step">
                 <span class="step-label" id="lblWho">${t("form.who")}</span>
                 <div class="chips" id="personChips" role="group" aria-labelledby="lblWho"></div>
@@ -712,7 +924,10 @@ class DosaryPanel extends HTMLElement {
                   <div class="sentence" id="sentence"></div>
                   <div class="extra" id="ticketExtra"></div>
                   <div class="notice" id="notice"></div>
-                  <button class="btn" id="save">${t("form.save")}</button>
+                  <div class="save-row">
+                    <button class="btn" id="save">${t("form.save")}</button>
+                    <button class="btn quiet" id="cancelEdit">${t("form.cancel")}</button>
+                  </div>
                 </div>
               </div>
             </div>
@@ -730,31 +945,61 @@ class DosaryPanel extends HTMLElement {
         </section>
 
         <section id="tab-history" hidden>
-          <div class="panel">
-            <div class="panel-head"><h2>${t("history.title")}</h2><button class="link" id="exportCsv">${t("history.export")}</button></div>
-            <div class="filters" id="filters"></div>
-            <div class="hist-filters" id="histFilters">
-              <label>${t("history.f_medication")}<select class="field" id="fMed"></select></label>
-              <label>${t("history.f_status")}<select class="field" id="fStatus">
-                <option value="">${t("history.f_all")}</option>
-                <option value="taken">${t("history.f_taken")}</option>
-                <option value="skipped">${t("history.f_skipped")}</option>
-              </select></label>
-              <label class="period" id="fPeriodField">${t("history.f_period")}<select class="field" id="fPeriod">
-                <option value="">${t("history.f_any_day")}</option>
-                <option value="today">${t("history.f_today")}</option>
-                <option value="yesterday">${t("history.f_yesterday")}</option>
-                <option value="7">${t("history.f_7")}</option>
-                <option value="30">${t("history.f_30")}</option>
-                <option value="day">${t("history.f_day")}</option>
-              </select></label>
-              <label id="fDayField" hidden>${t("history.f_date")}<input class="field" type="date" id="fDay"></label>
-              <label class="wide">${t("history.f_notes")}<input class="field" type="search" id="fNotes" placeholder="${t("form.example", { value: "38" })}" autocomplete="off"></label>
+          <div class="hist-layout">
+            <aside class="panel hist-pane hist-side" id="histSide" role="dialog" aria-labelledby="histSideTitle">
+              <div class="pane-head"><h2 id="histSideTitle">${t("history.filters")}</h2><button class="round-btn pane-close" data-close-pane aria-label="${t("layout.close")}">×</button></div>
+              <div class="side-people">
+                <span class="side-label">${t("csv.person")}</span>
+                <div class="filters stacked" id="filtersSide"></div>
+              </div>
+              <div class="hist-filters" id="histFilters">
+                <label>${t("history.f_medication")}<select class="field" id="fMed"></select></label>
+                <label>${t("history.f_status")}<select class="field" id="fStatus">
+                  <option value="">${t("history.f_all")}</option>
+                  <option value="taken">${t("history.f_taken")}</option>
+                  <option value="skipped">${t("history.f_skipped")}</option>
+                </select></label>
+                <label class="period" id="fPeriodField">${t("history.f_period")}<select class="field" id="fPeriod">
+                  <option value="">${t("history.f_any_day")}</option>
+                  <option value="today">${t("history.f_today")}</option>
+                  <option value="yesterday">${t("history.f_yesterday")}</option>
+                  <option value="7">${t("history.f_7")}</option>
+                  <option value="30">${t("history.f_30")}</option>
+                  <option value="day">${t("history.f_day")}</option>
+                </select></label>
+                <label id="fDayField" hidden>${t("history.f_date")}<input class="field" type="date" id="fDay"></label>
+                <label class="wide">${t("history.f_notes")}<input class="field" type="search" id="fNotes" placeholder="${t("form.example", { value: "38" })}" autocomplete="off"></label>
+              </div>
+              <div class="pane-foot">
+                <button class="btn quiet" id="fClearSide">${t("history.f_clear")}</button>
+                <button class="btn pane-only" id="fDone" data-close-pane></button>
+              </div>
+            </aside>
+            <div class="panel hist-main">
+              <div class="panel-head hist-head"><h2>${t("history.title")}</h2>
+                <div class="hist-tools">
+                  <button class="tool-btn" id="openFilters" aria-haspopup="dialog">${FILTER_SVG}<span>${t("history.filters")}</span><span class="badge" id="filterBadge" hidden></span></button>
+                  <div class="menu-wrap">
+                    <button class="tool-btn" id="exportBtn" aria-haspopup="menu" aria-expanded="false">${DOWNLOAD_SVG}<span>${t("history.export")}</span></button>
+                    <div class="pop-menu" id="exportMenu" role="menu" hidden>
+                      <button role="menuitem" data-export="csv">${SHEET_SVG}<span>${t("history.export_csv")}</span></button>
+                      <button role="menuitem" data-export="pdf">${PDF_SVG}<span>${t("history.export_pdf")}</span></button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="filters quick" id="filters"></div>
+              <div class="hist-count"><span id="histCount"></span><button class="link" id="fClear" hidden>${t("history.f_clear")}</button></div>
+              <div class="h-headrow" aria-hidden="true"><span>${t("csv.time")}</span><span>${t("csv.medication")}</span><span>${t("csv.person")}</span><span>${t("csv.notes")}</span><span></span></div>
+              <div id="history"></div>
+              <button class="btn quiet more" id="showMore" hidden>${t("history.more")}</button>
             </div>
-            <div class="hist-count"><span id="histCount"></span><button class="link" id="fClear" hidden>${t("history.f_clear")}</button></div>
-            <div id="history"></div>
-            <button class="btn quiet more" id="showMore" hidden>${t("history.more")}</button>
+            <aside class="panel hist-pane hist-detail" id="histDetail" role="dialog" aria-labelledby="histDetailTitle">
+              <div class="pane-head"><h2 id="histDetailTitle"></h2><button class="round-btn pane-close" data-close-pane aria-label="${t("layout.close")}">×</button></div>
+              <div id="histDetailBody"></div>
+            </aside>
           </div>
+          <div class="hist-scrim" id="histScrim" hidden></div>
         </section>
 
         <section id="tab-reminders" hidden>
@@ -806,7 +1051,7 @@ class DosaryPanel extends HTMLElement {
                 <div class="seg" id="layoutSeg" role="group"></div>
                 <p class="prose" style="margin:12px 0 0">${t("layout.hint")}</p>
               </div>
-              <div class="panel need-admin">
+              <div class="panel">
                 <h2>${t("settings.language_title")}</h2>
                 <div class="seg" id="languageSeg" role="group"></div>
                 <p class="prose" style="margin:12px 0 0">${t("settings.language_hint")}</p>
@@ -818,6 +1063,18 @@ class DosaryPanel extends HTMLElement {
                 <div id="notifyList"></div>
                 <p class="prose" id="notifyHint" style="margin-top:10px"></p>
                 <button class="btn quiet need-alerts" id="testNotify">${t("settings.test")}</button>
+              </div>
+              <div class="panel need-admin">
+                <h2 class="with-help"><span>${t("settings.timing_title")}</span>${this._helpButton("timing")}</h2>
+                ${this._helpBubble("timing")}
+                <div class="med-limits timing" id="timingSettings">
+                  <label>${t("settings.fixed_window")}
+                    <input class="field" type="number" data-timing="fixed_window_h" min="0.5" max="6" step="0.5" inputmode="decimal"></label>
+                  <label>${t("settings.interval_window")}
+                    <input class="field" type="number" data-timing="interval_window_h" min="0.5" max="6" step="0.5" inputmode="decimal"></label>
+                  <label>${t("settings.interval_tolerance")}
+                    <input class="field" type="number" data-timing="interval_tolerance_min" min="0" max="60" step="1" inputmode="numeric"></label>
+                </div>
               </div>
               <div class="panel need-admin">
                 <h2>${t("settings.sound_title")}</h2>
@@ -948,14 +1205,16 @@ class DosaryPanel extends HTMLElement {
     this.$("cancelEdit").addEventListener("click", () => this._stopEdit());
     this.$("markTaken").addEventListener("click", () => { this._form.status = "taken"; this._form.doseTouched = false; this._suggestDose(); this._renderLog(); });
 
-    this.$("filters").addEventListener("click", (e) => {
+    const onPerson = (e) => {
       const b = e.target.closest("button[data-filter]");
       if (!b) return;
       this._filter = b.dataset.filter;
       this._shown = PAGE;
       this._renderFilters();
       this._renderHistory();
-    });
+    };
+    this.$("filters").addEventListener("click", onPerson);
+    this.$("filtersSide").addEventListener("click", onPerson);
     const onFilter = () => {
       this._hf = {
         med: this.$("fMed").value, status: this.$("fStatus").value, period: this.$("fPeriod").value,
@@ -967,15 +1226,42 @@ class DosaryPanel extends HTMLElement {
     };
     ["fMed", "fStatus", "fPeriod", "fDay"].forEach((id) => this.$(id).addEventListener("change", onFilter));
     this.$("fNotes").addEventListener("input", onFilter);
-    this.$("fClear").addEventListener("click", () => {
+    const clear = () => {
       this._filter = "";
       ["fMed", "fStatus", "fPeriod", "fDay", "fNotes"].forEach((id) => { this.$(id).value = ""; });
       onFilter();
       this._renderFilters();
-    });
+    };
+    this.$("fClear").addEventListener("click", clear);
+    this.$("fClearSide").addEventListener("click", clear);
     this.$("showMore").addEventListener("click", () => { this._shown += PAGE; this._renderHistory(); });
-    this.$("exportCsv").addEventListener("click", () => this._exportCsv());
-    this.$("history").addEventListener("click", (e) => this._onEntryAction(e));
+    this.$("openFilters").addEventListener("click", () => this._openPane("histSide"));
+    this.$("exportBtn").addEventListener("click", (e) => { e.stopPropagation(); this._toggleExportMenu(); });
+    this.$("exportMenu").addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-export]");
+      if (!b) return;
+      this._toggleExportMenu(false);
+      if (b.dataset.export === "pdf") this._exportPdf(); else this._exportCsv();
+    });
+    this.shadowRoot.addEventListener("click", (e) => {
+      if (!this.$("exportMenu").hidden && !e.composedPath().includes(this.$("exportMenu"))) this._toggleExportMenu(false);
+    });
+    this.$("tab-history").addEventListener("click", (e) => { if (e.target.closest("[data-close-pane]")) this._closePanes(); });
+    this.$("histScrim").addEventListener("click", () => this._closePanes());
+    this.$("tab-history").addEventListener("keydown", (e) => {
+      if (e.key !== "Escape") return;
+      if (!this.$("exportMenu").hidden) { this._toggleExportMenu(false); this.$("exportBtn").focus(); } else this._closePanes();
+    });
+    this.$("history").addEventListener("click", (e) => {
+      const row = e.target.closest("[data-entry]");
+      if (row) this._selectEntry(row.dataset.entry);
+    });
+    this.$("histDetailBody").addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-edit], button[data-del]");
+      if (!b) return;
+      if (b.dataset.edit) this._closePanes();
+      this._onEntryAction(e);
+    });
     this.$("todayList").addEventListener("click", (e) => this._onEntryAction(e));
 
     this.$("rMode").addEventListener("change", () => this._toggleMode());
@@ -999,9 +1285,11 @@ class DosaryPanel extends HTMLElement {
     ["addMedName", "addMedMin", "addMedMax"].forEach((id) => this.$(id).addEventListener("keydown", (e) => { if (e.key === "Enter") this._addSettingName("medication"); }));
     this.$("addPersonName").addEventListener("keydown", (e) => { if (e.key === "Enter") this._addSettingName("person"); });
     this.$("medSettings").addEventListener("change", (e) => this._onMedSettingChange(e));
+    this.$("timingSettings").addEventListener("change", (e) => this._onTimingChange(e));
     this.$("medSearch").addEventListener("input", () => this._renderMeds());
     this.$("usersSettings").addEventListener("change", (e) => this._onPermChange(e));
     this.$("setSeg").addEventListener("click", (e) => { const b = e.target.closest("button[data-sub]"); if (b) { this._showSub(b.dataset.sub); window.scrollTo(0, 0); } });
+    this.shadowRoot.addEventListener("click", (e) => this._closeEditOutside(e));
     this.$("medSettings").addEventListener("click", (e) => {
       const open = e.target.closest("button[data-medopen]");
       if (open) {
@@ -1058,7 +1346,7 @@ class DosaryPanel extends HTMLElement {
     this._renderReminderSelects();
     this._renderReminders();
     this._renderHome();
-    const sig = JSON.stringify([this._settings.medications, this._settings.people, this._settings.notify, this._settings.ios_sound, this._settings.language, this._settings.alarm_mode, this._settings.person_info, this._profiles]);
+    const sig = JSON.stringify([this._settings.medications, this._settings.people, this._settings.notify, this._settings.ios_sound, this._me && this._me.language, this._settings.alarm_mode, this._settings.person_info, this._profiles]);
     const active = this.shadowRoot.activeElement;
     const typing = active && this.$("tab-settings").contains(active) && active.tagName === "INPUT" && active.type !== "checkbox";
     if (sig !== this._settingsSig && !typing) {
@@ -1098,6 +1386,8 @@ class DosaryPanel extends HTMLElement {
     this.$("formPanel").classList.toggle("is-editing", !!f.editing);
     this.$("editingText").textContent = this.t(f.status === "skipped" ? "form.editing_skipped" : "form.editing");
     this.$("markTaken").hidden = f.status !== "skipped";
+    this.$("formPanel").querySelector(".editing-bar").classList.toggle("has-action", f.status === "skipped");
+    if (this._sheetOpen) this.$("sheetTitle").textContent = this.t(f.editing ? (f.status === "skipped" ? "form.editing_skipped" : "form.editing") : "layout.log_dose");
     this.$("save").textContent = this.t(f.editing ? "form.save_edit" : "form.save");
     this._renderLastDose();
     this._renderRecent();
@@ -1152,8 +1442,9 @@ class DosaryPanel extends HTMLElement {
     const d = this._whenDate();
     if (isNaN(d)) { hint.textContent = this.t("remind.existing", values); return; }
     const last = this._sorted().find((e) => same(e.person, existing.person) && same(e.medication, existing.medication));
-    const base = last && parseTakenAt(last.taken_at) > d ? parseTakenAt(last.taken_at) : d;
-    const next = new Date(base.getTime() + existing.interval_h * 3600000);
+    const next = last && parseTakenAt(last.taken_at) > d
+      ? new Date(parseTakenAt(last.taken_at).getTime() + existing.interval_h * 3600000)
+      : this._nextAfterDose(existing, d);
     hint.textContent = ends && next >= ends
       ? this.t("remind.existing_last", values)
       : this.t("remind.existing_next", { ...values, when: this._fmtWhen(next) });
@@ -1524,11 +1815,9 @@ class DosaryPanel extends HTMLElement {
     const replaced = (d) => moved && parseTakenAt(r.next_from) <= d && d <= moved;
     if (r.until && toDateStr(now) > r.until) return null;
     if (r.mode === "interval") {
-      const last = this._sorted().find((e) => same(e.person, r.person) && same(e.medication, r.medication));
-      if (!last && !moved) return null;
       const step = r.interval_h * 3600000;
-      const base = moved || parseTakenAt(last.taken_at);
-      let due = new Date(base.getTime() + step);
+      let due = moved ? new Date(moved.getTime() + step) : this._nextAfterDose(r);
+      if (!due) return null;
       while (due <= now || skipped(due) || replaced(due)) due = new Date(due.getTime() + step);
       if (r.ends_at && due >= parseTakenAt(r.ends_at)) return null;
       return due;
@@ -1561,10 +1850,81 @@ class DosaryPanel extends HTMLElement {
   _renderFilters() {
     const people = this._people();
     if (this._filter && !people.some((p) => same(p, this._filter))) this._filter = "";
-    this.$("filters").innerHTML =
+    const html =
       `<button class="chip small" data-filter="" aria-pressed="${!this._filter}">${esc(this.t("history.all_people"))}</button>` +
       people.map((p) => `<button class="chip small person" data-filter="${esc(p)}" aria-pressed="${same(p, this._filter)}">
         ${this._av(p, "avatar sm")}${esc(p)}</button>`).join("");
+    this.$("filters").innerHTML = html;
+    this.$("filtersSide").innerHTML = html;
+  }
+
+  _toggleExportMenu(open) {
+    const menu = this.$("exportMenu");
+    const show = open === undefined ? menu.hidden : open;
+    menu.hidden = !show;
+    this.$("exportBtn").setAttribute("aria-expanded", String(show));
+    if (show) menu.querySelector("button").focus();
+  }
+
+  _openPane(id) {
+    this._closePanes(true);
+    this.$(id).classList.add("open");
+    this.$("histScrim").hidden = false;
+    const close = this.$(id).querySelector(".pane-close");
+    if (close && getComputedStyle(close).display !== "none") close.focus();
+  }
+
+  _closePanes(keepScrim) {
+    ["histSide", "histDetail"].forEach((id) => this.$(id).classList.remove("open"));
+    if (!keepScrim) this.$("histScrim").hidden = true;
+  }
+
+  _selectEntry(id) {
+    this._detailId = id;
+    this._renderHistory();
+    if (!this._wide()) this._openPane("histDetail");
+  }
+
+  _renderDetail() {
+    const e = this._detailId && this._data.entries.find((x) => x.id === this._detailId);
+    const body = this.$("histDetailBody");
+    if (!e) {
+      this._detailId = "";
+      this.$("histDetailTitle").textContent = this.t("history.details");
+      body.innerHTML = `<p class="detail-empty">${esc(this.t("history.pick"))}</p>`;
+      if (this.$("histDetail").classList.contains("open")) this._closePanes();
+      return;
+    }
+    const d = parseTakenAt(e.taken_at);
+    const skipped = e.status === "skipped";
+    this.$("histDetailTitle").textContent = e.medication;
+    const row = (label, value) => `<div class="kv"><span>${esc(label)}</span><span>${value}</span></div>`;
+    body.innerHTML =
+      row(this.t("csv.person"), `${this._av(e.person, "avatar sm")}${esc(e.person)}`) +
+      row(this.t("history.when"), esc(`${this._dayLabel(d)}, ${toTimeStr(d)}`)) +
+      row(this.t("csv.status"), skipped ? `<span class="tag">${esc(this.t("history.skipped"))}</span>` : esc(this.t("csv.status_taken"))) +
+      (!skipped && e.dose_amount ? row(this.t("csv.dose"), esc(this._doseText(e.dose_amount, e.dose_unit))) : "") +
+      (e.notes ? row(this.t("csv.notes"), esc(e.notes)) : "") +
+      (e.logged_by ? row(this.t("csv.logged_by"), esc(e.logged_by)) : "") +
+      (this._canEdit(e) ? `<div class="detail-actions">
+        <button class="btn" data-edit="${esc(e.id)}">${esc(this.t("history.edit"))}</button>
+        <button class="btn quiet danger-text" data-del="${esc(e.id)}">${esc(this.t("history.delete"))}</button>
+      </div>` : "");
+  }
+
+  _historyRow(e) {
+    const d = parseTakenAt(e.taken_at);
+    const skipped = e.status === "skipped";
+    const dose = skipped
+      ? `<span class="tag">${esc(this.t("history.skipped"))}</span>`
+      : e.dose_amount ? ` <span class="amount">${esc(this._doseText(e.dose_amount, e.dose_unit))}</span>` : "";
+    return `<button class="h-row${skipped ? " skipped" : ""}" data-entry="${esc(e.id)}" aria-current="${e.id === this._detailId}">
+      <span class="h-t">${toTimeStr(d)}</span>
+      <span class="h-med"><strong>${esc(e.medication)}</strong>${dose}</span>
+      <span class="h-who">${this._av(e.person, "avatar sm")}<span>${esc(e.person)}</span></span>
+      <span class="h-note">${esc(e.notes || "")}</span>
+      <span class="h-chev">${CHEVRON_SVG}</span>
+    </button>`;
   }
 
   _renderHistFilters() {
@@ -1604,25 +1964,32 @@ class DosaryPanel extends HTMLElement {
     const box = this.$("history");
     this.$("fDayField").hidden = this._hf.period !== "day";
     this.$("fPeriodField").classList.toggle("with-day", this._hf.period === "day");
-    const active = !!(this._filter || this._hf.med || this._hf.status || this._hf.period || this._hf.notes);
+    const extra = ["med", "status", "period", "notes"].filter((k) => this._hf[k]).length;
+    const active = !!(this._filter || extra);
     const list = this._filtered();
+    if (this._detailId && !list.some((e) => e.id === this._detailId)) this._detailId = "";
     this.$("fClear").hidden = !active;
+    this.$("filterBadge").hidden = !extra;
+    this.$("filterBadge").textContent = extra ? String(extra) : "";
+    this.$("fDone").textContent = this.t("history.see", { n: list.length });
     this.$("histCount").textContent = this._data.entries.length
       ? this.t(list.length === 1 ? "history.count_one" : "history.count", { n: list.length })
       : "";
     if (!list.length) {
       box.innerHTML = `<div class="empty">${esc(this.t(this._data.entries.length ? "history.no_match" : "history.empty"))}</div>`;
       this.$("showMore").hidden = true;
+      this._renderDetail();
       return;
     }
     let html = "", current = "";
     list.slice(0, this._shown).forEach((e) => {
       const label = this._dayLabel(parseTakenAt(e.taken_at));
       if (label !== current) { html += `<div class="day-head">${esc(label)}</div>`; current = label; }
-      html += this._doseRow(e, true);
+      html += this._historyRow(e);
     });
     box.innerHTML = html;
     this.$("showMore").hidden = list.length <= this._shown;
+    this._renderDetail();
   }
 
   _exportCsv() {
@@ -1633,13 +2000,57 @@ class DosaryPanel extends HTMLElement {
       rows.push([date, time, e.person, e.medication, e.dose_amount || "", e.dose_amount ? this._unit(e.dose_unit) : "", status, e.notes || "", e.logged_by || ""]);
     });
     const csv = "﻿" + rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(";")).join("\r\n");
-    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+    this._download(new Blob([csv], { type: "text/csv;charset=utf-8" }), "csv");
+  }
+
+  _download(blob, ext) {
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = `${this.t("csv.filename")}-${toDateStr(new Date())}.csv`;
+    a.download = `${this.t("csv.filename")}-${toDateStr(new Date())}.${ext}`;
     this.shadowRoot.appendChild(a);
     a.click();
     setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  }
+
+  _filterSummary() {
+    const f = this._hf;
+    const parts = [];
+    if (this._filter) parts.push(`${this.t("csv.person")}: ${this._filter}`);
+    if (f.med) parts.push(`${this.t("history.f_medication")}: ${f.med}`);
+    if (f.status) parts.push(`${this.t("history.f_status")}: ${this.t(f.status === "skipped" ? "history.f_skipped" : "history.f_taken")}`);
+    if (f.period) {
+      const sel = this.$("fPeriod");
+      const label = f.period === "day" ? f.day : (sel.options[sel.selectedIndex] || {}).text || f.period;
+      parts.push(`${this.t("history.f_period")}: ${label}`);
+    }
+    if (f.notes) parts.push(`${this.t("history.f_notes")}: ${f.notes}`);
+    return parts.length ? parts.join(" · ") : this.t("pdf.no_filters");
+  }
+
+  _exportPdf() {
+    const list = this._filtered();
+    const now = new Date();
+    const rows = list.map((e) => {
+      const d = parseTakenAt(e.taken_at);
+      const skipped = e.status === "skipped";
+      return [
+        d.toLocaleDateString(this._locale), toTimeStr(d), e.person, e.medication,
+        !skipped && e.dose_amount ? this._doseText(e.dose_amount, e.dose_unit) : "",
+        this.t(skipped ? "csv.status_skipped" : "csv.status_taken"), e.notes || "", e.logged_by || "",
+      ];
+    });
+    const bytes = buildPdf({
+      title: this.t("pdf.title"),
+      subtitle: `${this.t("pdf.generated", { when: `${now.toLocaleDateString(this._locale)} ${toTimeStr(now)}` })} · ${this.t(list.length === 1 ? "history.count_one" : "history.count", { n: list.length })}\n${this._filterSummary()}`,
+      columns: [
+        { label: this.t("csv.date"), w: 9 }, { label: this.t("csv.time"), w: 6 }, { label: this.t("csv.person"), w: 11 },
+        { label: this.t("csv.medication"), w: 17 }, { label: this.t("csv.dose"), w: 9 }, { label: this.t("csv.status"), w: 9 },
+        { label: this.t("csv.notes"), w: 26 }, { label: this.t("csv.logged_by"), w: 11 },
+      ],
+      rows,
+      footer: (n, m) => this.t("pdf.page", { n, m }),
+    });
+    this._download(new Blob([bytes], { type: "application/pdf" }), "pdf");
   }
 
   _renderReminderSelects() {
@@ -1892,7 +2303,7 @@ class DosaryPanel extends HTMLElement {
   }
 
   _renderLanguage() {
-    const current = this._settings.language || "auto";
+    const current = (this._me && this._me.language) || "auto";
     const options = [["auto", this.t("settings.language_auto")], ...LANGUAGES.map((l) => [l, lookup(this._i18n[l], "meta.name") || l])];
     this.$("languageSeg").innerHTML = options.map(([v, label]) =>
       `<button data-lang="${v}" aria-pressed="${v === current}">${esc(label)}</button>`).join("");
@@ -1901,9 +2312,12 @@ class DosaryPanel extends HTMLElement {
   async _onLanguage(e) {
     const b = e.target.closest("button[data-lang]");
     if (!b || b.getAttribute("aria-pressed") === "true") return;
-    const next = this._clone();
-    next.language = b.dataset.lang;
-    await this._saveSettings(next, "toast.language_saved");
+    try {
+      this._apply(await this._api("PUT", "language", { language: b.dataset.lang, detected: this._haLanguage() }));
+      this._toast(this.t("toast.language_saved"));
+    } catch (err) {
+      this._toast(this.t("toast.not_saved", { error: this._errMsg(err) }));
+    }
   }
 
   _notifyServices() {
@@ -1957,6 +2371,10 @@ class DosaryPanel extends HTMLElement {
     this._renderNotify();
     this.$("iosSound").value = this._settings.ios_sound || "";
     this.$("alarmMode").checked = this._settings.alarm_mode !== false;
+    const timing = this._timing();
+    this.shadowRoot.querySelectorAll("#timingSettings input[data-timing]").forEach((input) => {
+      if (this.shadowRoot.activeElement !== input) input.value = String(timing[input.dataset.timing]);
+    });
     const t = (k, v) => esc(this.t(k, v));
     this._renderMeds();
     this._renderPeople();
@@ -2101,6 +2519,20 @@ class DosaryPanel extends HTMLElement {
         </div></div>`;
     };
     this.$("peopleSettings").innerHTML = people.length ? people.map(row).join("") : `<div class="empty">${t("settings.people_empty")}</div>`;
+  }
+
+  _closeEditOutside(e) {
+    if (!this._medOpen && !this._personOpen) return;
+    const path = e.composedPath();
+    if (path.some((n) => n instanceof Element && (n.classList.contains("scrim") || n.id === "photoFile"))) return;
+    if (this._medOpen && !path.includes(this.$("medSettings"))) {
+      this._medOpen = "";
+      this._renderMeds();
+    }
+    if (this._personOpen && !path.includes(this.$("peopleSettings"))) {
+      this._personOpen = "";
+      this._renderPeople();
+    }
   }
 
   _onPeopleClick(e) {
@@ -2312,6 +2744,21 @@ class DosaryPanel extends HTMLElement {
     };
     this.$("medSettings").innerHTML = !all.length ? `<div class="empty">${t("settings.medications_empty")}</div>`
       : meds.length ? meds.map(row).join("") : `<div class="empty">${t("meds.no_match")}</div>`;
+  }
+
+  async _onTimingChange(e) {
+    const input = e.target.closest("input[data-timing]");
+    if (!input) return;
+    const key = input.dataset.timing;
+    const v = parseFloat(String(input.value).replace(",", "."));
+    const next = this._clone();
+    next.timing = { ...this._timing() };
+    if (!Number.isFinite(v)) { input.value = String(next.timing[key]); return; }
+    const clamped = Math.min(Math.max(v, parseFloat(input.min)), parseFloat(input.max));
+    next.timing[key] = key === "interval_tolerance_min" ? Math.round(clamped) : Math.round(clamped * 4) / 4;
+    input.value = String(next.timing[key]);
+    input.blur();
+    await this._saveSettings(next, "toast.saved");
   }
 
   async _onMedSettingChange(e) {
@@ -2610,7 +3057,7 @@ const LayoutMixin = {
       return;
     }
     this._sheetOpen = true;
-    this.$("sheetTitle").textContent = this.t(this._form.editing ? "form.editing" : "layout.log_dose");
+    this.$("sheetTitle").textContent = this.t(this._form.editing ? (this._form.status === "skipped" ? "form.editing_skipped" : "form.editing") : "layout.log_dose");
     this.$("sheet").hidden = false;
     this._placeForm();
     this.$("sheetBody").scrollTop = 0;
@@ -2866,7 +3313,7 @@ const LayoutMixin = {
       const warn = this._doseWarning(c.person, c.med, now);
       const last = this._lastFor(c.person, c.med);
       const r = this._settings.reminders.find((x) => x.mode === "interval" && x.enabled && same(x.person, c.person) && same(x.medication, c.med));
-      const nextAfter = r ? new Date(now.getTime() + r.interval_h * 3600000) : null;
+      const nextAfter = r ? this._nextAfterDose(r, now) : null;
       const info = warn
         ? `<div class="hc-info warn" role="status">${esc(warn)}</div>`
         : `<div class="hc-info">${esc(last ? this.t("layout.c_last", { when: this._ago(parseTakenAt(last.taken_at)) }) : this.t("layout.c_first"))}</div>`;

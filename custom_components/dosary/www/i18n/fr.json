@@ -50,7 +50,7 @@
   },
   "history": {
     "title": "Historique",
-    "export": "Exporter vers Excel",
+    "export": "Exporter",
     "all_people": "Toutes les Personnes",
     "empty": "Aucune entrée pour l'instant",
     "more": "Afficher Plus",
@@ -76,7 +76,14 @@
     "f_clear": "Effacer les Filtres",
     "count": "{n} entrées",
     "count_one": "1 entrée",
-    "no_match": "Aucune entrée ne correspond à ces filtres"
+    "no_match": "Aucune entrée ne correspond à ces filtres",
+    "filters": "Filtres",
+    "export_csv": "Excel (.csv)",
+    "export_pdf": "PDF",
+    "details": "Détails",
+    "pick": "Choisissez une entrée pour voir les détails.",
+    "when": "Quand",
+    "see": "Voir les Résultats ({n})"
   },
   "time": {
     "just_now": "à l'instant",
@@ -157,13 +164,17 @@
     "people_title": "Personnes",
     "people_empty": "Aucune personne pour l'instant",
     "new_person": "Nouvelle personne",
-    "language_hint": "Automatique suit la langue Home Assistant de chaque personne. Le choix s'applique aussi aux notifications.",
+    "language_hint": "Ne change que votre compte, sur tous vos appareils, y compris les notifications. Automatique suit la langue de votre profil Home Assistant.",
     "sound_android_value": "Défini sur chaque téléphone",
     "sound_ios_value": "Défini ici",
     "alarm_toggle": "Mode Réveil",
     "account": "Compte {name}",
     "general": "Général",
-    "users_title": "Utilisateurs"
+    "users_title": "Utilisateurs",
+    "timing_title": "Délais des Alertes",
+    "fixed_window": "Heures fixes : marge avant et après (heures)",
+    "interval_window": "Intervalles réguliers : alerte active pendant (heures)",
+    "interval_tolerance": "Intervalles réguliers : tolérance (minutes)"
   },
   "toast": {
     "load_failed": "Chargement impossible : {error}",
@@ -305,7 +316,8 @@
     "limits": "Contrôles de sécurité facultatifs pour chaque médicament. Intervalle minimal : nombre d'heures entre deux prises de la même personne. Maximum en 24 heures : nombre de prises qu'une même personne peut faire en une journée. Si une prise dépasse une limite, la page prévient et demande une confirmation, sans jamais bloquer l'enregistrement. Vide signifie aucun contrôle. Utilisez les valeurs de la notice ou du médecin, car elles dépendent de la personne et de la dose.",
     "alarm": "Lorsqu'il est activé, les alertes sont audibles même si le téléphone est en silencieux ou en vibreur. Sur Android, l'alerte est lue à voix haute au volume maximal du réveil, qui revient ensuite à sa valeur précédente ; la notification garde le son propre à la catégorie \"Dosary\". Sur iPhone, ce sont des alertes critiques : autorisez les Alertes critiques pour l'application Home Assistant dans Réglages, Notifications. Sur les Samsung, le mode Ne pas déranger peut couper l'alerte : ajoutez Home Assistant aux exceptions de ce mode. Lorsqu'il est désactivé, les alertes suivent le son normal du téléphone.",
     "users": "Administrateur : tout, y compris les utilisateurs, les personnes, la langue et le son. Enregistrer des prises : permet aussi de corriger ou supprimer ses propres entrées. Modifier l'historique : corriger ou supprimer n'importe quelle entrée. Médicaments : ajouter, renommer, supprimer et fixer des limites. Rappels : créer, modifier et supprimer des rappels. Ses alertes : choisir lesquels de ses appareils reçoivent les alertes et ignorer une alerte pour soi seul. Il doit toujours y avoir au moins un administrateur. Les nouveaux comptes commencent avec Enregistrer des prises et Ses alertes. Les administrateurs Home Assistant sont toujours administrateurs de Dosary.",
-    "times": "Écrivez chaque heure avec un point, deux-points ou seulement des chiffres : 7.30, 7:30, 7h30 ou 730 deviennent 07:30, et 20 devient 20:00. Séparez plusieurs heures par des virgules ou des espaces, par exemple 7.30, 13, 20."
+    "times": "Écrivez chaque heure avec un point, deux-points ou seulement des chiffres : 7.30, 7:30, 7h30 ou 730 deviennent 07:30, et 20 devient 20:00. Séparez plusieurs heures par des virgules ou des espaces, par exemple 7.30, 13, 20.\n\nUne prise enregistrée dans la marge définie dans les Paramètres (2 heures par défaut) avant ou après une heure compte pour cette heure. L'alerte se répète au bout de 30 minutes et s'arrête à la fin de la marge.",
+    "timing": "Heures fixes : une prise enregistrée dans cette marge avant ou après une heure compte pour cette heure, et l'alerte s'arrête à la fin de la marge. L'alerte suivante reste à l'heure fixe suivante.\n\nIntervalles réguliers : l'alerte reste active pendant ce temps après avoir sonné, puis s'arrête. Avec une tolérance, une prise enregistrée à ce nombre de minutes de l'alerte garde l'horaire ; une prise plus tardive ou plus précoce fait compter la suite à partir d'elle. Avec 0, l'alerte suivante compte toujours à partir de l'heure exacte de la prise.\n\nL'alerte se répète au bout de 30 minutes. Seuls les administrateurs peuvent modifier ces valeurs."
   },
   "layout": {
     "home_a": "Aujourd'hui",
@@ -405,5 +417,11 @@
   },
   "update": {
     "restart": "Mise à jour incomplète : la page est en version {page}, mais le serveur est encore en {server}. Redémarrez Home Assistant (Paramètres › Système › Redémarrer) pour terminer."
+  },
+  "pdf": {
+    "title": "Historique des Médicaments",
+    "generated": "Créé le {when}",
+    "page": "Page {n} sur {m}",
+    "no_filters": "Toutes les entrées"
   }
 }

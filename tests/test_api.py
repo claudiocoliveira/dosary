@@ -173,3 +173,35 @@ def test_editing_a_dose_cannot_create_people_without_permission(ha, users, views
     mine = next(e for e in body["entries"] if e["logged_by"] == "Mia")
     assert ha.call(views.EntryView, "put", users["Mia"], {**DOSE, "person": "Someone new"}, mine["id"])[0] == 403
     assert ha.call(views.EntryView, "put", users["Mia"], {**DOSE, "medication": "New medicine"}, mine["id"])[0] == 403
+
+
+def test_everyone_chooses_their_own_language(ha, users, views):
+    status, _ = ha.call(views.LanguageView, "put", users["Mia"], {"language": "pt", "detected": "en-GB"})
+    assert status == 200
+    assert ha.rt.store.settings["user_languages"]["u3"] == {"choice": "pt", "detected": "en"}
+    assert ha.call(views.DataView, "get", users["Mia"])[1]["me"]["language"] == "pt"
+    assert ha.call(views.DataView, "get", users["Tom"])[1]["me"]["language"] == "auto"
+    assert "user_languages" not in ha.call(views.DataView, "get", users["Tom"])[1]["settings"]
+
+
+def test_bad_language_is_refused(ha, users, views):
+    assert ha.call(views.LanguageView, "put", users["Mia"], {"language": "xx"})[0] == 400
+    assert ha.call(views.LanguageView, "put", users["Mia"], ["pt"])[0] == 400
+    assert "u3" not in ha.rt.store.settings["user_languages"]
+
+
+def test_saving_settings_keeps_languages(ha, users, views):
+    ha.call(views.LanguageView, "put", users["Anna"], {"language": "de"})
+    body = copy.deepcopy(ha.rt.store.snapshot()["settings"])
+    body["user_languages"] = {"u2": {"choice": "fr"}}
+    assert ha.call(views.SettingsView, "put", users["Tom"], body)[0] == 200
+    assert ha.rt.store.settings["user_languages"]["u2"]["choice"] == "de"
+
+
+def test_language_of_an_account(ha, users, views):
+    ha.call(views.LanguageView, "put", users["Mia"], {"language": "auto", "detected": "it"})
+    ha.call(views.LanguageView, "put", users["Anna"], {"language": "fr", "detected": "it"})
+    assert ha.rt.language_of("u3") == "it"
+    assert ha.rt.language_of("u2") == "fr"
+    assert ha.rt.language_of("u1") == "en"
+    assert ha.rt.language() == "en"

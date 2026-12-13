@@ -54,16 +54,17 @@ def test_last_dose_is_suggested(open_panel):
 def test_delete_a_dose_asks_first(open_panel):
     p = open_panel("classic")
     p.tab("history")
-    total = p.count("#history .dose")
-    p.click("#history button[data-del]")
+    total = p.rows()
+    p.open_entry(0)
+    p.click("#histDetail button[data-del]")
     assert p.visible("#dialog")
     p.click("#dialogCancel")
     p.page.wait_for_timeout(200)
-    assert p.writes() == [] and p.count("#history .dose") == total
-    p.click("#history button[data-del]")
+    assert p.writes() == [] and p.rows() == total
+    p.click("#histDetail button[data-del]")
     p.click("#dialogOk")
     p.page.wait_for_timeout(300)
-    assert p.last()[0] == "DELETE" and p.count("#history .dose") == total - 1
+    assert p.last()[0] == "DELETE" and p.rows() == total - 1
 
 
 def test_export_downloads_only_the_filtered_entries(open_panel):
@@ -72,11 +73,12 @@ def test_export_downloads_only_the_filtered_entries(open_panel):
     p.q("#fMed").select_option("Paracetamol")
     p.page.wait_for_timeout(150)
     with p.page.expect_download() as info:
-        p.click("#exportCsv")
+        p.click("#exportBtn")
+        p.click('#exportMenu button[data-export="csv"]')
     text = open(info.value.path(), encoding="utf-8-sig", newline="").read()
     lines = [line for line in text.split("\r\n") if line]
     assert info.value.suggested_filename.endswith(".csv")
-    assert len(lines) == 1 + p.count("#history .dose")
+    assert len(lines) == 1 + p.rows()
     assert all("Paracetamol" in line for line in lines[1:])
     assert lines[0].count(";") == 8
 
@@ -84,11 +86,11 @@ def test_export_downloads_only_the_filtered_entries(open_panel):
 def test_period_filter(open_panel):
     p = open_panel("classic")
     p.tab("history")
-    total = p.count("#history .dose")
+    total = p.rows()
     p.q("#fPeriod").select_option("day")
     p.page.wait_for_timeout(150)
     assert p.visible("#fDay")
-    assert p.count("#history .dose") < total
+    assert p.rows() < total
 
 
 def test_remove_medication_asks_first(open_panel):

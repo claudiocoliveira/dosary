@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import logging
 from datetime import datetime, timedelta
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Callable
 
 from homeassistant.components import persistent_notification
 from homeassistant.core import Event, HomeAssistant
@@ -11,16 +11,14 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util, slugify
 
 from .const import (
-    ALERT_WINDOW_HOURS,
     DOMAIN,
     EVENT_ALERT,
     EVENT_UPDATED,
-    FIXED_TIME_TOLERANCE_HOURS,
     NAME,
     PANEL_URL,
     REPEAT_AFTER_MINUTES,
 )
-from .logic import DATE_FMT, doses_for, pending_alerts, same
+from .logic import DATE_FMT, doses_for, pending_alerts, same, window_hours
 
 if TYPE_CHECKING:
     from .runtime import Runtime
@@ -73,7 +71,7 @@ class AlertEngine:
         for r in store.settings["reminders"]:
             doses = doses_for(store.entries, r["person"], r["medication"], tz, include_skipped=True)
             for due, stage in pending_alerts(
-                r, doses, now, ALERT_WINDOW_HOURS, FIXED_TIME_TOLERANCE_HOURS, REPEAT_AFTER_MINUTES
+                r, doses, now, store.settings["timing"], REPEAT_AFTER_MINUTES
             ):
                 key = f"{r['id']}|{due.isoformat()}|{stage}"
                 if key in self._sent:
@@ -87,9 +85,10 @@ class AlertEngine:
             self._save()
 
     async def _alert(self, r: dict, due: datetime, stage: int) -> None:
-        t, lang = self.runtime.t, self.runtime.language()
+        t = self.runtime.t
         values = {"person": r["person"], "medication": r["medication"], "time": due.strftime("%H:%M")}
-        message = t(lang, "notifications.due" if stage == 0 else "notifications.overdue", **values)
+        key = "notifications.due" if stage == 0 else "notifications.overdue"
+        message = t(self.runtime.language(), key, **values)
 
         self.hass.bus.async_fire(EVENT_ALERT, {
             "person": r["person"],
@@ -100,12 +99,15 @@ class AlertEngine:
             "reminder_id": r["id"],
         })
         stamp = f"{r['id']}|{int(due.timestamp())}"
-        actions = [
-            {"action": f"{ACTION_TAKEN}|{stamp}", "title": t(lang, "notifications.taken_action")},
-            {"action": f"{ACTION_SKIPPED}|{stamp}", "title": t(lang, "notifications.skip_action")},
-        ]
+
+        def render(lang: str) -> tuple[str, list[dict]]:
+            return t(lang, key, **values), [
+                {"action": f"{ACTION_TAKEN}|{stamp}", "title": t(lang, "notifications.taken_action")},
+                {"action": f"{ACTION_SKIPPED}|{stamp}", "title": t(lang, "notifications.skip_action")},
+            ]
+
         skipped_by = {uid for uid, when in r.get("skips", {}).items() if when == due.strftime(DATE_FMT)}
-        await self.async_send(message, reminder_tag(r["id"]), actions, skip_users=skipped_by)
+        await self.async_send(render, reminder_tag(r["id"]), skip_users=skipped_by)
 
     def _mobile_targets(self) -> list[str]:
         return [
@@ -135,9 +137,8 @@ class AlertEngine:
 
     async def async_send(
         self,
-        message: str,
+        render: Callable[[str], tuple[str, list[dict] | None]],
         tag: str,
-        actions: list[dict] | None = None,
         speak: bool = True,
         skip_users: set[str] | None = None,
     ) -> list[str]:
@@ -154,6 +155,9 @@ class AlertEngine:
             if not self.hass.services.has_service("notify", service):
                 _LOGGER.warning("Service notify.%s does not exist", service)
                 continue
+            owner = phones.get(service, {}).get("user_id", "")
+            lang = self.runtime.language_of(owner) if owner else self.runtime.language()
+            message, actions = render(lang)
             data = {"title": title, "message": message}
             if service.startswith("mobile_app_"):
                 sound = settings.get("ios_sound") or "default"
@@ -195,7 +199,7 @@ class AlertEngine:
 
         if not sent and not skipped:
             persistent_notification.async_create(
-                self.hass, message, title=title, notification_id=tag.replace("-", "_")
+                self.hass, render(self.runtime.language())[0], title=title, notification_id=tag.replace("-", "_")
             )
         return sent
 
@@ -217,9 +221,11 @@ class AlertEngine:
     async def async_handle_action(self, event: Event) -> None:
         action = str(event.data.get("action", ""))
         if action.startswith(f"{ACTION_TEST}|"):
-            t, lang = self.runtime.t, self.runtime.language()
+            t = self.runtime.t
             key = "notifications.taken_action" if action.endswith("|taken") else "notifications.skip_action"
-            await self.async_send(t(lang, "notifications.test_pressed", button=t(lang, key)), "dosary-test", speak=False)
+            await self.async_send(
+                lambda lang: (t(lang, "notifications.test_pressed", button=t(lang, key)), None), "dosary-test", speak=False
+            )
             return
         if not action.startswith((f"{ACTION_TAKEN}|", f"{ACTION_SKIPPED}|")):
             return
@@ -236,7 +242,7 @@ class AlertEngine:
 
         tz = dt_util.get_default_time_zone()
         doses = doses_for(store.entries, reminder["person"], reminder["medication"], tz, include_skipped=True)
-        since = due - timedelta(hours=FIXED_TIME_TOLERANCE_HOURS)
+        since = due - timedelta(hours=window_hours(reminder, store.settings["timing"]))
         if any(d >= since for d in doses):
             await self._clear(reminder_tag(reminder_id))
             return

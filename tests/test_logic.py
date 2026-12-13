@@ -1,6 +1,7 @@
 import pytest
 
 from support import TZ, at
+from dosary.const import REPEAT_AFTER_MINUTES
 from dosary.logic import (
     InvalidInput,
     clean_dose,
@@ -10,6 +11,9 @@ from dosary.logic import (
     doses_for,
     ensure_names,
     follow_edited_dose,
+    TIMING_DEFAULTS,
+    clean_timing,
+    interval_anchor,
     pending_alerts,
     reminder_from_dose,
 )
@@ -57,7 +61,7 @@ class TestEntries:
 class TestSettings:
     def test_defaults(self):
         s = clean_settings(None)
-        assert s["language"] == "auto" and s["alarm_mode"] is True and s["people"] == []
+        assert "language" not in s and s["alarm_mode"] is True and s["people"] == [] and s["user_languages"] == {}
 
     def test_cleaning(self):
         s = clean_settings({
@@ -65,7 +69,7 @@ class TestSettings:
             "people": ["mia", "Anna", "MIA", ""],
             "medications": ["Zinc", {"name": "aspirin", "min_interval_h": 999, "max_per_day": 3}, {"name": "ZINC"}],
         })
-        assert s["language"] == "auto"
+        assert "language" not in s
         assert s["ios_sound"] == ""
         assert s["notify"] == ["sms"]
         assert s["people"] == ["Anna", "mia"]
@@ -97,8 +101,8 @@ class TestSettings:
 class TestFixedTimes:
     REMINDER = {"id": "r", "mode": "times", "times": ["08:00", "20:00"], "enabled": True}
 
-    def alerts(self, now, doses=(), **kw):
-        return pending_alerts({**self.REMINDER, **kw}, [at(d) for d in doses], at(now), 3, 2, 30)
+    def alerts(self, now, doses=(), timing=None, **kw):
+        return pending_alerts({**self.REMINDER, **kw}, [at(d) for d in doses], at(now), {**TIMING_DEFAULTS, **(timing or {})}, REPEAT_AFTER_MINUTES)
 
     def test_due_at_the_time(self):
         assert self.alerts("2026-12-06 08:00") == [(at("2026-12-06 08:00"), 0)]
@@ -109,12 +113,26 @@ class TestFixedTimes:
     def test_second_alert_after_30_minutes(self):
         assert self.alerts("2026-12-06 08:30") == [(at("2026-12-06 08:00"), 1)]
 
-    def test_window_closes_after_3_hours(self):
-        assert self.alerts("2026-12-06 11:00") == []
+    def test_window_closes_after_2_hours(self):
+        assert self.alerts("2026-12-06 09:59") == [(at("2026-12-06 08:00"), 1)]
+        assert self.alerts("2026-12-06 10:00") == []
+
+    def test_dose_after_the_time_closes_the_alert(self):
+        assert self.alerts("2026-12-06 08:40", ["2026-12-06 08:30"]) == []
+        assert self.alerts("2026-12-06 09:00", ["2026-12-06 08:30"], times=["08:00", "20:00"]) == []
+        assert self.alerts("2026-12-06 20:00", ["2026-12-06 08:30"], times=["08:00", "20:00"]) == [(at("2026-12-06 20:00"), 0)]
 
     def test_dose_in_the_2_hours_before_counts(self):
         assert self.alerts("2026-12-06 08:10", ["2026-12-06 06:30"]) == []
         assert self.alerts("2026-12-06 08:10", ["2026-12-06 05:30"]) == [(at("2026-12-06 08:00"), 0)]
+
+    def test_window_can_be_changed(self):
+        one = {"fixed_window_h": 1}
+        assert self.alerts("2026-12-06 08:59", timing=one) == [(at("2026-12-06 08:00"), 1)]
+        assert self.alerts("2026-12-06 09:00", timing=one) == []
+        assert self.alerts("2026-12-06 08:10", ["2026-12-06 06:30"], timing=one) == [(at("2026-12-06 08:00"), 0)]
+        assert self.alerts("2026-12-06 08:10", ["2026-12-06 07:00"], timing=one) == []
+        assert self.alerts("2026-12-06 11:59", timing={"fixed_window_h": 4}) == [(at("2026-12-06 08:00"), 1)]
 
     def test_yesterday_evening_still_alerts_after_midnight(self):
         assert self.alerts("2026-12-07 00:30", times=["23:00"]) == [(at("2026-12-06 23:00"), 1)]
@@ -128,8 +146,8 @@ class TestFixedTimes:
 class TestInterval:
     REMINDER = {"id": "r", "mode": "interval", "interval_h": 8, "enabled": True}
 
-    def alerts(self, now, doses, **kw):
-        return pending_alerts({**self.REMINDER, **kw}, [at(d) for d in doses], at(now), 3, 2, 30)
+    def alerts(self, now, doses, timing=None, **kw):
+        return pending_alerts({**self.REMINDER, **kw}, [at(d) for d in doses], at(now), {**TIMING_DEFAULTS, **(timing or {})}, REPEAT_AFTER_MINUTES)
 
     def test_counts_from_the_last_dose(self):
         assert self.alerts("2026-12-06 18:00", ["2026-12-06 02:00", "2026-12-06 10:00"]) == [(at("2026-12-06 18:00"), 0)]
@@ -147,7 +165,34 @@ class TestInterval:
         assert self.alerts("2027-12-06 10:00", ["2026-12-06 10:00"]) == [(at("2027-12-06 10:00"), 0)]
 
     def test_short_interval_alerts_the_oldest_open_slot(self):
-        assert self.alerts("2026-12-06 13:00", ["2026-12-06 09:00"], interval_h=0.5) == [(at("2026-12-06 10:30"), 1)]
+        assert self.alerts("2026-12-06 13:00", ["2026-12-06 09:00"], interval_h=0.5) == [(at("2026-12-06 12:30"), 1)]
+
+    def test_alert_stays_on_for_1_hour_by_default(self):
+        assert self.alerts("2026-12-06 18:59", ["2026-12-06 10:00"]) == [(at("2026-12-06 18:00"), 1)]
+        assert self.alerts("2026-12-06 19:00", ["2026-12-06 10:00"]) == []
+        assert self.alerts("2026-12-06 20:30", ["2026-12-06 10:00"], timing={"interval_window_h": 3}) == [(at("2026-12-06 18:00"), 1)]
+
+    def test_without_tolerance_counts_from_the_exact_dose(self):
+        doses = ["2026-12-06 11:30", "2026-12-06 19:36"]
+        assert self.alerts("2026-12-07 03:30", doses) == []
+        assert self.alerts("2026-12-07 03:36", doses) == [(at("2026-12-07 03:36"), 0)]
+
+    def test_dose_within_tolerance_keeps_the_schedule(self):
+        tol = {"interval_tolerance_min": 10}
+        assert self.alerts("2026-12-07 03:30", ["2026-12-06 11:30", "2026-12-06 19:36"], timing=tol) == [(at("2026-12-07 03:30"), 0)]
+        assert self.alerts("2026-12-07 03:30", ["2026-12-06 11:30", "2026-12-06 19:25"], timing=tol) == [(at("2026-12-07 03:30"), 0)]
+        assert self.alerts("2026-12-07 03:30", ["2026-12-06 11:30", "2026-12-06 19:40"], timing=tol) == [(at("2026-12-07 03:30"), 0)]
+
+    def test_dose_beyond_tolerance_moves_the_schedule(self):
+        tol = {"interval_tolerance_min": 10}
+        doses = ["2026-12-06 11:30", "2026-12-06 19:50"]
+        assert self.alerts("2026-12-07 03:30", doses, timing=tol) == []
+        assert self.alerts("2026-12-07 03:50", doses, timing=tol) == [(at("2026-12-07 03:50"), 0)]
+
+    def test_small_delays_do_not_add_up(self):
+        tol = {"interval_tolerance_min": 10}
+        doses = ["2026-12-06 03:30", "2026-12-06 11:38", "2026-12-06 19:38"]
+        assert self.alerts("2026-12-07 03:30", doses, timing=tol) == [(at("2026-12-07 03:30"), 0)]
 
     def test_stops_at_the_end_of_the_period(self):
         assert self.alerts("2026-12-06 18:00", ["2026-12-06 10:00"], ends_at="2026-12-06 18:00") == []
@@ -199,7 +244,7 @@ class TestNextAlertOverride:
     INTERVAL = {"id": "r", "mode": "interval", "interval_h": 8, "enabled": True}
 
     def alerts(self, reminder, now, doses=(), **kw):
-        return pending_alerts({**reminder, **kw}, [at(d) for d in doses], at(now), 3, 2, 30)
+        return pending_alerts({**reminder, **kw}, [at(d) for d in doses], at(now), TIMING_DEFAULTS, REPEAT_AFTER_MINUTES)
 
     def test_moved_time_replaces_the_next_fixed_time(self):
         moved = {"next_at": "2026-12-06 21:30", "next_from": "2026-12-06 15:00"}
@@ -234,3 +279,32 @@ class TestNextAlertOverride:
     def test_disabled_reminder_ignores_the_moved_time(self):
         moved = {"next_at": "2026-12-06 21:30", "next_from": "2026-12-06 15:00", "enabled": False}
         assert self.alerts(self.TIMES, "2026-12-06 21:30", **moved) == []
+
+
+class TestTiming:
+    def test_defaults(self):
+        assert clean_timing(None) == {"fixed_window_h": 2, "interval_window_h": 1, "interval_tolerance_min": 0}
+        assert clean_settings({})["timing"] == clean_timing(None)
+
+    def test_values_are_kept_within_limits(self):
+        assert clean_timing({"fixed_window_h": "1,5", "interval_window_h": 0.1, "interval_tolerance_min": 500}) == {
+            "fixed_window_h": 1.5, "interval_window_h": 0.5, "interval_tolerance_min": 60}
+        assert clean_timing({"fixed_window_h": "x", "interval_window_h": float("nan"), "interval_tolerance_min": "10.4"}) == {
+            "fixed_window_h": 2, "interval_window_h": 1, "interval_tolerance_min": 10}
+
+    def test_anchor(self):
+        from datetime import timedelta
+        step, tol = timedelta(hours=8), timedelta(minutes=10)
+        assert interval_anchor([], step, tol) is None
+        assert interval_anchor([at("2026-12-06 11:30"), at("2026-12-06 19:39")], step, tol) == at("2026-12-06 19:30")
+        assert interval_anchor([at("2026-12-06 11:30"), at("2026-12-06 19:39")], step, timedelta(0)) == at("2026-12-06 19:39")
+
+
+class TestUserLanguages:
+    def test_cleaning(self):
+        assert clean_settings({"user_languages": {
+            "u1": {"choice": "pt", "detected": "en"},
+            "u2": {"choice": "xx", "detected": "zz"},
+            "": {"choice": "pt"},
+            "u3": "pt",
+        }})["user_languages"] == {"u1": {"choice": "pt", "detected": "en"}, "u2": {"choice": "auto", "detected": ""}}

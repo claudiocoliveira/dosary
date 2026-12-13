@@ -168,3 +168,45 @@ def test_version_banner(open_panel):
     stale = open_panel(extra="&v=0.0.1-1")
     assert stale.visible("#updateBanner") and "0.0.1" in stale.q("#updateBanner").text_content()
     assert not open_panel().visible("#updateBanner")
+
+
+def test_medication_edit_closes_when_clicking_outside(open_panel):
+    p = open_panel("classic")
+    p.settings("meds")
+    p.click('button[data-medopen="Paracetamol"]')
+    assert p.count("#medSettings .med-item.open") == 1
+    p.click('#medSettings input[data-k="max_per_day"]')
+    assert p.count("#medSettings .med-item.open") == 1
+    p.click("#addMedName")
+    assert p.count("#medSettings .med-item.open") == 0
+
+
+def test_rename_is_saved_when_clicking_outside(open_panel):
+    p = open_panel("classic")
+    p.settings("meds")
+    p.click('button[data-medopen="Vitamin D"]')
+    p.q("#medSettings input[data-medname]").fill("Vitamin D3")
+    p.click("#setSeg")
+    p.page.wait_for_timeout(300)
+    assert p.last()[1] == "dosary/medications/rename" and p.last()[2]["to"] == "Vitamin D3"
+    assert p.count("#medSettings .med-item.open") == 0
+
+
+def test_opening_another_medication_switches(open_panel):
+    p = open_panel("classic")
+    p.settings("meds")
+    p.click('button[data-medopen="Paracetamol"]')
+    p.click('button[data-medopen="Vitamin D"]')
+    assert p.q("#medSettings .med-item.open input[data-medname]").input_value() == "Vitamin D"
+
+
+def test_person_edit_closes_when_clicking_outside(open_panel):
+    p = open_panel("classic")
+    p.settings("people")
+    p.click('[data-personopen="Mia"]')
+    assert p.count("#peopleSettings .med-item.open") == 1
+    p.click('#peopleSettings [data-rmperson="Mia"]')
+    p.click("#dialogCancel")
+    assert p.count("#peopleSettings .med-item.open") == 1
+    p.click("#setSeg")
+    assert p.count("#peopleSettings .med-item.open") == 0

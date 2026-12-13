@@ -162,3 +162,29 @@ def test_moved_next_alert_is_sent_at_the_new_time(engine_ha):
     engine_ha.run(engine_ha.rt.store.async_save_settings(settings))
     assert notifications(check(engine_ha, "2026-12-06 08:00")) == []
     assert len(notifications(check(engine_ha, "2026-12-06 09:15"))) == 2
+
+
+def test_alert_timing_from_settings(engine_ha):
+    store = engine_ha.rt.store
+    engine_ha.run(store.async_save_settings({
+        "people": ["Anna"], "notify": ["mobile_app_pixel_8"],
+        "timing": {"fixed_window_h": 2, "interval_window_h": 1, "interval_tolerance_min": 10},
+        "reminders": [{"id": "r2", "person": "Anna", "medication": "Paracetamol", "mode": "interval", "interval_h": 8}],
+    }))
+    engine_ha.run(store.async_add({**DOSE, "taken_at": "2026-12-06 11:30"}, "Tom"))
+    engine_ha.run(store.async_add({**DOSE, "taken_at": "2026-12-06 19:36"}, "Tom"))
+    assert len(notifications(check(engine_ha, "2026-12-07 03:30"))) == 1
+    assert notifications(check(engine_ha, "2026-12-07 04:31")) == []
+
+
+def test_each_phone_gets_its_owner_language(engine_ha):
+    setup(engine_ha, notify=("mobile_app_pixel_8", "mobile_app_iphone", "sms"))
+    engine_ha.run(engine_ha.rt.store.async_set_language("u2", "pt", ""))
+    engine_ha.rt.t = lambda lang, key, **k: f"{lang}:{key}"
+    calls = {c[1]: c[2] for c in notifications(check(engine_ha, "2026-12-06 08:00"))}
+    assert calls["mobile_app_iphone"]["message"] == "pt:notifications.due"
+    assert calls["mobile_app_iphone"]["data"]["actions"][0]["title"] == "pt:notifications.taken_action"
+    assert calls["mobile_app_pixel_8"]["message"] == "en:notifications.due"
+    assert calls["sms"]["message"] == "en:notifications.due"
+    event = [e for e in engine_ha.bus.events if e[0] == EVENT_ALERT][0][1]
+    assert event["message"] == "en:notifications.due"

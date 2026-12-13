@@ -17,6 +17,8 @@ MAX_NAME = 80
 LANGUAGE_CHOICES = ("auto", "de", "en", "es", "fr", "it", "pt")
 STATUSES = ("taken", "skipped")
 MAX_NOTES = 200
+TIMING_DEFAULTS = {"fixed_window_h": 2.0, "interval_window_h": 1.0, "interval_tolerance_min": 0}
+TIMING_LIMITS = {"fixed_window_h": (0.5, 6.0), "interval_window_h": (0.5, 6.0), "interval_tolerance_min": (0, 60)}
 DOSE_UNITS = ("mg", "g", "mcg", "ml", "drops", "tablets", "capsules", "sachets", "puffs", "iu")
 
 
@@ -195,23 +197,53 @@ def _clean_reminders(values) -> list[dict]:
     return reminders
 
 
+def clean_timing(raw) -> dict:
+    raw = raw if isinstance(raw, dict) else {}
+    out = {}
+    for key, default in TIMING_DEFAULTS.items():
+        low, high = TIMING_LIMITS[key]
+        try:
+            value = float(str(raw.get(key, default)).replace(",", "."))
+        except ValueError:
+            value = default
+        if not math.isfinite(value):
+            value = default
+        value = min(max(value, low), high)
+        out[key] = int(round(value)) if key == "interval_tolerance_min" else round(value * 4) / 4
+    return out
+
+
+def clean_user_languages(raw) -> dict[str, dict[str, str]]:
+    if not isinstance(raw, dict):
+        return {}
+    out: dict[str, dict[str, str]] = {}
+    for uid, value in raw.items():
+        uid = str(uid).strip()
+        if not uid or len(uid) > 64 or not isinstance(value, dict):
+            continue
+        choice = value.get("choice") if value.get("choice") in LANGUAGE_CHOICES else "auto"
+        detected = value.get("detected") if value.get("detected") in LANGUAGE_CHOICES[1:] else ""
+        out[uid] = {"choice": choice, "detected": detected}
+    return out
+
+
 def clean_settings(raw) -> dict:
     raw = raw if isinstance(raw, dict) else {}
-    language = raw.get("language") if raw.get("language") in LANGUAGE_CHOICES else "auto"
     ios_sound = str(raw.get("ios_sound") or "").strip()
     if not SOUND_RE.match(ios_sound):
         ios_sound = ""
     notify = raw.get("notify")
     notify = sorted({str(s) for s in notify if SERVICE_RE.match(str(s)) and str(s) not in HIDDEN_NOTIFY}) if isinstance(notify, list) else []
     return {
-        "language": language,
         "alarm_mode": bool(raw.get("alarm_mode", True)),
+        "timing": clean_timing(raw.get("timing")),
         "ios_sound": ios_sound,
         "notify": notify,
         "people": (people := _unique_names(raw.get("people"))),
         "medications": _clean_medications(raw.get("medications")),
         "reminders": _clean_reminders(raw.get("reminders")),
         "permissions": clean_permissions(raw.get("permissions")),
+        "user_languages": clean_user_languages(raw.get("user_languages")),
         "person_info": clean_person_info(raw.get("person_info"), people),
     }
 
@@ -280,34 +312,47 @@ def next_override(reminder: dict, doses: list[datetime], tz) -> tuple[datetime, 
     return at, since
 
 
+def window_hours(reminder: dict, timing: dict) -> float:
+    return timing["interval_window_h"] if reminder.get("mode") == "interval" else timing["fixed_window_h"]
+
+
+def interval_anchor(doses: list[datetime], step: timedelta, tolerance: timedelta) -> datetime | None:
+    anchor = None
+    for d in doses:
+        if anchor is not None and abs(d - (anchor + step)) <= tolerance:
+            anchor = anchor + step
+        else:
+            anchor = d
+    return anchor
+
+
 def pending_alerts(
     reminder: dict,
     doses: list[datetime],
     now: datetime,
-    window_h: float,
-    tolerance_h: float,
+    timing: dict,
     repeat_min: float,
 ) -> list[tuple[datetime, int]]:
     if not reminder.get("enabled", True):
         return []
+    window_h = window_hours(reminder, timing)
     override = next_override(reminder, doses, now.tzinfo)
     if override:
         at, since = override
         if at <= now < at + timedelta(hours=window_h):
             return [(at, 1 if now >= at + timedelta(minutes=repeat_min) else 0)]
         if reminder["mode"] == "interval":
-            return _scheduled_alerts(reminder, [at], now, window_h, tolerance_h, repeat_min)
-        regular = _scheduled_alerts(reminder, doses, now, window_h, tolerance_h, repeat_min)
+            return _scheduled_alerts(reminder, [at], now, timing, repeat_min)
+        regular = _scheduled_alerts(reminder, doses, now, timing, repeat_min)
         return [(due, stage) for due, stage in regular if not since <= due <= at]
-    return _scheduled_alerts(reminder, doses, now, window_h, tolerance_h, repeat_min)
+    return _scheduled_alerts(reminder, doses, now, timing, repeat_min)
 
 
 def _scheduled_alerts(
     reminder: dict,
     doses: list[datetime],
     now: datetime,
-    window_h: float,
-    tolerance_h: float,
+    timing: dict,
     repeat_min: float,
 ) -> list[tuple[datetime, int]]:
     until = reminder.get("until")
@@ -324,7 +369,7 @@ def _scheduled_alerts(
         except ValueError:
             ends_at = None
 
-    window = timedelta(hours=window_h)
+    window = timedelta(hours=window_hours(reminder, timing))
     dues: list[datetime] = []
 
     if reminder["mode"] == "interval":
@@ -332,13 +377,12 @@ def _scheduled_alerts(
         if not past:
             return []
         step = timedelta(hours=reminder["interval_h"])
-        due = past[-1] + step
+        due = interval_anchor(past, step, timedelta(minutes=timing["interval_tolerance_min"])) + step
         if due + window <= now:
             due += step * (math.floor((now - window - due) / step) + 1)
         if due <= now < due + window:
             dues.append(due)
     else:
-        tolerance = timedelta(hours=tolerance_h)
         for offset in (-1, 0):
             day = now.date() + timedelta(days=offset)
             for t in reminder["times"]:
@@ -346,7 +390,7 @@ def _scheduled_alerts(
                 due = datetime.combine(day, time(hh, mm), tzinfo=now.tzinfo)
                 if not (due <= now < due + window):
                     continue
-                if any(due - tolerance <= d <= now for d in doses):
+                if any(due - window <= d <= now for d in doses):
                     continue
                 dues.append(due)
 

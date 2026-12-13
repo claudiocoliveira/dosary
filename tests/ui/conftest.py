@@ -73,6 +73,23 @@ class Panel:
         w = self.writes()
         return w[-1] if w else None
 
+    def rows(self):
+        return self.count("#history .h-row")
+
+    def open_entry(self, index=0):
+        self.q("#history .h-row").nth(index).click()
+        self.page.wait_for_timeout(100)
+
+    def editable_entries(self):
+        found = 0
+        for i in range(self.rows()):
+            self.open_entry(i)
+            if self.count("#histDetail button[data-edit]"):
+                found += 1
+            if self.visible("#histDetail .pane-close"):
+                self.click("#histDetail .pane-close")
+        return found
+
     def toast(self):
         return self.q("#toast").text_content() or ""
 

@@ -39,7 +39,7 @@ def _reminders_core(reminders: list[dict]) -> list[dict]:
 def settings_change_error(old: dict, new: dict, perms: set[str], own_services: set[str]) -> str | None:
     if "admin" in perms:
         return None
-    for key in ("language", "alarm_mode", "ios_sound", "people"):
+    for key in ("alarm_mode", "ios_sound", "timing", "people"):
         if old.get(key) != new.get(key):
             return "forbidden"
     if old.get("medications") != new.get("medications") and "meds" not in perms:

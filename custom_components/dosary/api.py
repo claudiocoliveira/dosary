@@ -8,8 +8,8 @@ from aiohttp import web
 from homeassistant.components.http import HomeAssistantView
 from homeassistant.core import HomeAssistant
 
-from .const import DOMAIN, EVENT_UPDATED, VERSION
-from .logic import DATE_FMT, InvalidInput, clean_entry, clean_reminder_request, clean_settings, same
+from .const import DOMAIN, EVENT_UPDATED, LANGUAGES, VERSION
+from .logic import DATE_FMT, LANGUAGE_CHOICES, InvalidInput, clean_entry, clean_reminder_request, clean_settings, same
 from .permissions import clean_permissions, effective, has_admin, settings_change_error
 
 
@@ -69,6 +69,11 @@ class DataView(_Base):
         return self.json(await full_payload(self.hass, rt, request.get("hass_user")))
 
 
+def _my_language(rt, user) -> dict[str, str]:
+    value = rt.store.settings.get("user_languages", {}).get(user.id if user else "", {})
+    return {"language": value.get("choice", "auto"), "detected": value.get("detected", "")}
+
+
 async def full_payload(hass: HomeAssistant, rt, user) -> dict:
     accounts: dict[str, str] = {}
     targets = {}
@@ -88,7 +93,7 @@ async def full_payload(hass: HomeAssistant, rt, user) -> dict:
         key=lambda x: x["name"].casefold(),
     )
     payload = {**rt.store.snapshot(), "version": VERSION, "targets": targets, "profiles": profiles,
-               "me": {"id": user.id if user else "", "perms": sorted(perms)}}
+               "me": {"id": user.id if user else "", "perms": sorted(perms), **_my_language(rt, user)}}
     if "admin" in perms:
         active = await rt.async_users()
         ids, admins = {u.id for u in active}, {u.id for u in active if u.is_admin}
@@ -192,6 +197,24 @@ class SettingsView(_Base):
         return self._ok(rt)
 
 
+class LanguageView(_Base):
+    url = "/api/dosary/language"
+    name = "api:dosary:language"
+
+    async def put(self, request: web.Request) -> web.Response:
+        rt = self._runtime()
+        if not rt:
+            return self._unavailable()
+        user, _, _ = await self._allowed(request, rt)
+        body = await self._body(request)
+        if user is None or not isinstance(body, dict) or body.get("language") not in LANGUAGE_CHOICES:
+            return self._error(rt, "bad_request", HTTPStatus.BAD_REQUEST)
+        detected = str(body.get("detected") or "").split("-")[0].lower()
+        await rt.store.async_set_language(user.id, body["language"], detected if detected in LANGUAGES else "")
+        self.hass.async_create_task(rt.engine.async_check())
+        return self.json(await full_payload(self.hass, rt, user))
+
+
 class TestView(_Base):
     url = "/api/dosary/test"
     name = "api:dosary:test"
@@ -203,12 +226,11 @@ class TestView(_Base):
         _, _, denied = await self._allowed(request, rt, "alerts")
         if denied:
             return denied
-        t, lang = rt.t, rt.language()
-        actions = [
+        t = rt.t
+        sent = await rt.engine.async_send(lambda lang: (t(lang, "notifications.test"), [
             {"action": "DOSARY_TEST|taken", "title": t(lang, "notifications.taken_action")},
             {"action": "DOSARY_TEST|skipped", "title": t(lang, "notifications.skip_action")},
-        ]
-        sent = await rt.engine.async_send(t(lang, "notifications.test"), "dosary-test", actions)
+        ]), "dosary-test")
         return self.json({"sent_to": sent})
 
 
@@ -336,4 +358,4 @@ class PermissionsView(_Base):
         return self.json(await full_payload(self.hass, rt, user))
 
 
-VIEWS = [DataView, EntriesView, EntryView, SettingsView, TestView, SkipView, RenameMedicationView, PersonView, PermissionsView]
+VIEWS = [DataView, EntriesView, EntryView, SettingsView, LanguageView, TestView, SkipView, RenameMedicationView, PersonView, PermissionsView]

@@ -50,7 +50,14 @@ class Runtime:
         return {s for s, t in self.engine.targets().items() if t["user_id"] == user_id}
 
     def language(self) -> str:
-        return resolve_language(self.store.settings.get("language"), self.hass.config.language)
+        return resolve_language(None, self.hass.config.language)
+
+    def language_of(self, user_id: str) -> str:
+        value = self.store.settings.get("user_languages", {}).get(user_id or "", {})
+        choice = value.get("choice", "auto")
+        if choice != "auto":
+            return resolve_language(choice, None)
+        return resolve_language(None, value.get("detected") or self.hass.config.language)
 
     async def async_update_panel(self) -> None:
         title = NAME

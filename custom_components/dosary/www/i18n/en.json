@@ -50,7 +50,7 @@
   },
   "history": {
     "title": "History",
-    "export": "Export to Excel",
+    "export": "Export",
     "all_people": "Everyone",
     "empty": "No doses logged yet",
     "more": "Show More",
@@ -76,7 +76,14 @@
     "f_clear": "Clear Filters",
     "count": "{n} entries",
     "count_one": "1 entry",
-    "no_match": "No entries match these filters"
+    "no_match": "No entries match these filters",
+    "filters": "Filters",
+    "export_csv": "Excel (.csv)",
+    "export_pdf": "PDF",
+    "details": "Details",
+    "pick": "Choose an entry to see its details.",
+    "when": "When",
+    "see": "See Results ({n})"
   },
   "time": {
     "just_now": "just now",
@@ -157,13 +164,17 @@
     "people_title": "People",
     "people_empty": "No people yet",
     "new_person": "New person",
-    "language_hint": "Automatic follows each person's Home Assistant language. The choice also applies to notifications.",
+    "language_hint": "Changes only your account, on all your devices, including your notifications. Automatic follows the language of your Home Assistant profile.",
     "sound_android_value": "Set on each phone",
     "sound_ios_value": "Set here",
     "alarm_toggle": "Alarm Mode",
     "account": "{name}'s account",
     "general": "General",
-    "users_title": "Users"
+    "users_title": "Users",
+    "timing_title": "Alert Timing",
+    "fixed_window": "Fixed times: margin before and after (hours)",
+    "interval_window": "Regular intervals: alert stays on for (hours)",
+    "interval_tolerance": "Regular intervals: tolerance (minutes)"
   },
   "toast": {
     "load_failed": "Could not load: {error}",
@@ -305,7 +316,8 @@
     "limits": "Optional safety checks for each medication. Minimum interval: the hours that must pass between two doses for the same person. Maximum in 24 hours: the number of doses the same person can take in a day. When a dose exceeds a limit, the page warns and asks for confirmation, but never blocks the entry. Empty means no check. Use the values from the patient leaflet or a doctor, as they depend on the person and the dose.",
     "alarm": "When on, alerts can be heard even with the phone on silent or vibrate. On Android, the alert is read aloud at the maximum alarm volume, which then returns to its previous level; the notification keeps its own sound from the \"Dosary\" category. On iPhone, alerts are critical alerts: allow Critical Alerts for the Home Assistant app in Settings, Notifications. On Samsung phones, Do Not Disturb can still silence the alert: add Home Assistant to the exceptions of that mode. When off, alerts follow the phone's normal sound.",
     "users": "Administrator: everything, including users, people, language and sound. Log doses: includes correcting or deleting the entries the account logged itself. Edit history: correct or delete any entry. Medications: add, rename, remove and set limits. Reminders: create, change and delete reminders. Own alerts: choose which of their own devices receive alerts and skip alerts just for themselves. There must always be at least one administrator. New accounts start with Log doses and Own alerts. Home Assistant administrators are always Dosary administrators.",
-    "times": "Write each time with a dot, a colon or just digits: 7.30, 7:30, 7h30 or 730 become 07:30, and 20 becomes 20:00. Separate several times with commas or spaces, for example 7.30, 13, 20."
+    "times": "Write each time with a dot, a colon or just digits: 7.30, 7:30, 7h30 or 730 become 07:30, and 20 becomes 20:00. Separate several times with commas or spaces, for example 7.30, 13, 20.\n\nA dose logged within the margin set in Settings (2 hours by default) before or after a time counts for it. The alert repeats after 30 minutes and stops when the margin ends.",
+    "timing": "Fixed times: a dose logged within this margin before or after a time counts for it, and the alert stops when the margin ends. The next alert stays at the next fixed time.\n\nRegular intervals: the alert stays on for this time after it rings and then stops. With a tolerance, a dose logged within that many minutes of the alert keeps the schedule; a later or earlier dose moves the next alert to count from it. With 0, the next alert always counts from the exact time of the dose.\n\nThe alert repeats after 30 minutes. Only admins can change these values."
   },
   "layout": {
     "home_a": "Today",
@@ -405,5 +417,11 @@
   },
   "update": {
     "restart": "Update not finished: the page is version {page} but the server is still {server}. Restart Home Assistant (Settings › System › Restart) to finish."
+  },
+  "pdf": {
+    "title": "Medication History",
+    "generated": "Created on {when}",
+    "page": "Page {n} of {m}",
+    "no_filters": "All entries"
   }
 }

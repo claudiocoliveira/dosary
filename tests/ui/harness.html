@@ -21,7 +21,7 @@ const db = {
     { id: "e6", taken_at: ago(2), person: "Tom", medication: "Amoxicillin", dose_amount: "500", dose_unit: "mg", status: "taken", notes: "", logged_by: "Tom" },
   ],
   settings: {
-    language: "auto", ios_sound: "", alarm_mode: true,
+    ios_sound: "", alarm_mode: true,
     notify: ["mobile_app_pixel_8", "mobile_app_iphone"],
     people: ["Anna", "Mia", "Tom"],
     medications: [
@@ -53,7 +53,7 @@ const same = (a, b) => a.toLowerCase() === b.toLowerCase();
 const snap = () => JSON.parse(JSON.stringify(db));
 const who = () => {
   const me = window.__users[0];
-  const out = { me: { id: "u1", perms: me.perms }, profiles, version: params.get("server") || undefined };
+  const out = { me: { id: "u1", perms: me.perms, language: window.__myLanguage.choice, detected: window.__myLanguage.detected }, profiles, version: params.get("server") || undefined };
   if (me.perms.includes("admin")) out.users = JSON.parse(JSON.stringify(window.__users));
   return out;
 };
@@ -62,6 +62,7 @@ const ensure = (p, m) => {
   if (!db.settings.medications.some((x) => same(x.name, m))) db.settings.medications.push({ name: m, min_interval_h: 0, max_per_day: 0 });
 };
 window.__calls = [];
+window.__myLanguage = { choice: params.get("mylang") || "auto", detected: (params.get("detected") ?? (params.get("lang") || "en")) };
 window.hass = {
   user: { id: "u1", name: "Tom", is_admin: true },
   language: params.get("lang") || "en",
@@ -102,6 +103,10 @@ window.hass = {
       const r = db.settings.reminders.find((x) => x.id === skip[1]);
       if (method === "POST") r.skips.u1 = body.at; else delete r.skips.u1;
       return { ...snap(), account: "Tom", devices: ["Tom's Pixel"] };
+    }
+    if (path === "dosary/language") {
+      window.__myLanguage = { choice: body.language, detected: body.detected || "" };
+      return { ...snap(), ...who() };
     }
     if (path === "dosary/settings") {
       const info = db.settings.person_info;

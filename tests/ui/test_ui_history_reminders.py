@@ -1,21 +1,21 @@
 def test_history_filters(open_panel):
     p = open_panel("classic")
     p.tab("history")
-    total = p.count("#history .dose")
+    total = p.rows()
     p.q("#fMed").select_option("Paracetamol")
     p.page.wait_for_timeout(150)
-    assert 0 < p.count("#history .dose") < total
+    assert 0 < p.rows() < total
     p.q("#fMed").select_option("")
     p.q("#fStatus").select_option("skipped")
     p.page.wait_for_timeout(150)
-    assert p.count("#history .dose") == 1
+    assert p.rows() == 1
     p.click("#fClear")
     p.q("#fNotes").fill("fever")
     p.page.wait_for_timeout(200)
-    assert p.count("#history .dose") == 1
+    assert p.rows() == 1
     p.click("#fClear")
     p.click('button.chip[data-filter="Mia"]')
-    assert p.count("#history .dose") == 2
+    assert p.rows() == 2
 
 
 def test_editing_a_skipped_dose(open_panel):
@@ -23,6 +23,7 @@ def test_editing_a_skipped_dose(open_panel):
     p.el("el._startEdit(el._data.entries.find((e) => e.status === 'skipped').id)")
     p.page.wait_for_timeout(200)
     assert p.visible(".editing-bar") and p.visible("#markTaken") and p.visible("#cancelEdit")
+    assert p.q("#cancelEdit").evaluate("b => b.closest('.save-row') !== null")
     p.click("#markTaken")
     p.click("#save")
     p.accept_warning()

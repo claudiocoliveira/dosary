@@ -42,9 +42,9 @@
 | 👨‍👩‍👧 **Built for families** | Everyone logs from their own phone, and each account can skip an alert just for itself. |
 | 🔐 **Permissions** | Choose what each Home Assistant account can do: log doses, edit the history, manage medications, reminders or their own alerts. |
 | 🛡️ **Safety checks** | Optional minimum interval and daily maximum per medication, with a warning before logging. |
-| 📒 **History** | Filter by person, medication, status, period or notes, edit any entry and export to Excel. |
+| 📒 **History** | Filter by person, medication, status, period or notes, see the details of each entry, edit it and export to Excel or PDF. |
 | 🎨 **Five layouts** | Timeline, By Person, Step by Step, Weekly and Classic, chosen on each device. |
-| 🌍 **Six languages** | English, Portuguese, Spanish, French, Italian and German, also used in the notifications. |
+| 🌍 **Six languages** | English, Portuguese, Spanish, French, Italian and German. Each account chooses its own, and its notifications follow it. |
 | 🏠 **Local and private** | No cloud and no database: two plain files in your Home Assistant folder, included in backups. |
 
 ## 🎨 Layouts
@@ -88,12 +88,24 @@ The page appears in the sidebar as **Dosary**, including in the Home Assistant a
 
 Choose which devices receive alerts in **Settings › General › Alert Destinations**. Each device is listed with its name in Home Assistant and the account it belongs to; to change a name, rename the device in **Settings › Devices & services** in Home Assistant.
 
-- **At fixed times** (for example 08:00, 20:00): alerts at that time unless a dose was logged in the 2 hours before. On a phone keyboard without a colon, type 7.30, 7h30 or 730 for 07:30, and 20 for 20:00.
-- **Every X hours**: alerts X hours after the last logged dose. Logging a dose, taken or not, moves the next alert automatically, and editing the time of a dose moves it too.
+- **At fixed times** (for example 08:00, 20:00): the alert rings at that time and stops 2 hours later. A dose logged up to 2 hours before or after the time counts for it, and the next alert stays at the next fixed time. On a phone keyboard without a colon, type 7.30, 7h30 or 730 for 07:30, and 20 for 20:00.
+- **Every X hours**: alerts X hours after the last logged dose and stops 1 hour later. Logging a dose, taken or not, moves the next alert automatically, and editing the time of a dose moves it too.
 - **Remind Next Doses**: a switch when logging that creates an every-X-hours reminder for N days, counting from that dose.
 - **Second alert**: if nothing is logged 30 minutes later, one more alert is sent.
 - **Edit**: change a reminder, or move only its next alert to another time. Fixed-time reminders then return to their usual times; every-X-hours reminders count from the moved alert until a dose is logged. **Restore Schedule** undoes the change.
 - **Skip Next Alert**: silences only the next alert, and only on the phones of the account that pressed it. Turning a reminder off applies to everyone.
+
+### ⏱️ Alert timing
+
+Admins can change these values in **Settings › General › Alert Timing**:
+
+| Setting | Default | What it does |
+|---|---|---|
+| Fixed times: margin before and after | 2 hours | A dose logged this long before or after a fixed time counts for it, and the alert stops when the margin ends. |
+| Regular intervals: alert stays on for | 1 hour | How long an every-X-hours alert stays on after it rings. |
+| Regular intervals: tolerance | 0 minutes | A dose logged within this many minutes of the alert keeps the schedule. Outside it, the next alert counts from the dose. |
+
+For example, with an alert every 8 hours at 19:30 and a tolerance of 10 minutes, a dose at 19:36 keeps the next alert at 03:30. A dose at 19:50 moves it to 03:50. With 0, the next alert always counts from the exact time of the dose.
 
 ### 🔊 Sound
 
@@ -111,7 +123,7 @@ Every alert fires an event you can use in your own automations (SMS, speakers, l
 | `medication` | Medication name |
 | `due` | Scheduled time (ISO 8601) |
 | `kind` | `due` (it is time) or `overdue` (still not logged 30 minutes later) |
-| `message` | Ready-to-send text, in the chosen language |
+| `message` | Ready-to-send text, in the Home Assistant language |
 | `reminder_id` | Reminder identifier |
 
 ```yaml
@@ -132,7 +144,7 @@ In **Settings › Users**, an administrator chooses what each Home Assistant acc
 
 | Permission | Allows |
 | --- | --- |
-| **Administrator** | Everything, including users, people, language and sound |
+| **Administrator** | Everything, including users, people, alert timing and sound |
 | **Log doses** | Log doses, and correct or delete the entries the account logged itself |
 | **Edit history** | Correct or delete any entry |
 | **Medications** | Add, rename, remove and set limits |
@@ -157,13 +169,18 @@ Only administrators add, remove or link people. An account linked to a person ca
   <img src="docs/images/history.png" alt="History with filters" width="88%">
 </p>
 
-Filter by person, medication, taken or not taken, period and text in the notes. **Export to Excel** downloads only the filtered entries as a CSV file.
+- **List**: entries grouped by day, newest first, with the medication and dose, the person and the note each on their own line. On a computer it becomes a table with the filters on the left and the details on the right.
+- **Filters**: by person, medication, taken or not taken, period and text in the notes. On a phone, the people stay on top and the other filters open from the **Filters** button, which shows how many are active.
+- **Details**: tap an entry to see who took it, when, the dose, the note and who logged it, with **Edit** and **Delete** for accounts allowed to change it.
+- **Export**: choose **Excel (.csv)** or **PDF**. Both include only the filtered entries; the PDF is made on the device, with a header that lists the filters used.
 
 Medications are managed in **Settings › Medications**, with a search box once the list grows. When adding one, you can set its minimum interval and daily maximum straight away, or leave them empty for no limit. Each one can be renamed; the new name is used everywhere, including past doses and reminders. Renaming to a name already in use merges the two, after confirmation.
 
 ## 🌍 Languages
 
-**Settings › General › Language**: **Automatic** follows each user's Home Assistant language, or choose Deutsch, English, Español, Français, Italiano or Português for everyone. The choice also applies to the notifications.
+**Settings › General › Language**: every account chooses its own language, and it applies on all of its devices. **Automatic** follows the language of the account's Home Assistant profile. Notifications on each phone use the language of the account that phone belongs to.
+
+Texts that belong to no account, such as the Home Assistant notification shown when no destination is chosen, the `message` of the `dosary_alert` event (for example, for SMS) and error messages, use the Home Assistant language.
 
 Translations live in `custom_components/dosary/www/i18n/`, one file per language. To add one, copy `en.json`, translate the values (keep the `{placeholders}`) and add its code to `LANGUAGES` in `const.py`, `LANGUAGE_CHOICES` in `logic.py` and `LANGUAGES` in `www/dosary-panel.js`. Corrections are welcome through a [translation issue](https://github.com/claudiocoliveira/dosary/issues/new/choose).
 
@@ -172,7 +189,7 @@ Translations live in `custom_components/dosary/www/i18n/`, one file per language
 | File | Content |
 | --- | --- |
 | `/config/dosary/doses.csv` | Logged doses (`;` separated, opens in Excel) |
-| `/config/dosary/settings.json` | Language, people and their photos, medications, reminders, alert destinations and permissions |
+| `/config/dosary/settings.json` | People and their photos, medications, reminders, alert destinations, alert timing, permissions and each account's language |
 
 CSV columns: `id`, `taken_at` (`YYYY-MM-DD HH:MM`, local time), `person`, `medication`, `dose_amount`, `dose_unit`, `status` (`taken` or `skipped`), `notes`, `logged_by`.
 
@@ -203,7 +220,7 @@ All endpoints require a logged-in Home Assistant user.
 Every push runs two sets of automated tests on GitHub:
 
 - **Server** (`tests/`): validation, reminders and alerts, files, permissions, people, the HTTP API and the translations, against a small stand-in for Home Assistant.
-- **Page** (`tests/ui/`): every layout, logging and undoing doses, safety warnings, history filters, deleting and exporting, reminders, settings, photos, permissions, and that every screen size and language fits, in a real browser against a test page.
+- **Page** (`tests/ui/`): every layout, logging and undoing doses, safety warnings, history filters, details, deleting, exporting to Excel and PDF, each account's language, reminders, settings, photos, permissions, and that every screen size and language fits, in a real browser against a test page.
 
 To run them locally:
 

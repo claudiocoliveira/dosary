@@ -11,7 +11,7 @@ import uuid
 from homeassistant.core import HomeAssistant
 
 from .const import CSV_FILE, DATA_DIR, SETTINGS_FILE
-from .logic import InvalidInput, _name, clean_avatar, clean_entry, clean_settings, clean_skips, follow_edited_dose, ensure_names, reminder_from_dose, same
+from .logic import InvalidInput, _name, clean_avatar, clean_entry, clean_settings, clean_skips, clean_user_languages, follow_edited_dose, ensure_names, reminder_from_dose, same
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -77,6 +77,7 @@ class DoseStore:
     def snapshot(self) -> dict:
         settings = copy.deepcopy(self.settings)
         settings.pop("permissions", None)
+        settings.pop("user_languages", None)
         return {"entries": copy.deepcopy(self.entries), "settings": settings}
 
     async def async_add(self, data, user: str, reminder: tuple[float, float] | None = None) -> dict:
@@ -126,7 +127,15 @@ class DoseStore:
                 r["skips"] = dict(current.get(r["id"], {}))
             clean["permissions"] = copy.deepcopy(self.settings.get("permissions", {}))
             clean["person_info"] = copy.deepcopy(self.settings.get("person_info", {}))
+            clean["user_languages"] = copy.deepcopy(self.settings.get("user_languages", {}))
             self.settings = clean_settings(clean)
+            await self.hass.async_add_executor_job(self._write_all)
+
+    async def async_set_language(self, user_id: str, choice: str, detected: str) -> None:
+        async with self.lock:
+            languages = dict(self.settings.get("user_languages", {}))
+            languages[user_id] = {"choice": choice, "detected": detected}
+            self.settings["user_languages"] = clean_user_languages(languages)
             await self.hass.async_add_executor_job(self._write_all)
 
     async def async_set_permissions(self, perms: dict[str, list[str]]) -> None:
