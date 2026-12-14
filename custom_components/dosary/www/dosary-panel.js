@@ -2252,8 +2252,8 @@ class DosaryPanel extends HTMLElement {
     const endDate = this.$("rUntil").value || "";
     const endTime = this.$("rUntilTime").value || "";
     if (endTime && !endDate) { this._toast(this.t("toast.end_needs_date")); return; }
-    const until = endTime ? "" : endDate;
-    const endsAt = endDate && endTime ? `${endDate} ${endTime}` : "";
+    const until = "";
+    const endsAt = endDate ? `${endDate} ${endTime || DAY_END}` : "";
     const r = editing
       ? { ...editing, person, medication, mode, times: [], interval_h: 0 }
       : { id: Date.now().toString(36), person, medication, mode, enabled: true, until, ends_at: endsAt, times: [], interval_h: 0 };
@@ -2301,7 +2301,7 @@ class DosaryPanel extends HTMLElement {
     this.$("rTimes").value = (r.times || []).join(", ");
     this.$("rInterval").value = r.interval_h || "";
     const endDate = r.ends_at ? r.ends_at.slice(0, 10) : r.until || "";
-    const endTime = r.ends_at ? r.ends_at.slice(11, 16) : "";
+    const endTime = r.ends_at && r.ends_at.slice(11, 16) !== DAY_END ? r.ends_at.slice(11, 16) : "";
     this._remUntilShown = `${endDate}|${endTime}`;
     this.$("rUntil").value = endDate;
     this.$("rUntilTime").value = endTime;
@@ -2373,7 +2373,9 @@ class DosaryPanel extends HTMLElement {
       const schedule = r.mode === "times"
         ? this.t("reminders.at", { times: r.times.join(", ") })
         : this.t("reminders.every", { interval: this._fmtDuration(r.interval_h) });
-      const until = r.ends_at
+      const until = r.ends_at && r.ends_at.endsWith(DAY_END)
+        ? `, ${this.t("reminders.until_short", { date: this._fmtShortDate(parseTakenAt(r.ends_at)) })}`
+        : r.ends_at
         ? `, ${this.t("reminders.until_when", { when: this._fmtWhen(parseTakenAt(r.ends_at)) })}`
         : r.until ? `, ${this.t("reminders.until_short", { date: this._fmtShortDate(new Date(r.until + "T00:00")) })}` : "";
       return `<div class="rem ${r.enabled ? "" : "off"}${r.id === this._remEdit ? " editing" : ""}">
@@ -3011,6 +3013,7 @@ class DosaryPanel extends HTMLElement {
 }
 
 const LAYOUTS = ["auto", "classic", "a", "b", "c", "d"];
+const DAY_END = "23:59";
 const FORM_IDLE_MS = 5 * 60 * 1000;
 const ACCENTS = ["theme", "green", "yellow", "red", "blue"];
 const WIDE = 1000;

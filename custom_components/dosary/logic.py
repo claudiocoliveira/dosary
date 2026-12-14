@@ -19,6 +19,7 @@ STATUSES = ("taken", "skipped")
 MAX_NOTES = 200
 TIMING_DEFAULTS = {"fixed_window_h": 2.0, "interval_window_h": 1.0, "interval_tolerance_min": 0}
 TIMING_LIMITS = {"fixed_window_h": (0.5, 6.0), "interval_window_h": (0.5, 6.0), "interval_tolerance_min": (0, 60)}
+DAY_END = "23:59"
 DOSE_UNITS = ("mg", "g", "mcg", "ml", "drops", "tablets", "capsules", "sachets", "puffs", "iu")
 
 
@@ -169,6 +170,9 @@ def _clean_reminders(values) -> list[dict]:
                 datetime.strptime(ends_at, DATE_FMT)
         except ValueError:
             ends_at = ""
+        if until and not ends_at:
+            ends_at = f"{until} {DAY_END}"
+        until = ""
         skips = clean_skips(r.get("skips"))
         next_at, next_from = (str(r.get(k) or "").strip() for k in ("next_at", "next_from"))
         try:

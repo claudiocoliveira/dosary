@@ -232,7 +232,7 @@ def test_reminder_end_date_only(open_panel):
     p.click("#addReminder")
     p.page.wait_for_timeout(300)
     r = [x for x in p.last()[2]["reminders"] if x["id"] == "r3"][0]
-    assert r["until"] == "2026-12-10" and r["ends_at"] == ""
+    assert r["until"] == "" and r["ends_at"] == "2026-12-10 23:59"
 
 
 def test_reminder_end_time_needs_a_date(open_panel):
@@ -263,3 +263,25 @@ def test_dose_at_the_end_time_is_the_last_one(open_panel, end, expected):
     nxt = p.el(f"""(() => {{ const r = el._data.settings.reminders.find((x) => x.id === 'r2'); r.ends_at = '{end}';
         const d = el._nextDue(r); return d ? String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') : null; }})()""")
     assert nxt == expected
+
+
+
+def test_end_date_only_is_shown_as_a_date(open_panel):
+    p = open_panel("classic")
+    p.el("(el._data.settings.reminders.find((r) => r.id === 'r1').ends_at = '2026-12-10 23:59', el._renderReminders(), true)")
+    p.tab("reminders")
+    assert "until 10 Dec" in p.q('.rem:has(button[data-editrem="r1"])').text_content()
+    p.click('button[data-editrem="r1"]')
+    assert p.q("#rUntil").input_value() == "2026-12-10" and p.q("#rUntilTime").input_value() == ""
+
+
+def test_interval_reminder_stops_at_the_end_of_the_day(open_panel):
+    p = open_panel("classic")
+    nxt = p.el("""(() => { const r = el._data.settings.reminders.find((x) => x.id === 'r1'); r.ends_at = '2026-12-09 23:59';
+        el._data.entries.push({ id: 'zz', person: 'Mia', medication: 'Ibuprofen syrup', taken_at: '2026-12-09 11:30', status: 'taken' });
+        const a = el._nextDue(r); r.ends_at = '2026-12-09 19:00'; const b = el._nextDue(r);
+        el._data.entries.push({ id: 'zz2', person: 'Mia', medication: 'Ibuprofen syrup', taken_at: '2026-12-09 17:00', status: 'taken' });
+        r.ends_at = '2026-12-09 23:59'; const c = el._nextDue(r);
+        const f = (d) => d ? String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') : null;
+        return [f(a), f(b), f(c)]; })()""")
+    assert nxt == ["19:30", None, None]

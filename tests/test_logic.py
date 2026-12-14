@@ -315,3 +315,27 @@ class TestUserLanguages:
             "": {"choice": "pt"},
             "u3": "pt",
         }})["user_languages"] == {"u1": {"choice": "pt", "detected": "en"}, "u2": {"choice": "auto", "detected": ""}}
+
+
+
+class TestEndOfDay:
+    def test_date_only_end_becomes_the_end_of_that_day(self):
+        s = clean_settings({"people": ["Anna"], "reminders": [
+            {"person": "Anna", "medication": "Paracetamol", "mode": "interval", "interval_h": 8, "until": "2026-12-06"},
+            {"person": "Anna", "medication": "Paracetamol", "mode": "times", "times": ["08:00"], "until": "2026-12-06", "ends_at": "2026-12-06 10:00"},
+        ]})
+        first, second = s["reminders"]
+        assert (first["until"], first["ends_at"]) == ("", "2026-12-06 23:59")
+        assert (second["until"], second["ends_at"]) == ("", "2026-12-06 10:00")
+
+    def test_interval_stops_at_the_end_of_the_day(self):
+        r = {"enabled": True, "mode": "interval", "interval_h": 8, "times": [], "until": "", "ends_at": "2026-12-06 23:59"}
+        run = lambda now: pending_alerts(r, [at("2026-12-06 10:00")], at(now), TIMING_DEFAULTS, REPEAT_AFTER_MINUTES)
+        assert run("2026-12-06 18:00") == [(at("2026-12-06 18:00"), 0)]
+        assert run("2026-12-07 02:00") == []
+
+    def test_last_minute_of_the_day_counts(self):
+        r = {"enabled": True, "mode": "times", "interval_h": 0, "times": ["23:59"], "until": "", "ends_at": "2026-12-06 23:59"}
+        run = lambda now: pending_alerts(r, [], at(now), TIMING_DEFAULTS, REPEAT_AFTER_MINUTES)
+        assert run("2026-12-06 23:59") == [(at("2026-12-06 23:59"), 0)]
+        assert run("2026-12-07 23:59") == []
