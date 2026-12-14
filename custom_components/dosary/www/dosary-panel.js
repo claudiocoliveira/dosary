@@ -7,7 +7,7 @@ const DEFAULT_LANGUAGE = "en";
 const UNITS = ["mg", "g", "mcg", "ml", "drops", "tablets", "capsules", "sachets", "puffs", "iu"];
 const PERSON_COLORS = ["#23705D", "#7A4E9E", "#B4572E", "#2F6DA8", "#A23E63", "#6B7A1F", "#8A5A1C", "#2E7F86"];
 const I18N_BASE = new URL("./i18n/", import.meta.url);
-const PAGE_VERSION = "1.19.0";
+const PAGE_VERSION = "1.19.1";
 const URL_VERSION = (new URL(import.meta.url).searchParams.get("v") || "").split("-")[0];
 
 const STYLE = `
@@ -170,6 +170,7 @@ const STYLE = `
   .ticket .notice { font-size: 14px; color: var(--amber); background: var(--amber-soft); border-radius: 10px; padding: 10px 12px; }
   .ticket .notice:empty { display: none; }
   .save-row { display: grid; gap: 8px; }
+  .save-row .btn { line-height: 1.15; }
   .save-row #cancelEdit { display: none; background: var(--surface); }
   .is-editing .save-row #cancelEdit { display: block; }
   @media (min-width: 760px) {
@@ -177,8 +178,7 @@ const STYLE = `
     .is-editing .save-row #cancelEdit { order: -1; }
     .is-editing .save-row .btn { min-height: 54px; height: 100%; }
   }
-  .sheet .is-editing .editing-bar:not(.has-action) { display: none; }
-  .sheet .editing-bar #editingText { display: none; }
+  .sheet .is-editing .editing-bar { display: none; }
   .btn {
     min-height: 54px; border: 0; border-radius: 14px; cursor: pointer;
     padding: 0 22px; font-size: 18px; font-weight: 650;
@@ -622,9 +622,9 @@ class DosaryPanel extends HTMLElement {
 
   _resetForm() {
     this._form = {
-      person: this._lsGet("dosary.lastPerson"),
+      person: "",
       newPerson: false,
-      medication: this._lsGet("dosary.lastMedication"),
+      medication: "",
       newMedication: false,
       amount: "",
       unit: "mg",
@@ -906,7 +906,7 @@ class DosaryPanel extends HTMLElement {
         <section id="tab-log">
           <div class="split">
             <div class="panel" id="formPanel">
-              <div class="editing-bar"><span id="editingText">${t("form.editing")}</span><span class="bar-actions"><button class="btn" id="markTaken" hidden>${t("form.mark_taken")}</button></span></div>
+              <div class="editing-bar"><span id="editingText">${t("form.editing")}</span></div>
               <div class="step">
                 <span class="step-label" id="lblWho">${t("form.who")}</span>
                 <div class="chips" id="personChips" role="group" aria-labelledby="lblWho"></div>
@@ -1247,7 +1247,6 @@ class DosaryPanel extends HTMLElement {
     this.$("remindEvery").addEventListener("input", () => { this._form.remindEvery = this.$("remindEvery").value.trim(); this._renderTicket(); });
     this.$("remindDays").addEventListener("input", () => { this._form.remindDays = this.$("remindDays").value.trim(); this._renderTicket(); });
     this.$("cancelEdit").addEventListener("click", () => this._stopEdit());
-    this.$("markTaken").addEventListener("click", () => { this._form.status = "taken"; this._form.doseTouched = false; this._suggestDose(); this._renderLog(); });
 
     const onPerson = (e) => {
       const b = e.target.closest("button[data-filter]");
@@ -1442,10 +1441,8 @@ class DosaryPanel extends HTMLElement {
     this.$("unit").value = f.unit;
     this.$("formPanel").classList.toggle("is-editing", !!f.editing);
     this.$("editingText").textContent = this.t(f.status === "skipped" ? "form.editing_skipped" : "form.editing");
-    this.$("markTaken").hidden = f.status !== "skipped";
-    this.$("formPanel").querySelector(".editing-bar").classList.toggle("has-action", f.status === "skipped");
     if (this._sheetOpen) this.$("sheetTitle").textContent = this.t(f.editing ? (f.status === "skipped" ? "form.editing_skipped" : "form.editing") : "layout.log_dose");
-    this.$("save").textContent = this.t(f.editing ? "form.save_edit" : "form.save");
+    this.$("save").textContent = this.t(f.editing ? (f.status === "skipped" ? "form.save_taken" : "form.save_edit") : "form.save");
     this._renderLastDose();
     this._renderRecent();
     this._renderDoseHint();
@@ -1695,7 +1692,16 @@ class DosaryPanel extends HTMLElement {
     this._renderRemindHint();
     const warning = person && medication && !isNaN(d) ? this._doseWarning(person, medication, d) : "";
     this.$("notice").textContent = warning;
-    this.$("save").disabled = this._busy;
+    this.$("save").disabled = this._busy || !this._formValid();
+  }
+
+  _formValid() {
+    const f = this._form;
+    if (!this._person() || !this._medication() || isNaN(this._whenDate())) return false;
+    const amount = (f.amount || "").replace(",", ".");
+    if (amount && !(Number(amount) > 0)) return false;
+    if (f.remindOn && !f.editing && !this._remindValues().valid) return false;
+    return true;
   }
 
   _doseWarning(person, medication, when) {
@@ -1723,7 +1729,7 @@ class DosaryPanel extends HTMLElement {
   }
 
   async _save() {
-    if (this._busy) return;
+    if (this._busy || !this._formValid()) return;
     const person = this._person();
     const medication = this._medication();
     if (!person) { this._toast(this.t("toast.need_person")); return; }
@@ -1741,7 +1747,7 @@ class DosaryPanel extends HTMLElement {
     const body = {
       person, medication, taken_at: `${toDateStr(d)} ${toTimeStr(d)}`,
       dose_amount: amount, dose_unit: amount ? this._form.unit : "",
-      notes: this._form.notes.trim(), status: this._form.status || "taken",
+      notes: this._form.notes.trim(), status: "taken",
     };
     const withReminder = this._form.remindOn && !this._form.editing;
     if (withReminder) body.reminder = { interval_h: rv.every, days: rv.days };
@@ -1753,12 +1759,10 @@ class DosaryPanel extends HTMLElement {
       const data = editing
         ? await this._api("PUT", `entries/${encodeURIComponent(editing)}`, body)
         : await this._api("POST", "entries", body);
-      this._lsSet("dosary.lastPerson", person);
-      this._lsSet("dosary.lastMedication", medication);
       this._toast(editing ? this._editedToast(data, person, medication) : this.t(withReminder ? "toast.logged_with_reminder" : "toast.logged", { medication, person, time: toTimeStr(d) }));
       this._resetForm();
-      this._form.person = person;
-      this._form.medication = medication;
+      this._form.person = "";
+      this._form.medication = "";
       this._busy = false;
       if (this._sheetOpen) this._closeSheet(true);
       if (this._c && this._lay === "c") this._c = { step: 1 };
@@ -1768,7 +1772,7 @@ class DosaryPanel extends HTMLElement {
       this._toast(this.t("toast.not_saved", { error: this._errMsg(err) }));
     } finally {
       this._busy = false;
-      if (this._built) this.$("save").disabled = false;
+      if (this._built) this._renderTicket();
     }
   }
 
@@ -1784,6 +1788,7 @@ class DosaryPanel extends HTMLElement {
     };
     if (!this._people().some((p) => same(p, e.person))) { this._form.newPerson = true; }
     if (!this._medNames().some((m) => same(m, e.medication))) { this._form.newMedication = true; }
+    if (this._form.status === "skipped" && !this._form.amount) this._suggestDose();
     if (this._isNew()) { if (this._formInline()) this._tab("home", true); }
     else this._tab("log", true);
     this._renderLog();
@@ -1890,17 +1895,75 @@ class DosaryPanel extends HTMLElement {
     return null;
   }
 
+  _windowH(r) {
+    const timing = this._timing();
+    return r.mode === "interval" ? timing.interval_window_h : timing.fixed_window_h;
+  }
+
+  _dosedBetween(r, from, to) {
+    const a = toTakenAt(from), b = toTakenAt(to);
+    return this._data.entries.some((e) => same(e.person, r.person) && same(e.medication, r.medication) && e.taken_at >= a && e.taken_at <= b);
+  }
+
+  _lateDue(r) {
+    if (!r.enabled) return null;
+    const now = new Date();
+    const win = this._windowH(r) * 3600000;
+    const mine = this._mySkip(r);
+    const ok = (d) => d && d <= now && now - d < win && !(mine && toTakenAt(d) === mine)
+      && (!r.ends_at || d < parseTakenAt(r.ends_at)) && (!r.until || toDateStr(d) <= r.until);
+    const moved = this._override(r);
+    if (moved) return ok(moved) ? moved : null;
+    if (r.mode === "interval") {
+      const due = this._nextAfterDose(r);
+      return ok(due) ? due : null;
+    }
+    const found = [];
+    for (const off of [-1, 0]) {
+      for (const tm of r.times) {
+        const d = new Date(now); d.setDate(d.getDate() + off);
+        const [hh, mm] = tm.split(":").map(Number);
+        d.setHours(hh, mm, 0, 0);
+        if (ok(d) && !this._dosedBetween(r, new Date(d.getTime() - win), now)) found.push(d);
+      }
+    }
+    return found.sort((a, b) => a - b)[0] || null;
+  }
+
+  _late() {
+    return this._settings.reminders
+      .map((r) => ({ r, due: this._lateDue(r), late: true }))
+      .filter((x) => x.due)
+      .sort((a, b) => a.due - b.due || byName(a.r.person, b.r.person));
+  }
+
+  _missedToday() {
+    const now = new Date();
+    const today = toDateStr(now);
+    const out = [];
+    for (const r of this._settings.reminders) {
+      if (!r.enabled || r.mode === "interval") continue;
+      const win = this._windowH(r) * 3600000;
+      for (const tm of r.times) {
+        const [hh, mm] = tm.split(":").map(Number);
+        const d = new Date(now); d.setHours(hh, mm, 0, 0);
+        if (toDateStr(d) !== today || now - d < win) continue;
+        const before = toTakenAt(new Date(d.getTime() - win));
+        if (!this._data.entries.some((e) => same(e.person, r.person) && same(e.medication, r.medication) && e.taken_at < before)) continue;
+        if (!this._dosedBetween(r, new Date(d.getTime() - win), new Date(d.getTime() + win))) out.push({ r, at: d, missed: true });
+      }
+    }
+    return out;
+  }
+
   _renderUpcoming() {
-    const limit = Date.now() + 86400000;
-    const items = this._settings.reminders
-      .map((r) => ({ r, due: this._nextDue(r) }))
-      .filter((x) => x.due && x.due.getTime() <= limit)
-      .sort((a, b) => a.due - b.due);
-    this.$("upcomingList").innerHTML = items.length ? items.map(({ r, due }) => `
-      <div class="upcoming">
+    const items = [...this._late(), ...this._dueSoon(24)];
+    this.$("upcomingList").innerHTML = items.length ? items.map(({ r, due, late }) => `
+      <div class="upcoming${late ? " late" : ""}">
         <span class="t">${toTimeStr(due)}</span>
         <div>${esc(this.t("reminders.for", { medication: r.medication, person: r.person }))}
-          ${this._daysAgo(due) !== 0 ? `<div class="d">${esc(this._dayLabel(due))}</div>` : ""}</div>
+          ${late ? `<div class="d late-text">${esc(this.t("layout.late_for", { when: this._fmtDuration((Date.now() - due) / 3600000) }))}</div>`
+            : this._daysAgo(due) !== 0 ? `<div class="d">${esc(this._dayLabel(due))}</div>` : ""}</div>
       </div>`).join("") : `<div class="empty">${esc(this.t("today.no_upcoming"))}</div>`;
   }
 
@@ -2640,7 +2703,6 @@ class DosaryPanel extends HTMLElement {
       if (patch.new_name !== undefined) {
         if (same(this._form.person || "", name)) this._form.person = res.name;
         if (same(this._filter || "", name)) this._filter = res.name;
-        if (same(this._lsGet("dosary.lastPerson") || "", name)) this._lsSet("dosary.lastPerson", res.name);
         this._personOpen = res.name;
       }
       this._apply(res);
@@ -2975,6 +3037,13 @@ const LAYOUT_STYLE = `
   .next-card .go { border: 0; background: var(--primary); color: var(--primary-ink); }
   .next-card .skip { border: 1px solid currentColor; background: transparent; color: inherit; opacity: .9; }
   .next-card.none { background: var(--sunk); color: var(--muted); font-weight: 600; }
+  .next-card .nc-item { display: grid; gap: 12px; }
+  .next-card .nc-item + .nc-item { border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent); padding-top: 12px; }
+  .upcoming .late-text { color: var(--amber); font-weight: 600; }
+  .late-tag { display: inline-block; margin: 4px 0 2px; padding: 2px 9px; border-radius: 999px; background: var(--amber-soft); color: var(--amber); font-size: 12px; font-weight: 600; vertical-align: 2px; }
+  :host(:not(.dark):not(.lay-c)) .next-card .late-tag { background: #3A2E12; color: #F2C14E; }
+  .next-card .nc-more { justify-self: start; background: none; border: 0; padding: 4px 0; color: inherit; opacity: .85; font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
+  .next-card .nc-after { margin: 0; padding-top: 10px; border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent); font-size: 14px; opacity: .75; }
   .avatar.lg { width: 44px; height: 44px; font-size: 16px; }
 
   .ha { display: grid; gap: 18px; align-items: start; }
@@ -2986,6 +3055,10 @@ const LAYOUT_STYLE = `
   .ha-line .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--primary); margin-top: 5px; flex: none; box-sizing: border-box; }
   .ha-line .dot.miss { background: none; border: 2px solid var(--amber); }
   .ha-line .dot.plan { background: none; border: 2px dashed var(--primary); }
+  .ha-line .dot.late { background: var(--amber-soft); border: 2px solid var(--amber); }
+  .ha-line .dot.missed { background: none; border: 2px solid var(--muted); }
+  .ha-line li.late .s { color: var(--amber); font-weight: 600; }
+  .ha-line li.missed .m, .ha-line li.missed .t { color: var(--muted); }
   .ha-line .rl { flex: 1; width: 2px; background: var(--line); min-height: 18px; }
   .ha-line li:last-child .rl { display: none; }
   .ha-line .body { padding-bottom: 16px; min-width: 0; }
@@ -3001,7 +3074,7 @@ const LAYOUT_STYLE = `
   @media (min-width: ${WIDE}px) {
     .ha { grid-template-columns: minmax(0, 1fr) minmax(360px, 440px); gap: 28px; }
     .ha-cta { display: none; }
-    .inline-form { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 20px; position: sticky; top: 116px; max-height: calc(100vh - 132px); overflow-y: auto; }
+    .inline-form { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 20px; }
   }
   @media (max-width: ${WIDE - 1}px) { .inline-form { display: none; } }
 
@@ -3016,6 +3089,7 @@ const LAYOUT_STYLE = `
   .hb-card .n { margin-top: auto; font-size: 20px; font-weight: 800; overflow-wrap: anywhere; }
   .hb-card .l { font-size: 14px; color: var(--muted); font-weight: 600; overflow-wrap: anywhere; }
   .hb-card .nx { font-size: 13px; font-weight: 700; color: var(--ink); }
+  .hb-card .nx.late { color: var(--amber); }
   .hb-card .pg { height: 7px; border-radius: 4px; background: var(--surface); overflow: hidden; }
   .hb-card .pg i { display: block; height: 100%; background: var(--c); border-radius: 4px; }
   .hb-head { --c: var(--primary); display: flex; align-items: center; gap: 14px; border-radius: 26px; padding: 16px; background: color-mix(in srgb, var(--c) 14%, var(--surface)); }
@@ -3023,6 +3097,7 @@ const LAYOUT_STYLE = `
   .hb-meds { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
   .hb-med { border: 1px solid var(--line); border-radius: 22px; padding: 16px; display: grid; gap: 12px; background: var(--surface); }
   .hb-med.due { border: 2px solid var(--primary); }
+  .hb-med.late { border-color: var(--amber); }
   .hb-med .m { margin: 0; font-size: 18px; font-weight: 800; overflow-wrap: anywhere; }
   .hb-med .s { margin: 2px 0 0; font-size: 14px; color: var(--muted); }
   .hb-med .acts { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
@@ -3072,11 +3147,13 @@ const LAYOUT_STYLE = `
   .hd-dot { width: var(--dot, 20px); height: var(--dot, 20px); box-sizing: border-box; border-radius: 50%; border: 0; padding: 0; cursor: pointer; background: var(--primary); }
   .hd-dot.miss { background: none; border: 2px solid var(--amber); }
   .hd-dot.plan { background: none; border: 2px dashed var(--muted); cursor: default; }
+  .hd-dot.late { background: var(--amber-soft); border: 2px solid var(--amber); cursor: default; }
   .hd-legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; color: var(--muted); align-items: center; }
   .hd-legend span { display: inline-flex; gap: 6px; align-items: center; }
   .hd-legend i { width: 12px; height: 12px; border-radius: 50%; background: var(--primary); display: inline-block; box-sizing: border-box; }
   .hd-legend i.miss { background: none; border: 2px solid var(--amber); }
   .hd-legend i.plan { background: none; border: 2px dashed var(--muted); }
+  .hd-legend i.late { background: var(--amber-soft); border: 2px solid var(--amber); }
   .hd-side { display: grid; gap: 18px; }
   @media (min-width: ${WIDE}px) {
     .hd { grid-template-columns: minmax(0, 1fr) minmax(330px, 400px); }
@@ -3192,8 +3269,6 @@ const LayoutMixin = {
         notes: (opts.notes || "").trim(), status: "taken",
       });
       const added = data.entries.find((e) => !before.has(e.id));
-      this._lsSet("dosary.lastPerson", person);
-      this._lsSet("dosary.lastMedication", medication);
       this._apply(data);
       const r = this._settings.reminders.find((x) => x.mode === "interval" && x.enabled && same(x.person, person) && same(x.medication, medication));
       const due = r && this._nextDue(r);
@@ -3231,26 +3306,44 @@ const LayoutMixin = {
   _dueSoon(hours = 24) {
     const limit = Date.now() + hours * 3600000;
     return this._settings.reminders
+      .filter((r) => !(r.mode === "interval" && this._lateDue(r)))
       .map((r) => ({ r, due: this._nextDue(r) }))
       .filter((x) => x.due && x.due.getTime() <= limit)
-      .sort((a, b) => a.due - b.due);
+      .sort((a, b) => a.due - b.due || byName(a.r.person, b.r.person));
   },
 
-  _nextCard() {
-    const n = this._dueSoon(24)[0];
-    if (!n) return `<div class="next-card none">${esc(this.t("today.no_upcoming"))}</div>`;
-    const { r, due } = n;
+  _cardItem(x) {
+    const { r, due, late } = x;
     const dose = this._suggestFor(r.person, r.medication);
     const doseTxt = dose.amount ? ` ${this._doseText(dose.amount, dose.unit)}` : "";
     const sub = r.mode === "interval" ? this.t("reminders.every", { interval: this._fmtDuration(r.interval_h) }) : this.t("reminders.at", { times: r.times.join(", ") });
-    return `<section class="next-card" aria-label="${esc(this.t("today.upcoming"))}">
-      <div class="row"><p class="lbl">${esc(this.t("layout.next_in", { when: this._ago(due) }))}</p><p class="big">${toTimeStr(due)}</p></div>
+    const tag = late ? `<span class="late-tag">${esc(this.t("layout.late_for", { when: this._fmtDuration((Date.now() - due) / 3600000) }))}</span>` : "";
+    return `<div class="nc-item${late ? " late" : ""}">
       <div class="what">${this._av(r.person, "avatar lg")}
-        <div><p class="m">${esc(r.medication + doseTxt)}</p><p class="s">${esc(r.person)} · ${esc(sub)}</p></div></div>
+        <div><p class="m">${esc(r.medication + doseTxt)}</p>${tag}<p class="s">${esc(r.person)} · ${esc(sub)}</p></div></div>
       <div class="btns">
-        <button class="go" data-quick-p="${esc(r.person)}" data-quick-m="${esc(r.medication)}">${esc(this.t("layout.give_now"))}</button>
+        <button class="go" data-open="1" data-open-p="${esc(r.person)}" data-open-m="${esc(r.medication)}">${esc(this.t("layout.give_now"))}</button>
         <button class="skip" data-skip-r="${esc(r.id)}" data-skip-at="${toTakenAt(due)}">${esc(this.t("layout.skip_this"))}</button>
-      </div></section>`;
+      </div></div>`;
+  },
+
+  _nextCard() {
+    const late = this._late();
+    const soon = this._dueSoon(24);
+    if (!late.length && !soon.length) return `<div class="next-card none">${esc(this.t("today.no_upcoming"))}</div>`;
+    const group = late.length ? late : soon.filter((x) => toTakenAt(x.due) === toTakenAt(soon[0].due));
+    const limit = this._ncAll ? group.length : 3;
+    const label = late.length
+      ? this.t("layout.due_now")
+      : this.t(group.length > 1 ? "layout.next_many_in" : "layout.next_in", { when: this._ago(group[0].due) });
+    const after = late.length && soon.length ? soon[0] : null;
+    const more = group.length - limit;
+    return `<section class="next-card${late.length ? " has-late" : ""}" aria-label="${esc(this.t("today.upcoming"))}">
+      <div class="row"><p class="lbl">${esc(label)}</p><p class="big">${toTimeStr(group[0].due)}</p></div>
+      ${group.slice(0, limit).map((x) => this._cardItem(x)).join("")}
+      ${more > 0 ? `<button class="nc-more" data-ncall="1">${esc(this.t("layout.see_more", { n: more }))}</button>` : ""}
+      ${after ? `<p class="nc-after">${esc(this.t("layout.after", { time: toTimeStr(after.due), medication: after.r.medication, person: after.r.person }))}${soon.filter((x) => toTakenAt(x.due) === toTakenAt(after.due)).length > 1 ? ` ${esc(this.t("layout.and_more", { n: soon.filter((x) => toTakenAt(x.due) === toTakenAt(after.due)).length - 1 }))}` : ""}</p>` : ""}
+    </section>`;
   },
 
   _renderHome() {
@@ -3267,18 +3360,24 @@ const LayoutMixin = {
     const today = toDateStr(new Date());
     const items = this._sorted().filter((e) => e.taken_at.startsWith(today)).map((e) => ({ at: parseTakenAt(e.taken_at), e }));
     for (const { r, due } of this._dueSoon(24)) if (toDateStr(due) === today) items.push({ at: due, r });
+    for (const { r, due } of this._late()) items.push({ at: due, r, late: true });
+    for (const x of this._missedToday()) items.push(x);
     return items.sort((a, b) => b.at - a.at);
   },
 
   _renderA() {
     const items = this._todayItems();
-    const done = items.filter((x) => x.e).length, todo = items.length - done;
+    const done = items.filter((x) => x.e).length, todo = items.filter((x) => x.r && !x.missed).length;
     const now = new Date();
     const date = now.toLocaleDateString(this._locale, { weekday: "long", day: "numeric", month: "long" });
     const li = items.map((x) => {
       if (x.r) {
-        return `<li class="plan"><span class="t">${toTimeStr(x.at)}</span><span class="rail"><span class="dot plan"></span><span class="rl"></span></span>
-          <div class="body"><p class="m">${esc(x.r.medication)} · ${esc(x.r.person)}</p><p class="s">${esc(this.t("layout.planned"))}</p></div><span></span></li>`;
+        const kind = x.late ? "late" : x.missed ? "missed" : "plan";
+        const status = x.late
+          ? this.t("layout.late_until", { time: toTimeStr(new Date(x.at.getTime() + this._windowH(x.r) * 3600000)) })
+          : this.t(x.missed ? "layout.not_logged" : "layout.planned");
+        return `<li class="${kind}"><span class="t">${toTimeStr(x.at)}</span><span class="rail"><span class="dot ${kind}"></span><span class="rl"></span></span>
+          <div class="body"><p class="m">${esc(x.r.medication)} · ${esc(x.r.person)}</p><p class="s">${esc(status)}</p></div><span></span></li>`;
       }
       const e = x.e, skipped = e.status === "skipped";
       const dose = !skipped && e.dose_amount ? ` ${this._doseText(e.dose_amount, e.dose_unit)}` : "";
@@ -3302,11 +3401,13 @@ const LayoutMixin = {
     const person = this._bPerson && this._people().find((p) => same(p, this._bPerson));
     if (person) return this._renderBPerson(person);
     this._bPerson = "";
-    const next = this._dueSoon(24)[0];
-    const banner = next ? `<button class="hb-banner" data-bperson="${esc(next.r.person)}"><span style="flex:1"><strong>${esc(this.t("layout.b_next", { person: next.r.person, time: toTimeStr(next.due) }))}</strong><span>${esc(next.r.medication)} · ${esc(this._ago(next.due))}</span></span><span aria-hidden="true">›</span></button>` : "";
+    const lateAll = this._late();
+    const next = lateAll[0] || this._dueSoon(24)[0];
+    const banner = next ? `<button class="hb-banner${next.late ? " late" : ""}" data-bperson="${esc(next.r.person)}"><span style="flex:1"><strong>${esc(this.t("layout.b_next", { person: next.r.person, time: toTimeStr(next.due) }))}</strong><span>${esc(next.r.medication)} · ${esc(next.late ? this.t("layout.late_for", { when: this._fmtDuration((Date.now() - next.due) / 3600000) }) : this._ago(next.due))}</span></span><span aria-hidden="true">›</span></button>` : "";
     const cards = this._people().map((p) => {
       const last = this._lastFor(p);
-      const mine = this._dueSoon(48).find((x) => same(x.r.person, p));
+      const mineLate = lateAll.find((x) => same(x.r.person, p));
+      const mine = mineLate || this._dueSoon(48).find((x) => same(x.r.person, p));
       let progress = "";
       if (mine && mine.r.mode === "interval") {
         const lastM = this._lastFor(p, mine.r.medication);
@@ -3320,7 +3421,7 @@ const LayoutMixin = {
         ${this._av(p, "av")}
         <span class="n">${esc(p)}</span>
         <span class="l">${last ? esc(`${last.medication} · ${this._ago(parseTakenAt(last.taken_at))}`) : esc(this.t("layout.nothing_yet"))}</span>
-        ${progress}${mine ? `<span class="nx">${esc(this.t("layout.next_at", { time: toTimeStr(mine.due) }))}</span>` : ""}
+        ${progress}${mine ? `<span class="nx${mine.late ? " late" : ""}">${esc(this.t(mine.late ? "layout.late_since" : "layout.next_at", { time: toTimeStr(mine.due) }))}</span>` : ""}
       </button>`;
     }).join("");
     const hour = new Date().getHours();
@@ -3338,15 +3439,17 @@ const LayoutMixin = {
     const recent = this._sorted().filter((e) => same(e.person, p));
     const meds = [];
     const add = (m) => { if (m && !meds.some((x) => same(x, m))) meds.push(m); };
+    this._late().filter((x) => same(x.r.person, p)).forEach((x) => add(x.r.medication));
     this._dueSoon(72).filter((x) => same(x.r.person, p)).forEach((x) => add(x.r.medication));
     this._settings.reminders.filter((r) => r.enabled && same(r.person, p)).forEach((r) => add(r.medication));
     recent.filter((e) => Date.now() - parseTakenAt(e.taken_at) < 30 * 86400000).forEach((e) => add(e.medication));
     const tiles = meds.slice(0, 8).map((m, i) => {
       const dose = this._suggestFor(p, m);
       const last = this._lastFor(p, m);
-      const due = this._dueSoon(72).find((x) => same(x.r.person, p) && same(x.r.medication, m));
-      const sub = [last ? this._ago(parseTakenAt(last.taken_at)) : this.t("layout.never"), due ? this.t("layout.next_at", { time: toTimeStr(due.due) }) : ""].filter(Boolean).join(" · ");
-      return `<div class="hb-med${i === 0 && due ? " due" : ""}">
+      const late = this._late().find((x) => same(x.r.person, p) && same(x.r.medication, m));
+      const due = late || this._dueSoon(72).find((x) => same(x.r.person, p) && same(x.r.medication, m));
+      const sub = [last ? this._ago(parseTakenAt(last.taken_at)) : this.t("layout.never"), due ? this.t(due.late ? "layout.late_since" : "layout.next_at", { time: toTimeStr(due.due) }) : ""].filter(Boolean).join(" · ");
+      return `<div class="hb-med${(i === 0 && due) || late ? " due" : ""}${late ? " late" : ""}">
         <div><p class="m">${esc(m)}${dose.amount ? ` ${esc(this._doseText(dose.amount, dose.unit))}` : ""}</p><p class="s">${esc(sub)}</p></div>
         <div class="acts"><button class="btn" data-quick-p="${esc(p)}" data-quick-m="${esc(m)}">${esc(this.t("layout.give_now"))}</button>
         <button class="link" data-open="1" data-open-p="${esc(p)}" data-open-m="${esc(m)}">${esc(this.t("layout.other_dose"))}</button></div>
@@ -3377,8 +3480,8 @@ const LayoutMixin = {
     } else if (c.step === 1) {
       const opts = this._people().map((p) => {
         const last = this._lastFor(p);
-        const due = this._dueSoon(24).find((x) => same(x.r.person, p));
-        const sub = [last ? `${last.medication} · ${this._ago(parseTakenAt(last.taken_at))}` : this.t("layout.nothing_yet"), due ? this.t("layout.next_at", { time: toTimeStr(due.due) }) : ""].filter(Boolean).join(" · ");
+        const due = this._late().find((x) => same(x.r.person, p)) || this._dueSoon(24).find((x) => same(x.r.person, p));
+        const sub = [last ? `${last.medication} · ${this._ago(parseTakenAt(last.taken_at))}` : this.t("layout.nothing_yet"), due ? this.t(due.late ? "layout.late_since" : "layout.next_at", { time: toTimeStr(due.due) }) : ""].filter(Boolean).join(" · ");
         return `<button class="hc-opt" data-cperson="${esc(p)}">${this._av(p)}<span><span class="n">${esc(p)}</span><span class="s">${esc(sub)}</span></span></button>`;
       }).join("");
       html = `${top(1)}<div><p class="h-sub">${esc(this.t("layout.step", { n: 1, total: 3 }))}</p><h1 class="hc-q">${esc(this.t("layout.c_who"))}</h1></div>
@@ -3436,6 +3539,7 @@ const LayoutMixin = {
   _planned(from, to) {
     const out = [];
     const now = new Date();
+    for (const x of this._late()) if (x.due >= from && x.due < to) out.push({ r: x.r, at: x.due, late: true });
     for (const r of this._settings.reminders) {
       if (!r.enabled) continue;
       const until = r.ends_at ? parseTakenAt(r.ends_at) : null;
@@ -3487,7 +3591,7 @@ const LayoutMixin = {
           return this._canEdit(e)
             ? `<button class="hd-dot${e.status === "skipped" ? " miss" : ""}" data-edit="${esc(e.id)}" title="${esc(label)}" aria-label="${esc(`${m}, ${p}: ${label}`)}"></button>`
             : `<span class="hd-dot${e.status === "skipped" ? " miss" : ""}" title="${esc(label)}" aria-label="${esc(`${m}, ${p}: ${label}`)}"></span>`;
-        }).join("") + planned.filter((x) => same(x.r.person, p) && same(x.r.medication, m) && toDateStr(x.at) === ds).map((x) => `<span class="hd-dot plan" title="${esc(`${toTimeStr(x.at)} · ${this.t("layout.planned")}`)}"></span>`).join("");
+        }).join("") + planned.filter((x) => same(x.r.person, p) && same(x.r.medication, m) && toDateStr(x.at) === ds).map((x) => `<span class="hd-dot ${x.late ? "late" : "plan"}" title="${esc(`${toTimeStr(x.at)} · ${this.t(x.late ? "layout.late" : "layout.planned")}`)}"></span>`).join("");
         return `<div class="hd-cell${ds === today ? " today" : ""}">${dots}</div>`;
       }).join("");
       return `<div class="hd-row">${this._av(p)}<span class="w"><strong>${esc(m)}</strong><span class="p">${esc(p)}${sub ? ` · ${esc(sub)}` : ""}</span></span></div>${cells}`;
@@ -3498,7 +3602,7 @@ const LayoutMixin = {
       <div class="hd-head"><div><h1 class="h-title">${esc(this.t(off === 0 ? "layout.d_this" : "layout.d_week"))}</h1><p class="h-sub">${esc(range)}</p></div>
         <div class="hd-nav"><button data-dweek="-1" aria-label="${esc(this.t("layout.d_prev"))}">‹</button><button data-dweek="0">${esc(this.t("time.today"))}</button><button data-dweek="1" aria-label="${esc(this.t("layout.d_next"))}">›</button></div></div>
       <div class="hd-wrap">${keys.length ? `<div class="hd-grid">${head}${rows}</div>` : `<p class="empty" style="padding:16px">${esc(this.t("layout.d_empty"))}</p>`}</div>
-      <div class="hd-legend"><span><i></i>${esc(this.t("history.f_taken"))}</span><span><i class="miss"></i>${esc(this.t("history.f_skipped"))}</span><span><i class="plan"></i>${esc(this.t("layout.planned"))}</span><span>${esc(this.t("layout.d_hint"))}</span></div>
+      <div class="hd-legend"><span><i></i>${esc(this.t("history.f_taken"))}</span><span><i class="miss"></i>${esc(this.t("history.f_skipped"))}</span><span><i class="plan"></i>${esc(this.t("layout.planned"))}</span>${this._late().length ? `<span><i class="late"></i>${esc(this.t("layout.late"))}</span>` : ""}<span>${esc(this.t("layout.d_hint"))}</span></div>
     </div>`;
     this.$("homeNext").innerHTML = this._nextCard();
     const wrap = this.shadowRoot.querySelector(".hd-wrap");
@@ -3513,6 +3617,7 @@ const LayoutMixin = {
     const b = e.target.closest("button");
     if (!b) return;
     const d = b.dataset;
+    if (d.ncall) { this._ncAll = true; this._renderHome(); return; }
     if (d.quickP) { await this._quickLog(d.quickP, d.quickM); return; }
     if (d.skipR) { await this._skipNext(d.skipR, d.skipAt); return; }
     if (d.edit) { this._startEdit(d.edit); return; }

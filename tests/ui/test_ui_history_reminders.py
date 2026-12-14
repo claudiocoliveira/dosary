@@ -22,12 +22,15 @@ def test_editing_a_skipped_dose(open_panel):
     p = open_panel("classic")
     p.el("el._startEdit(el._data.entries.find((e) => e.status === 'skipped').id)")
     p.page.wait_for_timeout(200)
-    assert p.visible(".editing-bar") and p.visible("#markTaken") and p.visible("#cancelEdit")
+    assert p.visible(".editing-bar") and p.visible("#cancelEdit")
+    assert p.count("#markTaken") == 0
+    assert "not taken" in p.q("#editingText").text_content()
+    assert p.q("#save").text_content() == "Save as Taken"
+    assert p.q("#amount").input_value() == "5"
     assert p.q("#cancelEdit").evaluate("b => b.closest('.save-row') !== null")
-    p.click("#markTaken")
     p.click("#save")
     p.accept_warning()
-    assert p.last()[0] == "PUT" and p.last()[2]["status"] == "taken"
+    assert p.last()[0] == "PUT" and p.last()[2]["status"] == "taken" and p.last()[2]["dose_amount"] == "5"
 
 
 def test_log_with_reminder(open_panel):

@@ -39,8 +39,8 @@
     "notes": "Notes (Optional)",
     "notes_placeholder": "e.g. temperature 38.5 °C",
     "editing_skipped": "Editing a dose marked as not taken",
-    "mark_taken": "Mark as Taken",
-    "example": "e.g. {value}"
+    "example": "e.g. {value}",
+    "save_taken": "Save as Taken"
   },
   "last": {
     "none_for": "No {medication} logged for {person}",
@@ -390,7 +390,17 @@
     "color_yellow": "Yellow",
     "color_red": "Red",
     "color_blue": "Blue",
-    "color_changed": "Color: {name}"
+    "color_changed": "Color: {name}",
+    "due_now": "To give now",
+    "next_many_in": "Next doses {when}",
+    "late_for": "Late by {when}",
+    "late_until": "Late · alert on until {time}",
+    "not_logged": "Not logged",
+    "late": "Late",
+    "late_since": "Late since {time}",
+    "see_more": "See More ({n})",
+    "after": "Next: {time} · {medication} · {person}",
+    "and_more": "and {n} more"
   },
   "meds": {
     "search": "Search medications",

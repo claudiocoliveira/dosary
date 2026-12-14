@@ -39,8 +39,8 @@
     "notes": "Notas (Opcional)",
     "notes_placeholder": "Ex.: temperatura 38,5 °C",
     "editing_skipped": "A editar uma toma marcada como não tomada",
-    "mark_taken": "Marcar Como Tomada",
-    "example": "Ex.: {value}"
+    "example": "Ex.: {value}",
+    "save_taken": "Guardar como Tomada"
   },
   "last": {
     "none_for": "Sem registos de {medication} para {person}",
@@ -390,7 +390,17 @@
     "color_yellow": "Amarelo",
     "color_red": "Vermelho",
     "color_blue": "Azul",
-    "color_changed": "Cor: {name}"
+    "color_changed": "Cor: {name}",
+    "due_now": "Por dar agora",
+    "next_many_in": "Próximas tomas {when}",
+    "late_for": "Em atraso há {when}",
+    "late_until": "Em atraso · aviso ativo até {time}",
+    "not_logged": "Não registada",
+    "late": "Em atraso",
+    "late_since": "Em atraso desde {time}",
+    "see_more": "Ver Mais ({n})",
+    "after": "A seguir: {time} · {medication} · {person}",
+    "and_more": "e mais {n}"
   },
   "meds": {
     "search": "Procurar medicamento",

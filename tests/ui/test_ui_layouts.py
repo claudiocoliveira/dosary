@@ -7,12 +7,15 @@ SIZES = [(390, 844), (1440, 900)]
 def test_timeline(open_panel, width, height):
     p = open_panel("a", width, height)
     p.click(".next-card .go")
+    p.page.wait_for_timeout(200)
+    assert p.writes() == []
+    assert p.q('#personChips button[data-person="Mia"]').get_attribute("aria-pressed") == "true"
+    assert p.q('#medChips button[data-med="Ibuprofen syrup"]').get_attribute("aria-pressed") == "true"
+    p.click("#save")
     p.accept_warning()
     assert p.last()[:2] == ["POST", "dosary/entries"]
-    assert p.count(".toast-action") == 1
-    p.click(".toast-action")
-    p.page.wait_for_timeout(300)
-    assert p.last()[0] == "DELETE"
+    if p.sheet_open():
+        p.click("#sheetClose")
     p.click(".next-card .skip")
     p.page.wait_for_timeout(300)
     assert "skip" in p.last()[1]

@@ -53,7 +53,7 @@ Choose one in **Settings › General › Appearance**. The choice is saved on ea
 
 | Layout | Best for |
 | --- | --- |
-| 🕒 **Timeline** | Phones. Today as a timeline, newest first, with the next dose on top and **Log Now** and **Skip Alert**. |
+| 🕒 **Timeline** | Phones. Today as a timeline, newest first, with the doses due now on top, each with **Log Now** and **Skip Alert**. |
 | 👥 **By Person** | Families. A card per person; open someone to log one of their medications in one tap, with Undo. |
 | 🌙 **Step by Step** | Night time. One question at a time in large type, on a dark screen. |
 | 🗓️ **Weekly** | Tablets and computers. The week as a pill organiser, one row per person and medication, with up to three doses per row in each day. |
@@ -102,6 +102,8 @@ Choose which devices receive alerts in **Settings › General › Alert Destinat
 - **Second alert**: if nothing is logged 30 minutes later, one more alert is sent.
 - **Edit**: change a reminder, or move only its next alert to another time. Fixed-time reminders then return to their usual times; every-X-hours reminders count from the moved alert until a dose is logged. **Restore Schedule** undoes the change.
 - **Skip Next Alert**: silences only the next alert, and only on the phones of the account that pressed it. Turning a reminder off applies to everyone.
+- **Late doses**: while an alert is still on and nothing was logged, the dose stays at the top of the page as **late**, with how long ago it was due, before the next ones. In today's list it shows until when the alert stays on; if the time passes with nothing logged, it shows as **not logged**.
+- **Several doses at the same time**: the top card lists them all, each with its own buttons (three at a time, with **See More** for the rest). **Log Now** opens the form already filled in, so a note can be added before saving.
 
 ### ⏱️ Alert timing
 
@@ -180,6 +182,7 @@ Only administrators add, remove or link people. An account linked to a person ca
 - **List**: entries grouped by day, newest first, with the medication and dose, the person and the note each on their own line. On a computer it becomes a table with the filters on the left and the details on the right.
 - **Filters**: by person, medication, taken or not taken, period and text in the notes. On a phone, the people stay on top and the other filters open from the **Filters** button, which shows how many are active.
 - **Details**: tap an entry to see who took it, when, the dose, the note and who logged it, with **Edit** and **Delete** for accounts allowed to change it.
+- **Not taken doses**: editing one and saving it with **Save as Taken** records it as taken, with the usual dose filled in.
 - **Export**: choose **Excel (.csv)** or **PDF**. Both include only the filtered entries; the PDF is made on the device, with a header that lists the filters used.
 
 Medications are managed in **Settings › Medications**, with a search box once the list grows. When adding one, you can set its minimum interval and daily maximum straight away, or leave them empty for no limit. Each one can be renamed; the new name is used everywhere, including past doses and reminders. Renaming to a name already in use merges the two, after confirmation.
