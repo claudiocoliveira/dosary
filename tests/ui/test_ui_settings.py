@@ -165,8 +165,11 @@ def test_users_show_home_assistant_photos(open_panel):
 
 
 def test_version_banner(open_panel):
-    stale = open_panel(extra="&v=0.0.1-1")
-    assert stale.visible("#updateBanner") and "0.0.1" in stale.q("#updateBanner").text_content()
+    stale = open_panel(extra="&server=1.0.0&files=1.1.0")
+    text = stale.q("#updateBanner").text_content()
+    assert stale.visible("#updateBanner") and "1.1.0" in text and "1.0.0" in text
+    assert not open_panel(extra="&server=1.1.0&files=1.1.0").visible("#updateBanner")
+    assert not open_panel(extra="&server=1.1.0").visible("#updateBanner")
     assert not open_panel().visible("#updateBanner")
 
 

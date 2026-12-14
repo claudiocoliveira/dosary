@@ -7,7 +7,6 @@ const DEFAULT_LANGUAGE = "en";
 const UNITS = ["mg", "g", "mcg", "ml", "drops", "tablets", "capsules", "sachets", "puffs", "iu"];
 const PERSON_COLORS = ["#23705D", "#7A4E9E", "#B4572E", "#2F6DA8", "#A23E63", "#6B7A1F", "#8A5A1C", "#2E7F86"];
 const I18N_BASE = new URL("./i18n/", import.meta.url);
-const PAGE_VERSION = "1.19.1";
 const URL_VERSION = (new URL(import.meta.url).searchParams.get("v") || "").split("-")[0];
 
 const STYLE = `
@@ -666,6 +665,7 @@ class DosaryPanel extends HTMLElement {
       this._targets = this._data.targets || {};
       this._profiles = this._data.profiles || [];
       this._serverVersion = this._data.version || "";
+      this._filesVersion = this._data.files_version || "";
       this._me = this._data.me || null;
       this._users = this._data.users || [];
     } catch (err) {
@@ -842,7 +842,7 @@ class DosaryPanel extends HTMLElement {
     if (!data || !Array.isArray(data.entries)) return;
     if (data.targets) this._targets = data.targets;
     if (data.profiles) this._profiles = data.profiles;
-    if ("me" in data) this._checkVersion(data.version);
+    if ("me" in data) this._checkVersion(data.version, data.files_version);
     if (data.me) {
       const before = JSON.stringify(this._me && this._me.perms);
       this._me = data.me;
@@ -2576,13 +2576,14 @@ class DosaryPanel extends HTMLElement {
     this.$("setTitle").textContent = this.t(titles[sub]);
   }
 
-  _checkVersion(server) {
+  _checkVersion(server, files) {
     this._serverVersion = server || URL_VERSION || "";
+    if (files !== undefined) this._filesVersion = files || "";
     const banner = this.$("updateBanner");
     if (!banner) return;
-    const stale = !!this._serverVersion && this._serverVersion !== PAGE_VERSION;
+    const stale = !!this._serverVersion && !!this._filesVersion && this._serverVersion !== this._filesVersion;
     banner.hidden = !stale;
-    if (stale) banner.textContent = this.t("update.restart", { page: PAGE_VERSION, server: this._serverVersion });
+    if (stale) banner.textContent = this.t("update.restart", { page: this._filesVersion, server: this._serverVersion });
   }
 
   _profile(uid) { return (this._profiles || []).find((p) => p.id === uid); }

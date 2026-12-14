@@ -1,6 +1,19 @@
+import json
+from pathlib import Path
+
+MANIFEST = Path(__file__).with_name("manifest.json")
+
+
+def read_version() -> str:
+    try:
+        return str(json.loads(MANIFEST.read_text(encoding="utf-8")).get("version", ""))
+    except (OSError, ValueError):
+        return ""
+
+
 DOMAIN = "dosary"
 NAME = "Dosary"
-VERSION = "1.19.1"
+VERSION = read_version()
 
 PANEL_URL = "dosary"
 PANEL_ICON = "mdi:pill"

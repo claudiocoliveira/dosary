@@ -245,6 +245,10 @@ python -m playwright install chromium
 pytest
 ```
 
+## 🚀 Releasing
+
+The version lives only in `custom_components/dosary/manifest.json` (`"version"`); the server and the page read it from there. To release, change it there, commit, and create a GitHub release with the same number as its tag (for example `v1.19.1`). After an update, if Home Assistant has not been restarted yet, the page shows a banner with both versions.
+
 ## 🐞 Issues and ideas
 
 Found a bug or have an idea? [Open an issue](https://github.com/claudiocoliveira/dosary/issues/new/choose). Please leave out names, medications and other personal health details.

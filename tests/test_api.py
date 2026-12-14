@@ -101,15 +101,37 @@ def test_data_reports_server_version(ha, users, views):
     assert body["version"] == VERSION
 
 
-def test_page_version_matches_server_version():
+def test_version_comes_from_the_manifest_only():
+    import json
     import os
     import re
 
     from dosary.const import VERSION
 
-    js = os.path.join(os.path.dirname(__file__), "..", "custom_components", "dosary", "www", "dosary-panel.js")
-    found = re.search(r'const PAGE_VERSION = "([^"]+)"', open(js, encoding="utf-8").read())
-    assert found and found.group(1) == VERSION
+    root = os.path.join(os.path.dirname(__file__), "..", "custom_components", "dosary")
+    manifest = json.load(open(os.path.join(root, "manifest.json"), encoding="utf-8"))
+    assert VERSION and VERSION == manifest["version"]
+    for folder, _, files in os.walk(root):
+        for name in files:
+            if name == "manifest.json" or not name.endswith((".py", ".js", ".json")):
+                continue
+            text = open(os.path.join(folder, name), encoding="utf-8").read()
+            assert not re.search(rf'["\']{re.escape(VERSION)}["\']', text), name
+
+
+def test_files_version_shows_a_pending_restart(ha, users, views, tmp_path, monkeypatch):
+    import json
+
+    from dosary import const
+
+    assert ha.call(views.DataView, "get", users["Mia"])[1]["files_version"] == const.VERSION
+    newer = tmp_path / "manifest.json"
+    newer.write_text(json.dumps({"version": "9.9.9"}), encoding="utf-8")
+    monkeypatch.setattr(const, "MANIFEST", newer)
+    body = ha.call(views.DataView, "get", users["Mia"])[1]
+    assert body["files_version"] == "9.9.9" and body["version"] == const.VERSION
+    monkeypatch.setattr(const, "MANIFEST", tmp_path / "missing.json")
+    assert ha.call(views.DataView, "get", users["Mia"])[1]["files_version"] == ""
 
 
 def test_bad_requests(ha, users, views):

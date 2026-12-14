@@ -53,7 +53,7 @@ const same = (a, b) => a.toLowerCase() === b.toLowerCase();
 const snap = () => JSON.parse(JSON.stringify(db));
 const who = () => {
   const me = window.__users[0];
-  const out = { me: { id: "u1", perms: me.perms, language: window.__myLanguage.choice, detected: window.__myLanguage.detected }, profiles, version: params.get("server") || undefined };
+  const out = { me: { id: "u1", perms: me.perms, language: window.__myLanguage.choice, detected: window.__myLanguage.detected }, profiles, version: params.get("server") || undefined, files_version: params.get("files") || undefined };
   if (me.perms.includes("admin")) out.users = JSON.parse(JSON.stringify(window.__users));
   return out;
 };

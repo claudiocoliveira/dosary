@@ -8,7 +8,7 @@ from aiohttp import web
 from homeassistant.components.http import HomeAssistantView
 from homeassistant.core import HomeAssistant
 
-from .const import DOMAIN, EVENT_UPDATED, LANGUAGES, VERSION
+from .const import DOMAIN, EVENT_UPDATED, LANGUAGES, VERSION, read_version
 from .logic import DATE_FMT, LANGUAGE_CHOICES, InvalidInput, clean_entry, clean_reminder_request, clean_settings, same
 from .permissions import clean_permissions, effective, has_admin, settings_change_error
 
@@ -92,7 +92,8 @@ async def full_payload(hass: HomeAssistant, rt, user) -> dict:
         ({"id": u.id, "name": u.name or "", "picture": pictures.get(u.id, "")} for u in await rt.async_users()),
         key=lambda x: x["name"].casefold(),
     )
-    payload = {**rt.store.snapshot(), "version": VERSION, "targets": targets, "profiles": profiles,
+    files_version = await hass.async_add_executor_job(read_version)
+    payload = {**rt.store.snapshot(), "version": VERSION, "files_version": files_version, "targets": targets, "profiles": profiles,
                "me": {"id": user.id if user else "", "perms": sorted(perms), **_my_language(rt, user)}}
     if "admin" in perms:
         active = await rt.async_users()
