@@ -25,7 +25,7 @@
     "time": "Heure",
     "now": "Maintenant",
     "save": "Enregistrer la Prise",
-    "save_edit": "Enregistrer les Modifications",
+    "save_edit": "Enregistrer",
     "choose": "Sélectionner…",
     "other_person": "Autre Personne…",
     "other_medication": "Autre Médicament…",
@@ -139,7 +139,9 @@
     "edit_title": "Modifier le Rappel",
     "next_label": "Prochain rappel",
     "next_moved": "Prochain rappel {when} (modifié)",
-    "reset_next": "Rétablir l'Horaire"
+    "reset_next": "Rétablir l'Horaire",
+    "until_time": "Heure de fin (facultatif)",
+    "until_hint": "Avec une heure, la prise prévue à cette heure est la dernière. Avec seulement une date, le rappel se termine à la fin de ce jour."
   },
   "settings": {
     "language_title": "Langue",
@@ -229,7 +231,8 @@
     "photo_bad": "Impossible d'ouvrir cette image",
     "reminder_updated": "Rappel modifié",
     "next_reset": "Horaire normal rétabli",
-    "next_in_past": "Le prochain rappel doit être dans le futur"
+    "next_in_past": "Le prochain rappel doit être dans le futur",
+    "end_needs_date": "Choisissez aussi la date de fin"
   },
   "confirm": {
     "delete_entry": "Supprimer la prise de {medication} de {person} ({when}) ?",

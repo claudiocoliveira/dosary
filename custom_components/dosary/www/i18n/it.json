@@ -25,7 +25,7 @@
     "time": "Ora",
     "now": "Adesso",
     "save": "Registra Assunzione",
-    "save_edit": "Salva Modifiche",
+    "save_edit": "Salva",
     "choose": "Seleziona…",
     "other_person": "Altra Persona…",
     "other_medication": "Altro Farmaco…",
@@ -139,7 +139,9 @@
     "edit_title": "Modifica Promemoria",
     "next_label": "Prossimo avviso",
     "next_moved": "Prossimo avviso {when} (modificato)",
-    "reset_next": "Ripristina Orario"
+    "reset_next": "Ripristina Orario",
+    "until_time": "Ora di fine (facoltativa)",
+    "until_hint": "Con un orario, l'assunzione a quell'ora è l'ultima. Con solo la data, il promemoria termina alla fine di quel giorno."
   },
   "settings": {
     "language_title": "Lingua",
@@ -229,7 +231,8 @@
     "photo_bad": "Impossibile aprire questa immagine",
     "reminder_updated": "Promemoria aggiornato",
     "next_reset": "Orario normale ripristinato",
-    "next_in_past": "Il prossimo avviso deve essere nel futuro"
+    "next_in_past": "Il prossimo avviso deve essere nel futuro",
+    "end_needs_date": "Scegli anche la data di fine"
   },
   "confirm": {
     "delete_entry": "Eliminare l'assunzione di {medication} di {person} ({when})?",

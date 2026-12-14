@@ -71,14 +71,14 @@ def test_logging_with_a_reminder_replaces_the_previous_one(ha):
     ha.run(store.async_add(DOSE, "Tom", reminder=(8, 3)))
     ha.run(store.async_add({**DOSE, "taken_at": "2026-12-07 10:00"}, "Tom", reminder=(12, 2)))
     reminders = [r for r in store.settings["reminders"] if r["person"] == "Anna"]
-    assert len(reminders) == 1 and reminders[0]["interval_h"] == 12 and reminders[0]["ends_at"] == "2026-12-09 10:00"
+    assert len(reminders) == 1 and reminders[0]["interval_h"] == 12 and reminders[0]["ends_at"] == "2026-12-08 22:00"
 
 
 def test_editing_a_dose_moves_its_reminder(ha):
     store = ha.rt.store
     entry = ha.run(store.async_add(DOSE, "Tom", reminder=(8, 3)))
     ha.run(store.async_update(entry["id"], {**DOSE, "taken_at": "2026-12-06 12:00"}))
-    assert store.settings["reminders"][0]["ends_at"] == "2026-12-09 12:00"
+    assert store.settings["reminders"][0]["ends_at"] == "2026-12-09 04:00"
 
 
 def test_skips_are_kept_when_settings_are_saved(ha):

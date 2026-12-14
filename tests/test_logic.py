@@ -126,6 +126,10 @@ class TestFixedTimes:
         assert self.alerts("2026-12-06 08:10", ["2026-12-06 06:30"]) == []
         assert self.alerts("2026-12-06 08:10", ["2026-12-06 05:30"]) == [(at("2026-12-06 08:00"), 0)]
 
+    def test_end_time_on_fixed_times(self):
+        assert self.alerts("2026-12-06 20:00", ends_at="2026-12-06 20:00", times=["08:00", "20:00"]) == [(at("2026-12-06 20:00"), 0)]
+        assert self.alerts("2026-12-06 20:00", ends_at="2026-12-06 19:59", times=["08:00", "20:00"]) == []
+
     def test_window_can_be_changed(self):
         one = {"fixed_window_h": 1}
         assert self.alerts("2026-12-06 08:59", timing=one) == [(at("2026-12-06 08:00"), 1)]
@@ -194,9 +198,10 @@ class TestInterval:
         doses = ["2026-12-06 03:30", "2026-12-06 11:38", "2026-12-06 19:38"]
         assert self.alerts("2026-12-07 03:30", doses, timing=tol) == [(at("2026-12-07 03:30"), 0)]
 
-    def test_stops_at_the_end_of_the_period(self):
-        assert self.alerts("2026-12-06 18:00", ["2026-12-06 10:00"], ends_at="2026-12-06 18:00") == []
-        assert self.alerts("2026-12-06 18:00", ["2026-12-06 10:00"], ends_at="2026-12-06 18:01") != []
+    def test_dose_at_the_end_time_is_the_last_one(self):
+        assert self.alerts("2026-12-06 18:00", ["2026-12-06 10:00"], ends_at="2026-12-06 18:00") == [(at("2026-12-06 18:00"), 0)]
+        assert self.alerts("2026-12-06 18:00", ["2026-12-06 10:00"], ends_at="2026-12-06 17:59") == []
+        assert self.alerts("2026-12-07 02:00", ["2026-12-06 10:00", "2026-12-06 18:00"], ends_at="2026-12-06 18:00") == []
 
 
 class TestDoses:
@@ -221,15 +226,17 @@ class TestReminderFromDose:
 
     def test_reminder_ends_after_the_days(self):
         r = reminder_from_dose({**ENTRY, "id": "e1"}, 8, 3)
-        assert r["ends_at"] == "2026-12-09 10:00" and r["from_entry"] == "e1" and r["interval_h"] == 8
+        assert r["ends_at"] == "2026-12-09 02:00" and r["from_entry"] == "e1" and r["interval_h"] == 8
+        assert reminder_from_dose({**ENTRY, "id": "e1"}, 12, 1)["ends_at"] == "2026-12-06 22:00"
+        assert reminder_from_dose({**ENTRY, "id": "e1"}, 5, 1)["ends_at"] == "2026-12-07 06:00"
 
     def test_edited_dose_moves_its_reminder(self):
         r = reminder_from_dose({**ENTRY, "id": "e1"}, 8, 3)
         other = {**reminder_from_dose({**ENTRY, "id": "e2"}, 8, 3)}
         new = {**ENTRY, "id": "e1", "taken_at": "2026-12-06 11:30", "person": "Mia"}
         assert follow_edited_dose([r, other], {**ENTRY, "id": "e1"}, new) == 1
-        assert r["ends_at"] == "2026-12-09 11:30" and r["person"] == "Mia"
-        assert other["ends_at"] == "2026-12-09 10:00"
+        assert r["ends_at"] == "2026-12-09 03:30" and r["person"] == "Mia"
+        assert other["ends_at"] == "2026-12-09 02:00"
 
     def test_old_reminders_without_link_match_by_whole_days(self):
         legacy = {"mode": "interval", "person": "Anna", "medication": "Paracetamol", "ends_at": "2026-12-09 10:00", "from_entry": ""}

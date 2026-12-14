@@ -1,3 +1,6 @@
+import pytest
+
+
 def test_history_filters(open_panel):
     p = open_panel("classic")
     p.tab("history")
@@ -108,7 +111,7 @@ def test_edit_reminder_keeps_its_state(open_panel):
     p.click("#addReminder")
     p.page.wait_for_timeout(300)
     r1 = next(r for r in p.last()[2]["reminders"] if r["id"] == "r1")
-    assert (r1["until"], r1["ends_at"]) == ("2026-12-20", "")
+    assert (r1["until"], r1["ends_at"]) == ("", "2026-12-20 10:00")
 
 
 def test_change_the_next_alert_time(open_panel):
@@ -207,3 +210,56 @@ def test_reminder_columns_are_aligned(open_panel):
     p.tab("reminders")
     tops = p.js("() => [...document.querySelector('dosary-panel').shadowRoot.querySelectorAll('#tab-reminders .split > *')].map((x) => Math.round(x.getBoundingClientRect().top))")
     assert len(set(tops)) == 1
+
+
+def test_reminder_end_date_and_time(open_panel):
+    p = open_panel("classic")
+    p.tab("reminders")
+    p.click('button[data-editrem="r1"]')
+    p.q("#rUntil").fill("2026-12-10")
+    p.q("#rUntilTime").fill("17:00")
+    p.click("#addReminder")
+    p.page.wait_for_timeout(300)
+    r = [x for x in p.last()[2]["reminders"] if x["id"] == "r1"][0]
+    assert r["ends_at"] == "2026-12-10 17:00" and r["until"] == ""
+
+
+def test_reminder_end_date_only(open_panel):
+    p = open_panel("classic")
+    p.tab("reminders")
+    p.click('button[data-editrem="r3"]')
+    p.q("#rUntil").fill("2026-12-10")
+    p.click("#addReminder")
+    p.page.wait_for_timeout(300)
+    r = [x for x in p.last()[2]["reminders"] if x["id"] == "r3"][0]
+    assert r["until"] == "2026-12-10" and r["ends_at"] == ""
+
+
+def test_reminder_end_time_needs_a_date(open_panel):
+    p = open_panel("classic")
+    p.tab("reminders")
+    p.click('button[data-editrem="r3"]')
+    p.q("#rUntilTime").fill("17:00")
+    p.click("#addReminder")
+    p.page.wait_for_timeout(200)
+    assert p.writes() == [] and "end date" in p.toast()
+
+
+def test_editing_shows_the_saved_end(open_panel):
+    p = open_panel("classic")
+    p.el("(el._data.settings.reminders.find((r) => r.id === 'r1').ends_at = '2026-12-10 17:00', true)")
+    p.tab("reminders")
+    p.click('button[data-editrem="r1"]')
+    assert p.q("#rUntil").input_value() == "2026-12-10" and p.q("#rUntilTime").input_value() == "17:00"
+    p.click("#addReminder")
+    p.page.wait_for_timeout(300)
+    r = [x for x in p.last()[2]["reminders"] if x["id"] == "r1"][0]
+    assert r["ends_at"] == "2026-12-10 17:00"
+
+
+@pytest.mark.parametrize("end,expected", [("2026-12-09 21:00", "21:00"), ("2026-12-09 20:59", None)])
+def test_dose_at_the_end_time_is_the_last_one(open_panel, end, expected):
+    p = open_panel("classic")
+    nxt = p.el(f"""(() => {{ const r = el._data.settings.reminders.find((x) => x.id === 'r2'); r.ends_at = '{end}';
+        const d = el._nextDue(r); return d ? String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') : null; }})()""")
+    assert nxt == expected

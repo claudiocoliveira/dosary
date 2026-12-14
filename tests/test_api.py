@@ -153,7 +153,7 @@ def test_not_loaded(ha, users, views):
 def test_dose_with_reminder(ha, users, views):
     status, body = ha.call(views.EntriesView, "post", users["Tom"], {**DOSE, "reminder": {"interval_h": 8, "days": 3}})
     assert status == 200
-    assert body["settings"]["reminders"][0]["ends_at"] == "2026-12-09 10:00"
+    assert body["settings"]["reminders"][0]["ends_at"] == "2026-12-09 02:00"
     assert ha.call(views.EntriesView, "post", users["Tom"], {**DOSE, "reminder": {"interval_h": 0, "days": 3}})[0] == 400
 
 

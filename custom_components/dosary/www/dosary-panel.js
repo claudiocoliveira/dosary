@@ -328,6 +328,8 @@ const STYLE = `
   .row-item { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
   .row-item:last-child { border-bottom: 0; }
   .row-item .grow { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 550; }
+  .rem-end { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .rem-end .hint { grid-column: 1 / -1; margin: -4px 0 0; font-size: 13px; color: var(--muted); }
   .rem-buttons { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
   .rem-buttons .btn { flex: 1 1 160px; }
   #remPanel.editing { box-shadow: 0 0 0 2px var(--primary); }
@@ -1057,7 +1059,11 @@ class DosaryPanel extends HTMLElement {
                 <label id="rIntervalField" hidden>${t("reminders.interval_label")}
                   <input class="field" type="number" id="rInterval" min="0.25" max="168" step="0.25" inputmode="decimal" placeholder="${t("form.example", { value: "8" })}">
                 </label>
-                <label>${t("reminders.until")}<input class="field" type="date" id="rUntil"></label>
+                <div class="rem-end">
+                  <label>${t("reminders.until")}<input class="field" type="date" id="rUntil"></label>
+                  <label>${t("reminders.until_time")}<input class="field" type="time" id="rUntilTime"></label>
+                  <p class="hint">${t("reminders.until_hint")}</p>
+                </div>
                 <label id="rNextField" hidden>${t("reminders.next_label")}<input class="field" type="datetime-local" id="rNext" step="60"></label>
                 <div class="rem-buttons">
                   <button class="btn quiet" id="cancelRem" hidden>${t("form.cancel")}</button>
@@ -1242,6 +1248,7 @@ class DosaryPanel extends HTMLElement {
     this.$("setNow").addEventListener("click", () => { this._form.whenTouched = false; this._renderWhen(); this._renderTicket(); });
     this.$("save").addEventListener("click", () => this._save());
     this.$("notes").addEventListener("input", () => { this._form.notes = this.$("notes").value; });
+    ["input", "change", "click"].forEach((type) => this.$("formPanel").addEventListener(type, () => setTimeout(() => this._armFormIdle(), 0)));
     root.addEventListener("click", (e) => { const b = e.target.closest("button.help"); if (b) this._toggleHelp(b); });
     this.$("remindOn").addEventListener("change", () => { this._form.remindOn = this.$("remindOn").checked; const ex = this._existingIntervalReminder(); if (this._form.remindOn && ex && !this._form.remindEvery) this._form.remindEvery = String(ex.interval_h); this._renderRemind(); this._renderTicket(); if (this._form.remindOn && !this.$("remindEvery").value) this.$("remindEvery").focus(); });
     this.$("remindEvery").addEventListener("input", () => { this._form.remindEvery = this.$("remindEvery").value.trim(); this._renderTicket(); });
@@ -1380,11 +1387,12 @@ class DosaryPanel extends HTMLElement {
   }
 
   _tab(name, keepScroll) {
+    if (this._tabName === "reminders" && name !== "reminders") this._clearReminderForm();
     this._tabName = name;
     this.shadowRoot.querySelectorAll("nav button").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.tab === name)));
     ["home", "log", "history", "reminders", "settings"].forEach((n) => { this.$(`tab-${n}`).hidden = n !== name; });
     if (name === "settings") {
-      if (!keepScroll) this._subMenu = true;
+      if (!keepScroll) { this._subMenu = true; this._sub = "general"; }
       this._renderNotify();
       this._showSub();
     }
@@ -1695,6 +1703,24 @@ class DosaryPanel extends HTMLElement {
     this.$("save").disabled = this._busy || !this._formValid();
   }
 
+  _formFilled() {
+    const f = this._form;
+    return !!(f.editing || f.person || f.medication || f.amount || f.notes || f.whenTouched || f.remindOn);
+  }
+
+  _armFormIdle() {
+    clearTimeout(this._idleTimer);
+    if (!this._formFilled()) return;
+    this._idleTimer = setTimeout(() => {
+      if (this._busy || !this._formFilled()) return;
+      if (this._form.editing) { this._stopEdit(); return; }
+      this._resetForm();
+      this.$("notes").value = "";
+      if (this._sheetOpen) this._closeSheet(true);
+      this._renderLog();
+    }, this._formIdleMs || FORM_IDLE_MS);
+  }
+
   _formValid() {
     const f = this._form;
     if (!this._person() || !this._medication() || isNaN(this._whenDate())) return false;
@@ -1797,14 +1823,13 @@ class DosaryPanel extends HTMLElement {
     this._renderTicket();
     if (this._isNew()) this._openSheet();
     else this.$("formPanel").scrollIntoView({ behavior: "smooth", block: "start" });
+    this._armFormIdle();
   }
 
   _stopEdit() {
     if (this._sheetOpen) { this._sheetOpen = false; this.$("sheet").hidden = true; this._placeForm(); }
-    const { person, medication } = this._form;
     this._resetForm();
-    this._form.person = person;
-    this._form.medication = medication;
+    this.$("notes").value = "";
     this._renderLog();
   }
 
@@ -1881,7 +1906,7 @@ class DosaryPanel extends HTMLElement {
       let due = moved ? new Date(moved.getTime() + step) : this._nextAfterDose(r);
       if (!due) return null;
       while (due <= now || skipped(due) || replaced(due)) due = new Date(due.getTime() + step);
-      if (r.ends_at && due >= parseTakenAt(r.ends_at)) return null;
+      if (r.ends_at && due > parseTakenAt(r.ends_at)) return null;
       return due;
     }
     for (let off = 0; off < 3; off++) {
@@ -1889,6 +1914,7 @@ class DosaryPanel extends HTMLElement {
         const d = new Date(now); d.setDate(d.getDate() + off);
         const [hh, mm] = tm.split(":").map(Number);
         d.setHours(hh, mm, 0, 0);
+        if (r.ends_at && d > parseTakenAt(r.ends_at)) return null;
         if (d > now && !skipped(d) && !replaced(d) && (!r.until || toDateStr(d) <= r.until)) return d;
       }
     }
@@ -1911,7 +1937,7 @@ class DosaryPanel extends HTMLElement {
     const win = this._windowH(r) * 3600000;
     const mine = this._mySkip(r);
     const ok = (d) => d && d <= now && now - d < win && !(mine && toTakenAt(d) === mine)
-      && (!r.ends_at || d < parseTakenAt(r.ends_at)) && (!r.until || toDateStr(d) <= r.until);
+      && (!r.ends_at || d <= parseTakenAt(r.ends_at)) && (!r.until || toDateStr(d) <= r.until);
     const moved = this._override(r);
     if (moved) return ok(moved) ? moved : null;
     if (r.mode === "interval") {
@@ -2223,13 +2249,17 @@ class DosaryPanel extends HTMLElement {
     if (!person) { this._toast(this.t("toast.choose_person")); return; }
     if (!medication) { this._toast(this.t("toast.choose_medication")); return; }
     const editing = this._remEdit ? this._settings.reminders.find((x) => x.id === this._remEdit) : null;
-    const until = this.$("rUntil").value || "";
+    const endDate = this.$("rUntil").value || "";
+    const endTime = this.$("rUntilTime").value || "";
+    if (endTime && !endDate) { this._toast(this.t("toast.end_needs_date")); return; }
+    const until = endTime ? "" : endDate;
+    const endsAt = endDate && endTime ? `${endDate} ${endTime}` : "";
     const r = editing
       ? { ...editing, person, medication, mode, times: [], interval_h: 0 }
-      : { id: Date.now().toString(36), person, medication, mode, enabled: true, until, times: [], interval_h: 0 };
-    if (editing && until !== this._remUntilShown) {
+      : { id: Date.now().toString(36), person, medication, mode, enabled: true, until, ends_at: endsAt, times: [], interval_h: 0 };
+    if (editing && `${endDate}|${endTime}` !== this._remUntilShown) {
       r.until = until;
-      r.ends_at = "";
+      r.ends_at = endsAt;
     }
     const nextValue = editing ? this.$("rNext").value : "";
     if (editing && nextValue !== this._remNextShown) {
@@ -2270,8 +2300,11 @@ class DosaryPanel extends HTMLElement {
     this._toggleMode();
     this.$("rTimes").value = (r.times || []).join(", ");
     this.$("rInterval").value = r.interval_h || "";
-    this._remUntilShown = r.until || (r.ends_at ? r.ends_at.slice(0, 10) : "");
-    this.$("rUntil").value = this._remUntilShown;
+    const endDate = r.ends_at ? r.ends_at.slice(0, 10) : r.until || "";
+    const endTime = r.ends_at ? r.ends_at.slice(11, 16) : "";
+    this._remUntilShown = `${endDate}|${endTime}`;
+    this.$("rUntil").value = endDate;
+    this.$("rUntilTime").value = endTime;
     const due = r.enabled ? this._nextDue(r, true) : null;
     this._remNextShown = due ? toTakenAt(due).replace(" ", "T") : "";
     this.$("rNext").value = this._remNextShown;
@@ -2294,6 +2327,7 @@ class DosaryPanel extends HTMLElement {
     this.$("rTimes").value = "";
     this.$("rInterval").value = "";
     this.$("rUntil").value = "";
+    this.$("rUntilTime").value = "";
     this.$("remTitle").textContent = this.t("reminders.new");
     this.$("addReminder").textContent = this.t("reminders.add");
     this.$("cancelRem").hidden = true;
@@ -2301,11 +2335,19 @@ class DosaryPanel extends HTMLElement {
     this._renderReminders();
   }
 
+  _clearReminderForm() {
+    if (this._remEdit) this._endReminderEdit();
+    ["rTimes", "rInterval", "rUntil", "rUntilTime"].forEach((id) => { this.$(id).value = ""; });
+    ["rPerson", "rMed"].forEach((id) => { this.$(id).selectedIndex = 0; });
+    this.$("rMode").selectedIndex = 0;
+    this._toggleMode();
+  }
+
   _reminderStatus(r) {
     if (!r.enabled) return this.t("reminders.off");
     const now = new Date();
     if (r.until && toDateStr(now) > r.until) return this.t("reminders.ended");
-    if (r.ends_at && now > parseTakenAt(r.ends_at)) return this.t("reminders.ended");
+    if (r.ends_at && now - parseTakenAt(r.ends_at) >= this._windowH(r) * 3600000) return this.t("reminders.ended");
     const due = this._nextDue(r);
     if (this._skipActive(r)) {
       const skippedAt = this._fmtWhen(parseTakenAt(this._mySkip(r)));
@@ -2969,6 +3011,7 @@ class DosaryPanel extends HTMLElement {
 }
 
 const LAYOUTS = ["auto", "classic", "a", "b", "c", "d"];
+const FORM_IDLE_MS = 5 * 60 * 1000;
 const ACCENTS = ["theme", "green", "yellow", "red", "blue"];
 const WIDE = 1000;
 
@@ -3246,6 +3289,7 @@ const LayoutMixin = {
     this._suggestDose();
     this._renderLog();
     this._openSheet();
+    this._armFormIdle();
   },
 
   _suggestFor(person, medication) {
@@ -3548,7 +3592,7 @@ const LayoutMixin = {
         let due = this._nextDue(r, true);
         let guard = 0;
         while (due && due < to && guard++ < 200) {
-          if (until && due >= until) break;
+          if (until && due > until) break;
           if (due >= from && due > now) out.push({ r, at: due });
           due = new Date(due.getTime() + r.interval_h * 3600000);
         }
@@ -3557,7 +3601,7 @@ const LayoutMixin = {
           for (const tm of r.times) {
             const [hh, mm] = tm.split(":").map(Number);
             const at = new Date(d); at.setHours(hh, mm, 0, 0);
-            if (at > now && (!r.until || toDateStr(at) <= r.until)) out.push({ r, at });
+            if (at > now && (!r.until || toDateStr(at) <= r.until) && (!until || at <= until)) out.push({ r, at });
           }
         }
       }

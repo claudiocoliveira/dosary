@@ -25,7 +25,7 @@
     "time": "Uhrzeit",
     "now": "Jetzt",
     "save": "Einnahme Erfassen",
-    "save_edit": "Änderungen Speichern",
+    "save_edit": "Speichern",
     "choose": "Auswählen…",
     "other_person": "Andere Person…",
     "other_medication": "Anderes Medikament…",
@@ -139,7 +139,9 @@
     "edit_title": "Erinnerung Bearbeiten",
     "next_label": "Nächste Erinnerung",
     "next_moved": "Nächste Erinnerung {when} (geändert)",
-    "reset_next": "Zeitplan Wiederherstellen"
+    "reset_next": "Zeitplan Wiederherstellen",
+    "until_time": "Endzeit (optional)",
+    "until_hint": "Mit Uhrzeit ist die Einnahme zu dieser Uhrzeit die letzte. Nur mit Datum endet die Erinnerung am Ende dieses Tages."
   },
   "settings": {
     "language_title": "Sprache",
@@ -229,7 +231,8 @@
     "photo_bad": "Dieses Bild konnte nicht geöffnet werden",
     "reminder_updated": "Erinnerung aktualisiert",
     "next_reset": "Normaler Zeitplan wiederhergestellt",
-    "next_in_past": "Die nächste Erinnerung muss in der Zukunft liegen"
+    "next_in_past": "Die nächste Erinnerung muss in der Zukunft liegen",
+    "end_needs_date": "Wählen Sie auch das Enddatum"
   },
   "confirm": {
     "delete_entry": "Einnahme von {medication} für {person} ({when}) löschen?",

@@ -98,12 +98,13 @@ Choose which devices receive alerts in **Settings › General › Alert Destinat
 
 - **At fixed times** (for example 08:00, 20:00): the alert rings at that time and stops 2 hours later. A dose logged up to 2 hours before or after the time counts for it, and the next alert stays at the next fixed time. On a phone keyboard without a colon, type 7.30, 7h30 or 730 for 07:30, and 20 for 20:00.
 - **Every X hours**: alerts X hours after the last logged dose and stops 1 hour later. Logging a dose, taken or not, moves the next alert automatically, and editing the time of a dose moves it too.
-- **Remind Next Doses**: a switch when logging that creates an every-X-hours reminder for N days, counting from that dose.
+- **Remind Next Doses**: a switch when logging that creates an every-X-hours reminder for N days, counting from that dose; it ends at the last dose of that period.
 - **Second alert**: if nothing is logged 30 minutes later, one more alert is sent.
+- **End**: optionally set an end date, and a time if you want. With a time, a dose due exactly at that time is the last one; with only a date, the reminder ends at the end of that day.
 - **Edit**: change a reminder, or move only its next alert to another time. Fixed-time reminders then return to their usual times; every-X-hours reminders count from the moved alert until a dose is logged. **Restore Schedule** undoes the change.
 - **Skip Next Alert**: silences only the next alert, and only on the phones of the account that pressed it. Turning a reminder off applies to everyone.
 - **Late doses**: while an alert is still on and nothing was logged, the dose stays at the top of the page as **late**, with how long ago it was due, before the next ones. In today's list it shows until when the alert stays on; if the time passes with nothing logged, it shows as **not logged**.
-- **Several doses at the same time**: the top card lists them all, each with its own buttons (three at a time, with **See More** for the rest). **Log Now** opens the form already filled in, so a note can be added before saving.
+- **Several doses at the same time**: the top card lists them all, each with its own buttons (three at a time, with **See More** for the rest). **Log Now** opens the form already filled in, so a note can be added before saving. A new dose always starts with an empty form, and a form left untouched for 5 minutes is cleared; an edit left untouched for 5 minutes is cancelled without saving.
 
 ### ⏱️ Alert timing
 

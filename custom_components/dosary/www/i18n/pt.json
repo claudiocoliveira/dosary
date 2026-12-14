@@ -25,7 +25,7 @@
     "time": "Hora",
     "now": "Agora",
     "save": "Registar Toma",
-    "save_edit": "Guardar Alterações",
+    "save_edit": "Guardar",
     "choose": "Selecionar…",
     "other_person": "Outra Pessoa…",
     "other_medication": "Outro Medicamento…",
@@ -139,7 +139,9 @@
     "edit_title": "Editar Lembrete",
     "next_label": "Próximo aviso",
     "next_moved": "Próximo aviso {when} (alterado)",
-    "reset_next": "Repor Horário"
+    "reset_next": "Repor Horário",
+    "until_time": "Hora de fim (opcional)",
+    "until_hint": "Com hora, a toma a essa hora é a última. Só com a data, o lembrete termina no fim desse dia."
   },
   "settings": {
     "language_title": "Idioma",
@@ -229,7 +231,8 @@
     "photo_bad": "Não foi possível abrir esta imagem",
     "reminder_updated": "Lembrete atualizado",
     "next_reset": "Horário normal reposto",
-    "next_in_past": "O próximo aviso tem de ser no futuro"
+    "next_in_past": "O próximo aviso tem de ser no futuro",
+    "end_needs_date": "Escolha também a data de fim"
   },
   "confirm": {
     "delete_entry": "Apagar o registo de {medication} de {person} ({when})?",

@@ -395,7 +395,7 @@ def _scheduled_alerts(
                 dues.append(due)
 
     if ends_at is not None:
-        dues = [d for d in dues if d < ends_at]
+        dues = [d for d in dues if d <= ends_at]
     return [(due, 1 if now >= due + timedelta(minutes=repeat_min) else 0) for due in dues]
 
 
@@ -413,6 +413,7 @@ def clean_reminder_request(raw) -> tuple[float, float] | None:
 
 def reminder_from_dose(entry: dict, interval: float, days: float) -> dict:
     start = datetime.strptime(entry["taken_at"], DATE_FMT)
+    last = math.ceil(round(days * 24 / interval, 6)) - 1
     return {
         "id": uuid.uuid4().hex[:12],
         "person": entry["person"],
@@ -421,7 +422,7 @@ def reminder_from_dose(entry: dict, interval: float, days: float) -> dict:
         "interval_h": interval,
         "times": [],
         "until": "",
-        "ends_at": (start + timedelta(days=days)).strftime(DATE_FMT),
+        "ends_at": (start + timedelta(hours=interval * last)).strftime(DATE_FMT),
         "enabled": True,
         "from_entry": entry.get("id", ""),
     }
