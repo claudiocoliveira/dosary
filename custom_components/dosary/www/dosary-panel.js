@@ -342,10 +342,31 @@ const STYLE = `
   .row-item:last-child { border-bottom: 0; }
   .row-item .grow { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 550; }
   .rem-field { display: grid; gap: 8px; }
+  .notes-field { display: grid; gap: 6px; font-size: 14px; font-weight: 600; color: var(--muted); margin-top: 12px; }
+  .notes-field textarea { resize: vertical; min-height: 64px; font: inherit; font-weight: 400; color: var(--ink); line-height: 1.4; }
+  .posology { display: grid; gap: 8px; margin-top: 12px; }
+  .pos-label { font-size: 14px; font-weight: 600; color: var(--muted); }
+  .pos-row { display: grid; grid-template-columns: minmax(0, 1fr) 72px minmax(0, 0.9fr) 36px; gap: 6px; align-items: center; }
+  .pos-row .num { text-align: center; }
+  .med-extra { display: grid; gap: 0 16px; }
+  @media (min-width: 900px) { .med-extra { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: start; } }
+  @media (max-width: 599px) {
+    .pos-row { grid-template-columns: 76px minmax(0, 1fr) 36px; }
+    .pos-row [data-pos-k="person"] { grid-column: 1 / -1; }
+    .pos-row + .pos-row { padding-top: 8px; border-top: 1px solid var(--line); }
+  }
+  .icon-btn { width: 36px; height: 36px; display: grid; place-items: center; border: 0; background: none; color: var(--muted); border-radius: 10px; cursor: pointer; }
+  .icon-btn:hover { background: var(--sunk); }
+  .icon-btn svg, .pos-add svg, .med-note svg { width: 18px; height: 18px; flex: none; }
+  .pos-add { display: inline-flex; align-items: center; gap: 6px; justify-self: start; }
+  .med-note { display: flex; gap: 8px; align-items: flex-start; margin-top: 10px; padding: 8px 12px; border-radius: 12px; background: var(--primary-soft); color: var(--primary); font-size: 14px; line-height: 1.4; }
+  .med-note[hidden] { display: none; }
+  .med-note span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .card-note { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .rem-label { font-size: 14px; font-weight: 600; color: var(--muted); }
-  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
-  .chips button, .weekdays button { font: inherit; font-size: 14px; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 999px; min-height: 36px; padding: 4px 14px; cursor: pointer; }
-  .chips button[aria-pressed="true"], .weekdays button[aria-pressed="true"] { background: var(--primary-soft); border-color: var(--primary); color: var(--primary); font-weight: 600; }
+  .rchips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .rchips button, .weekdays button { font: inherit; font-size: 14px; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 999px; min-height: 36px; padding: 4px 14px; cursor: pointer; }
+  .rchips button[aria-pressed="true"], .weekdays button[aria-pressed="true"] { background: var(--primary-soft); border-color: var(--primary); color: var(--primary); font-weight: 600; }
   .weekdays { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
   .weekdays button { border-radius: 10px; padding: 4px 0; text-transform: capitalize; }
   .rep-box { display: grid; gap: 10px; padding: 12px; border-radius: var(--radius-md); background: var(--sunk); }
@@ -482,6 +503,9 @@ const PEOPLE_SVG = ICON('<path d="M5 7a4 4 0 1 0 8 0a4 4 0 1 0-8 0M3 21v-2a4 4 0
 const USER_SHIELD_SVG = ICON('<path d="M6 21v-2a4 4 0 0 1 4-4h2M22 16c0 4-2.5 6-3.5 6S15 20 15 16c1 0 2.5-.5 3.5-1.5c1 1 2.5 1.5 3.5 1.5zM8 7a4 4 0 1 0 8 0a4 4 0 0 0-8 0"/>');
 const CSV_SVG = ICON('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M8.5 13h7M8.5 16.5h7"/>');
 const CHEVRON_SVG = ICON('<path d="m9 6 6 6-6 6"/>');
+const PLUS_SVG = ICON('<path d="M12 5v14M5 12h14"/>');
+const X_SVG = ICON('<path d="M18 6 6 18M6 6l12 12"/>');
+const NOTE_SVG = ICON('<path d="M5 4h11l3 3v13H5zM8.5 10h7M8.5 13.5h7M8.5 17h4"/>');
 const HELVETICA = [278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584];
 const HELVETICA_BOLD = [278,333,474,556,556,889,722,238,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,333,333,584,584,584,611,975,722,722,722,722,667,611,778,722,278,556,722,611,833,722,778,667,778,722,667,611,722,667,944,667,667,611,333,278,333,584,556,333,556,611,556,611,556,333,611,611,278,278,556,278,889,611,611,611,611,389,556,333,611,556,778,556,556,500,389,280,389,584];
 const WIN_ANSI = { 8364: 128, 8230: 133, 8216: 145, 8217: 146, 8220: 147, 8221: 148, 8226: 149, 8211: 150, 8212: 151, 8482: 153, 338: 140, 339: 156, 352: 138, 353: 154, 381: 142, 382: 158, 376: 159 };
@@ -1145,6 +1169,7 @@ class DosaryPanel extends HTMLElement {
                 <span class="step-label" id="lblMed">${t("form.medication")}</span>
                 <div class="chips" id="medChips" role="group" aria-labelledby="lblMed"></div>
                 <input class="field new-name" id="newMed" placeholder="${t("form.medication_name")}" autocomplete="off" hidden>
+                <div class="med-note" id="medNote" hidden></div>
                 <div class="hint" id="lastDose"></div>
               </div>
               <div class="step">
@@ -1275,7 +1300,7 @@ class DosaryPanel extends HTMLElement {
                 </div>
                 <div class="rem-field">
                   <span class="rem-label" id="rModeLabel">${t("reminders.when")}</span>
-                  <div class="chips" id="rModeChips" role="group" aria-labelledby="rModeLabel">
+                  <div class="rchips" id="rModeChips" role="group" aria-labelledby="rModeLabel">
                     <button type="button" data-mode="times" aria-pressed="true">${t("reminders.mode_times")}</button>
                     <button type="button" data-mode="interval" aria-pressed="false">${t("reminders.mode_interval")}</button>
                   </div>
@@ -1288,7 +1313,7 @@ class DosaryPanel extends HTMLElement {
                 </div>
                 <div class="rem-field" id="rRepeatField">
                   <span class="rem-label" id="rRepeatLabel">${t("reminders.repeat")}</span>
-                  <div class="chips" id="rRepeatChips" role="group" aria-labelledby="rRepeatLabel">
+                  <div class="rchips" id="rRepeatChips" role="group" aria-labelledby="rRepeatLabel">
                     <button type="button" data-repeat="daily" aria-pressed="true">${t("reminders.repeat_daily")}</button>
                     <button type="button" data-repeat="days" aria-pressed="false">${t("reminders.repeat_days")}</button>
                     <button type="button" data-repeat="weekdays" aria-pressed="false">${t("reminders.repeat_weekdays")}</button>
@@ -1413,6 +1438,9 @@ class DosaryPanel extends HTMLElement {
                 <label>${t("settings.max_per_day")}
                   <input class="field" type="number" id="addMedMax" min="0" max="50" step="1" inputmode="numeric" placeholder="${t("settings.no_limit")}"></label>
               </div>
+              <label class="notes-field">${t("settings.med_notes")}
+                <textarea class="field" rows="2" maxlength="300" id="addMedNotes"></textarea></label>
+              <div id="addMedPosology">${this._posologyEditor([], "")}</div>
               <button class="btn quiet" id="addMed">${t("settings.add")}</button>
             </div>
             <input class="field" id="medSearch" type="search" placeholder="${t("meds.search")}" autocomplete="off" hidden>
@@ -1616,6 +1644,8 @@ class DosaryPanel extends HTMLElement {
     ["addMedName", "addMedMin", "addMedMax"].forEach((id) => this.$(id).addEventListener("keydown", (e) => { if (e.key === "Enter") this._addSettingName("medication"); }));
     this.$("addPersonName").addEventListener("keydown", (e) => { if (e.key === "Enter") this._addSettingName("person"); });
     this.$("medSettings").addEventListener("change", (e) => this._onMedSettingChange(e));
+    this.$("sub-meds").addEventListener("click", (e) => this._onPosologyClick(e));
+    this.$("sub-meds").addEventListener("change", (e) => this._onPosologyChange(e));
     this.$("timingSettings").addEventListener("change", (e) => this._onTimingChange(e));
     this.$("medSearch").addEventListener("input", () => this._renderMeds());
     this.$("usersSettings").addEventListener("change", (e) => this._onPermChange(e));
@@ -1728,6 +1758,7 @@ class DosaryPanel extends HTMLElement {
       <button class="chip" data-med="${esc(m)}" aria-pressed="${!f.newMedication && same(m, f.medication)}">${esc(m)}</button>`).join("") +
       (this._can("meds") ? `<button class="chip ghost" data-med="${OTHER}" aria-pressed="${f.newMedication}">${esc(this.t("form.other_medication"))}</button>` : "");
     this.$("newMed").hidden = !f.newMedication;
+    this._renderMedNote();
 
     if (!f.doseTouched && !f.editing) this._suggestDose();
     if (this.shadowRoot.activeElement !== this.$("notes")) this.$("notes").value = f.notes;
@@ -1832,7 +1863,8 @@ class DosaryPanel extends HTMLElement {
   }
 
   _afterChoice(isMed) {
-    if (isMed && !this._form.doseTouched) {
+    this._renderMedNote();
+    if ((isMed || this._form.posology || this._posologyFor(this._person(), this._medication())) && !this._form.doseTouched) {
       this._suggestDose();
       this.$("amount").value = this._form.amount;
       this.$("unit").value = this._form.unit;
@@ -1844,12 +1876,28 @@ class DosaryPanel extends HTMLElement {
     this._renderTicket();
   }
 
+  _medInfo(medication) { return (this._settings.medications || []).find((m) => same(m.name, medication || "")) || null; }
+
+  _posologyFor(person, medication) {
+    const m = this._medInfo(medication);
+    return (person && m && (m.posology || []).find((p) => same(p.person, person))) || null;
+  }
+
   _suggestDose() {
     const person = this._person();
     const medication = this._medication();
     const f = this._form;
     f.suggested = false;
+    f.posology = "";
     if (!medication) { f.amount = ""; return; }
+    const pos = this._posologyFor(person, medication);
+    if (pos) {
+      f.amount = pos.amount;
+      f.unit = pos.unit;
+      f.suggested = true;
+      f.posology = pos.person;
+      return;
+    }
     const withDose = this._sorted().filter((e) => e.dose_amount && same(e.medication, medication));
     const pick = withDose.find((e) => person && same(e.person, person)) || withDose[0];
     if (pick) {
@@ -1899,6 +1947,15 @@ class DosaryPanel extends HTMLElement {
     this._renderTicket();
   }
 
+  _renderMedNote() {
+    const box = this.$("medNote");
+    if (!box) return;
+    const m = this._medInfo(this._medication());
+    box.hidden = !(m && m.notes);
+    box.innerHTML = m && m.notes ? `${NOTE_SVG}<span>${esc(m.notes)}</span>` : "";
+    if (m && m.notes) box.title = m.notes;
+  }
+
   _renderDoseHint() {
     const rec = this.$("recent");
     let hint = rec.querySelector(".suggested");
@@ -1908,7 +1965,7 @@ class DosaryPanel extends HTMLElement {
         hint.className = "suggested";
         rec.prepend(hint);
       }
-      hint.textContent = this.t("form.suggested");
+      hint.textContent = this._form.posology ? this.t("form.posology_of", { person: this._form.posology }) : this.t("form.suggested");
       hint.style.flexBasis = "100%";
     } else if (hint) {
       hint.remove();
@@ -2450,7 +2507,9 @@ class DosaryPanel extends HTMLElement {
       row(this.t("csv.status"), skipped ? `<span class="tag">${esc(this.t("history.skipped"))}</span>` : esc(this.t("csv.status_taken"))) +
       (!skipped && e.dose_amount ? row(this.t("csv.dose"), esc(this._doseText(e.dose_amount, e.dose_unit))) : "") +
       this._gapDetail(e, row) +
-      (e.notes ? row(this.t("csv.notes"), esc(e.notes)) : "") +
+      (this._medInfo(e.medication)?.notes
+        ? row(this.t("history.med_notes"), esc(this._medInfo(e.medication).notes)) + row(this.t("history.entry_notes"), esc(e.notes || "—"))
+        : e.notes ? row(this.t("csv.notes"), esc(e.notes)) : "") +
       (e.logged_by ? row(this.t("csv.logged_by"), esc(e.logged_by)) : "") +
       (this._canEdit(e) ? `<div class="detail-actions">
         <button class="btn" data-edit="${esc(e.id)}">${esc(this.t("history.edit"))}</button>
@@ -3534,7 +3593,46 @@ class DosaryPanel extends HTMLElement {
     return parts.length ? parts.join(" · ") : this.t("meds.no_limits");
   }
 
+  _posologyEditor(rows, med) {
+    const t = (k, v) => esc(this.t(k, v));
+    const people = this._people();
+    const units = UNITS.map((u) => [u, this._unit(u)]).sort((a, b) => a[1].localeCompare(b[1], this._locale));
+    const line = (p, i) => {
+      const used = rows.filter((x, j) => j !== i && x.person).map((x) => x.person.toLowerCase());
+      return `<div class="pos-row" data-pos="${i}">
+        <select class="field" data-pos-k="person" aria-label="${t("settings.posology_person")}">
+          <option value="" ${p.person ? "" : "selected"} disabled>${t("form.choose")}</option>
+          ${people.filter((n) => !used.includes(n.toLowerCase())).map((n) => `<option value="${esc(n)}" ${same(n, p.person || "") ? "selected" : ""}>${esc(n)}</option>`).join("")}
+        </select>
+        <input class="field num" data-pos-k="amount" inputmode="decimal" autocomplete="off" value="${esc(String(p.amount || "").replace(".", this._decimal()))}" aria-label="${t("form.dose_amount")}">
+        <select class="field" data-pos-k="unit" aria-label="${t("form.dose_unit")}">${units.map(([u]) => `<option value="${u}" ${u === (p.unit || "mg") ? "selected" : ""}>${esc(this._unit(u, p.amount))}</option>`).join("")}</select>
+        <button type="button" class="icon-btn" data-pos-rm="${i}" aria-label="${t("settings.remove")}">${X_SVG}</button>
+      </div>`;
+    };
+    return `<div class="posology" data-posmed="${esc(med)}">
+      <span class="pos-label">${t("settings.posology")}</span>
+      ${rows.map(line).join("")}
+      ${rows.length < people.length ? `<button type="button" class="link pos-add" data-pos-add>${PLUS_SVG}<span>${t("settings.add_posology")}</span></button>` : ""}
+    </div>`;
+  }
+
+  _decimal() { return (1.5).toLocaleString(this._locale).charAt(1); }
+
+  _readPosology(box) {
+    return [...box.querySelectorAll(".pos-row")].map((row) => ({
+      person: row.querySelector('[data-pos-k="person"]').value || "",
+      amount: String(row.querySelector('[data-pos-k="amount"]').value || "").trim().replace(",", "."),
+      unit: row.querySelector('[data-pos-k="unit"]').value,
+    }));
+  }
+
+  _validPosology(rows) {
+    return rows.filter((p) => p.person && Number(p.amount) > 0 && Number(p.amount) <= 100000);
+  }
+
   _renderMeds() {
+    const addPos = this.$("addMedPosology");
+    if (addPos && !addPos.querySelector(".pos-row")) addPos.innerHTML = this._posologyEditor([], "");
     const count = (this._settings.medications || []).length;
     this.$("subMeds").textContent = this.t(count === 1 ? "settings.sub_meds_one" : "settings.sub_meds", { n: count });
     const t = (k, v) => esc(this.t(k, v));
@@ -3560,6 +3658,11 @@ class DosaryPanel extends HTMLElement {
           <label>${t("settings.max_per_day")}
             <input class="field" type="number" min="0" max="50" step="1" inputmode="numeric" data-med="${esc(m.name)}" data-k="max_per_day" value="${m.max_per_day || ""}" placeholder="${t("settings.no_limit")}"></label>
         </div>
+        <div class="med-extra">
+          <label class="notes-field">${t("settings.med_notes")}
+            <textarea class="field" rows="2" maxlength="300" data-mednotes="${esc(m.name)}">${esc(m.notes || "")}</textarea></label>
+          ${this._posologyEditor(m.posology || [], m.name)}
+        </div>
         <div class="med-actions">
           <button class="link danger" data-rmmed="${esc(m.name)}">${t("settings.remove")}</button>
         </div></div>`;
@@ -3583,7 +3686,53 @@ class DosaryPanel extends HTMLElement {
     await this._saveSettings(next, "toast.saved");
   }
 
+  _onPosologyClick(e) {
+    const add = e.target.closest("[data-pos-add]");
+    const rm = e.target.closest("[data-pos-rm]");
+    if (!add && !rm) return;
+    const box = e.target.closest(".posology");
+    const med = box.dataset.posmed;
+    const rows = this._readPosology(box);
+    if (add) rows.push({ person: "", amount: "", unit: rows.length ? rows[rows.length - 1].unit : "mg" });
+    if (rm) rows.splice(+rm.dataset.posRm, 1);
+    box.outerHTML = this._posologyEditor(rows, med);
+    if (add) this.shadowRoot.querySelector(`.posology[data-posmed="${CSS.escape(med)}"] .pos-row:last-of-type select`)?.focus();
+    if (rm && med) this._savePosology(med, rows);
+  }
+
+  _onPosologyChange(e) {
+    const field = e.target.closest("[data-pos-k]");
+    if (!field) return;
+    const box = field.closest(".posology");
+    const med = box.dataset.posmed;
+    const rows = this._readPosology(box);
+    if (field.dataset.posK !== "unit") box.outerHTML = this._posologyEditor(rows, med);
+    const row = rows[+field.closest(".pos-row").dataset.pos];
+    if (field.dataset.posK === "amount" && row.amount && !(Number(row.amount) > 0 && Number(row.amount) <= 100000)) { this._toast(this.t("toast.bad_dose")); return; }
+    if (med && this._validPosology([row]).length) this._savePosology(med, rows);
+  }
+
+  async _savePosology(med, rows) {
+    const next = this._clone();
+    const m = next.medications.find((x) => x.name === med);
+    if (!m) return;
+    const keep = this._validPosology(rows);
+    if (JSON.stringify(keep) === JSON.stringify(m.posology || [])) return;
+    m.posology = keep;
+    await this._saveSettings(next, "toast.saved");
+  }
+
   async _onMedSettingChange(e) {
+    const notes = e.target.closest("textarea[data-mednotes]");
+    if (notes) {
+      const next = this._clone();
+      const m = next.medications.find((x) => x.name === notes.dataset.mednotes);
+      if (!m || (m.notes || "") === notes.value.trim()) return;
+      m.notes = notes.value.trim();
+      await this._saveSettings(next, "toast.saved");
+      return;
+    }
+    if (e.target.closest("[data-pos-k]")) return;
     const nameInput = e.target.closest("input[data-medname]");
     if (nameInput) { this._renameMedication(nameInput.dataset.medname, nameInput.value); return; }
     const input = e.target.closest("input[data-med]");
@@ -3608,9 +3757,12 @@ class DosaryPanel extends HTMLElement {
         const n = parseFloat(String(this.$(id).value).replace(",", "."));
         return n > 0 && n <= max ? n : 0;
       };
-      next.medications.push({ name, min_interval_h: num("addMedMin", 168), max_per_day: Math.round(num("addMedMax", 50)) });
+      next.medications.push({ name, min_interval_h: num("addMedMin", 168), max_per_day: Math.round(num("addMedMax", 50)),
+        notes: this.$("addMedNotes").value.trim(), posology: this._validPosology(this._readPosology(this.$("addMedPosology"))) });
       this.$("addMedMin").value = "";
       this.$("addMedMax").value = "";
+      this.$("addMedNotes").value = "";
+      this.$("addMedPosology").innerHTML = this._posologyEditor([], "");
     } else {
       if (next.people.some((p) => same(p, name))) { this._toast(this.t("toast.exists")); return; }
       next.people.push(name);
@@ -3946,6 +4098,8 @@ const LayoutMixin = {
   },
 
   _suggestFor(person, medication) {
+    const pos = this._posologyFor(person, medication);
+    if (pos) return { amount: pos.amount, unit: pos.unit, posology: true };
     const withDose = this._sorted().filter((e) => e.dose_amount && same(e.medication, medication));
     const pick = withDose.find((e) => same(e.person, person)) || withDose[0];
     return pick ? { amount: pick.dose_amount, unit: pick.dose_unit || "mg" } : { amount: "", unit: "" };
@@ -4018,7 +4172,7 @@ const LayoutMixin = {
     const tag = late ? `<span class="late-tag">${esc(this.t("layout.late_for", { when: this._fmtDuration((Date.now() - due) / 3600000) }))}</span>` : "";
     return `<div class="nc-item${late ? " late" : ""}">
       <div class="what">${this._av(r.person, "avatar lg")}
-        <div><p class="m">${esc(r.medication + doseTxt)}</p>${tag}<p class="s">${esc(r.person)} · ${esc(sub)}</p></div></div>
+        <div><p class="m">${esc(r.medication + doseTxt)}</p>${tag}<p class="s">${esc(r.person)} · ${esc(sub)}</p>${this._medInfo(r.medication)?.notes ? `<p class="s card-note">${esc(this._medInfo(r.medication).notes)}</p>` : ""}</div></div>
       <div class="btns">
         <button class="go" data-open="1" data-open-p="${esc(r.person)}" data-open-m="${esc(r.medication)}">${esc(this.t("layout.give_now"))}</button>
         <button class="skip" data-skip-r="${esc(r.id)}" data-skip-at="${toTakenAt(due)}">${esc(this.t("layout.skip_this"))}</button>

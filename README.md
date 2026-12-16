@@ -188,7 +188,7 @@ Only administrators add, remove or link people. An account linked to a person ca
 - **Not taken doses**: editing one and saving it with **Save as Taken** records it as taken, with the usual dose filled in.
 - **Export**: choose **Excel (.xlsx)**, **CSV (.csv)** or **PDF**. All include only the filtered entries and the interval between doses. The Excel and PDF files have the Dosary logo, a title, when and from where they were exported, and the filters used; the Excel file has real dates and times, a frozen header and filters on every column. Files are made on the device.
 
-Medications are managed in **Settings › Medications**, with a search box once the list grows. When adding one, you can set its minimum interval and daily maximum straight away, or leave them empty for no limit. Each one can be renamed; the new name is used everywhere, including past doses and reminders. Renaming to a name already in use merges the two, after confirmation.
+Medications are managed in **Settings › Medications**, with a search box once the list grows. When adding one, you can set its minimum interval and daily maximum straight away, or leave them empty for no limit. Each medication can also have **Notes** (for example "shake first") and a **Dosage** per person (for example 9 drops for one person and 12 for another). The notes show under the medication when logging, on the next-dose card and in the details of each dose; the dosage fills in the dose when logging for that person, and can still be changed before saving. Each one can be renamed; the new name is used everywhere, including past doses and reminders. Renaming to a name already in use merges the two, after confirmation.
 
 ## 🌍 Languages
 

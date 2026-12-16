@@ -114,7 +114,27 @@ def _unique_names(values) -> list[str]:
     return sorted(out, key=str.casefold)
 
 
-def _clean_medications(values) -> list[dict]:
+MAX_MED_NOTES = 300
+
+
+def clean_posology(values, people: list[str]) -> list[dict]:
+    out: list[dict] = []
+    for p in values if isinstance(values, list) else []:
+        if not isinstance(p, dict):
+            continue
+        person = next((x for x in people if same(x, _name(p.get("person")))), None)
+        if not person or any(same(person, x["person"]) for x in out):
+            continue
+        try:
+            amount, unit = clean_dose(p.get("amount"), p.get("unit"))
+        except InvalidInput:
+            continue
+        if amount:
+            out.append({"person": person, "amount": amount, "unit": unit})
+    return sorted(out, key=lambda x: x["person"].casefold())
+
+
+def _clean_medications(values, people: list[str] | None = None) -> list[dict]:
     meds: list[dict] = []
     for m in values if isinstance(values, list) else []:
         if isinstance(m, str):
@@ -128,6 +148,8 @@ def _clean_medications(values) -> list[dict]:
             "name": name,
             "min_interval_h": _num(m.get("min_interval_h"), 0, 168),
             "max_per_day": int(_num(m.get("max_per_day"), 0, 50)),
+            "notes": str(m.get("notes") or "").strip()[:MAX_MED_NOTES],
+            "posology": clean_posology(m.get("posology"), people or []),
         })
     return sorted(meds, key=lambda x: x["name"].casefold())
 
@@ -345,7 +367,7 @@ def clean_settings(raw) -> dict:
         "ios_sound": ios_sound,
         "notify": notify,
         "people": (people := _unique_names(raw.get("people"))),
-        "medications": _clean_medications(raw.get("medications")),
+        "medications": _clean_medications(raw.get("medications"), people),
         "reminders": _clean_reminders(raw.get("reminders")),
         "permissions": clean_permissions(raw.get("permissions")),
         "user_languages": clean_user_languages(raw.get("user_languages")),

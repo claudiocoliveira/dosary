@@ -166,6 +166,13 @@ class DoseStore:
                 if same(e["medication"], old):
                     e["medication"] = final
             if target:
+                source = next((m for m in meds if same(m["name"], old)), None)
+                dest = next((m for m in meds if same(m["name"], target)), None)
+                if source and dest:
+                    if not dest.get("notes"):
+                        dest["notes"] = source.get("notes", "")
+                    have = {p["person"].casefold() for p in dest.get("posology", [])}
+                    dest["posology"] = [*dest.get("posology", []), *(p for p in source.get("posology", []) if p["person"].casefold() not in have)]
                 self.settings["medications"] = [m for m in meds if not same(m["name"], old)]
                 if not any(same(m["name"], final) for m in self.settings["medications"]):
                     self.settings["medications"].append({"name": final, "min_interval_h": 0, "max_per_day": 0})
@@ -224,6 +231,11 @@ class DoseStore:
             for r in self.settings["reminders"]:
                 if same(r["person"], current):
                     r["person"] = final
+            for m in self.settings["medications"]:
+                rows = m.get("posology", [])
+                if target and any(same(p["person"], target) for p in rows):
+                    rows = [p for p in rows if not same(p["person"], current)]
+                m["posology"] = [{**p, "person": final} if same(p["person"], current) else p for p in rows]
             self.settings = clean_settings(self.settings)
             await self.hass.async_add_executor_job(self._write_all)
         return {"name": final, "merged": bool(target)}

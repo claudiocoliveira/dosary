@@ -40,7 +40,8 @@
     "notes_placeholder": "e.g. temperature 38.5 °C",
     "editing_skipped": "Editing a dose marked as not taken",
     "example": "e.g. {value}",
-    "save_taken": "Save as Taken"
+    "save_taken": "Save as Taken",
+    "posology_of": "Dosage set for {person}"
   },
   "last": {
     "none_for": "No {medication} logged for {person}",
@@ -95,7 +96,9 @@
     "next_planned": "Next planned dose",
     "from_time": "from {when}",
     "no_plan": "No reminder",
-    "export_xlsx": "Excel (.xlsx)"
+    "export_xlsx": "Excel (.xlsx)",
+    "med_notes": "Medication notes",
+    "entry_notes": "Dose notes"
   },
   "time": {
     "just_now": "just now",
@@ -244,7 +247,11 @@
     "sub_people": "{n} people",
     "sub_people_one": "1 person",
     "sub_users": "Permissions for each account",
-    "day_tolerance": "Multi-day reminders: tolerance (days)"
+    "day_tolerance": "Multi-day reminders: tolerance (days)",
+    "med_notes": "Notes",
+    "posology": "Dosage",
+    "add_posology": "Add Dose",
+    "posology_person": "Person"
   },
   "toast": {
     "load_failed": "Could not load: {error}",

@@ -40,7 +40,8 @@
     "notes_placeholder": "z. B. Temperatur 38,5 °C",
     "editing_skipped": "Eine als nicht eingenommen markierte Einnahme wird bearbeitet",
     "example": "z. B. {value}",
-    "save_taken": "Als Eingenommen Speichern"
+    "save_taken": "Als Eingenommen Speichern",
+    "posology_of": "Dosierung für {person}"
   },
   "last": {
     "none_for": "Keine Einnahme von {medication} für {person}",
@@ -95,7 +96,9 @@
     "next_planned": "Nächste geplante Einnahme",
     "from_time": "ab {when}",
     "no_plan": "Keine Erinnerung",
-    "export_xlsx": "Excel (.xlsx)"
+    "export_xlsx": "Excel (.xlsx)",
+    "med_notes": "Notizen zum Medikament",
+    "entry_notes": "Notizen zur Einnahme"
   },
   "time": {
     "just_now": "gerade eben",
@@ -244,7 +247,11 @@
     "sub_people": "{n} Personen",
     "sub_people_one": "1 Person",
     "sub_users": "Berechtigungen für jedes Konto",
-    "day_tolerance": "Mehrtägige Erinnerungen: Toleranz (Tage)"
+    "day_tolerance": "Mehrtägige Erinnerungen: Toleranz (Tage)",
+    "med_notes": "Notizen",
+    "posology": "Dosierung",
+    "add_posology": "Dosis Hinzufügen",
+    "posology_person": "Person"
   },
   "toast": {
     "load_failed": "Laden nicht möglich: {error}",

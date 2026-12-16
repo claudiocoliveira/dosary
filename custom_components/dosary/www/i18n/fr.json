@@ -40,7 +40,8 @@
     "notes_placeholder": "Ex. : température 38,5 °C",
     "editing_skipped": "Modification d'une prise marquée comme non prise",
     "example": "Ex. : {value}",
-    "save_taken": "Enregistrer comme Prise"
+    "save_taken": "Enregistrer comme Prise",
+    "posology_of": "Posologie définie pour {person}"
   },
   "last": {
     "none_for": "Aucune prise de {medication} pour {person}",
@@ -95,7 +96,9 @@
     "next_planned": "Prochaine prise prévue",
     "from_time": "à partir de {when}",
     "no_plan": "Aucun rappel",
-    "export_xlsx": "Excel (.xlsx)"
+    "export_xlsx": "Excel (.xlsx)",
+    "med_notes": "Notes du médicament",
+    "entry_notes": "Notes de la prise"
   },
   "time": {
     "just_now": "à l'instant",
@@ -244,7 +247,11 @@
     "sub_people": "{n} personnes",
     "sub_people_one": "1 personne",
     "sub_users": "Autorisations de chaque compte",
-    "day_tolerance": "Rappels sur plusieurs jours : tolérance (jours)"
+    "day_tolerance": "Rappels sur plusieurs jours : tolérance (jours)",
+    "med_notes": "Notes",
+    "posology": "Posologie",
+    "add_posology": "Ajouter une Dose",
+    "posology_person": "Personne"
   },
   "toast": {
     "load_failed": "Chargement impossible : {error}",
