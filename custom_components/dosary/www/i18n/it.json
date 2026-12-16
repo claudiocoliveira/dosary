@@ -78,12 +78,24 @@
     "count_one": "1 registrazione",
     "no_match": "Nessuna registrazione corrisponde ai filtri",
     "filters": "Filtri",
-    "export_csv": "Excel (.csv)",
+    "export_csv": "CSV (.csv)",
     "export_pdf": "PDF",
     "details": "Dettagli",
     "pick": "Scegli una voce per vedere i dettagli.",
     "when": "Quando",
-    "see": "Vedi Risultati ({n})"
+    "see": "Vedi Risultati ({n})",
+    "first_dose": "Prima assunzione",
+    "first_short": "Prima",
+    "since_prev_at": "dalla precedente ({when})",
+    "min_gap": "Minimo {min}",
+    "since_prev": "Dalla precedente",
+    "min_lower": "minimo {min}",
+    "next_dose": "Assunzione successiva",
+    "later": "{gap} dopo",
+    "next_planned": "Prossima assunzione prevista",
+    "from_time": "dalle {when}",
+    "no_plan": "Nessun promemoria",
+    "export_xlsx": "Excel (.xlsx)"
   },
   "time": {
     "just_now": "proprio ora",
@@ -100,7 +112,15 @@
     "minutes_short": "{m} min",
     "today_at": "oggi alle {time}",
     "yesterday_at": "ieri alle {time}",
-    "tomorrow_at": "domani alle {time}"
+    "tomorrow_at": "domani alle {time}",
+    "day_one": "{n} giorno",
+    "day_many": "{n} giorni",
+    "week_one": "{n} settimana",
+    "week_many": "{n} settimane",
+    "month_one": "{n} mese",
+    "month_many": "{n} mesi",
+    "year_one": "{n} anno",
+    "year_many": "{n} anni"
   },
   "warn": {
     "interval": "{person} ha già assunto {medication} {when} ({gap} di distanza). L'intervallo minimo è {min}.",
@@ -141,7 +161,48 @@
     "next_moved": "Prossimo avviso {when} (modificato)",
     "reset_next": "Ripristina Orario",
     "until_time": "Ora di fine (facoltativa)",
-    "until_hint": "Con un orario, l'assunzione a quell'ora è l'ultima. Con solo la data, il promemoria termina alla fine di quel giorno."
+    "until_hint": "Con un orario, l'assunzione a quell'ora è l'ultima. Con solo la data, il promemoria termina alla fine di quel giorno.",
+    "repeat": "Ripeti",
+    "repeat_daily": "Ogni Giorno",
+    "repeat_days": "Intervallo di Giorni",
+    "repeat_weekdays": "Giorni della Settimana",
+    "repeat_monthly": "Mensile",
+    "every_before_day": "Ogni",
+    "every_before_week": "Ogni",
+    "every_before_month": "Ogni",
+    "days": "Giorni",
+    "on_day": "Il giorno",
+    "which": "Quale",
+    "weekday": "Giorno della settimana",
+    "month_hint": "Se il mese non ha quel giorno (es. 31), avvisa l'ultimo giorno.",
+    "starts_on": "Inizia il",
+    "unit_day_one": "giorno",
+    "unit_day_many": "giorni",
+    "unit_week_one": "settimana",
+    "unit_week_many": "settimane",
+    "unit_month_one": "mese",
+    "unit_month_many": "mesi",
+    "on_nth": "Ogni",
+    "on_nth_alt": "Ogni",
+    "ord_1": "primo",
+    "ord_2": "secondo",
+    "ord_3": "terzo",
+    "ord_4": "quarto",
+    "ord_last": "ultimo",
+    "ord_1_alt": "prima",
+    "ord_2_alt": "seconda",
+    "ord_3_alt": "terza",
+    "ord_4_alt": "quarta",
+    "ord_last_alt": "ultima",
+    "ord_alt_days": "6",
+    "repeat_every_days": "ogni {n} giorni",
+    "repeat_every_weeks": "ogni {n} settimane",
+    "repeat_every_months": "ogni {n} mesi",
+    "repeat_month_day": "il giorno {day}",
+    "repeat_month_nth": "{ord} {weekday}",
+    "repeat_each_month": "di ogni mese",
+    "preview": "Prossimi promemoria: {list}",
+    "preview_none": "Nessun promemoria con queste opzioni"
   },
   "settings": {
     "language_title": "Lingua",
@@ -182,7 +243,8 @@
     "sub_meds_one": "1 farmaco",
     "sub_people": "{n} persone",
     "sub_people_one": "1 persona",
-    "sub_users": "Permessi di ogni account"
+    "sub_users": "Permessi di ogni account",
+    "day_tolerance": "Promemoria su più giorni: tolleranza (giorni)"
   },
   "toast": {
     "load_failed": "Impossibile caricare: {error}",
@@ -232,7 +294,9 @@
     "reminder_updated": "Promemoria aggiornato",
     "next_reset": "Orario normale ripristinato",
     "next_in_past": "Il prossimo avviso deve essere nel futuro",
-    "end_needs_date": "Scegli anche la data di fine"
+    "end_needs_date": "Scegli anche la data di fine",
+    "choose_weekdays": "Scegli almeno un giorno della settimana",
+    "bad_repeat": "Controlla i valori della ripetizione"
   },
   "confirm": {
     "delete_entry": "Eliminare l'assunzione di {medication} di {person} ({when})?",
@@ -253,7 +317,8 @@
     "status": "Stato",
     "notes": "Note",
     "status_taken": "Assunta",
-    "status_skipped": "Non assunta"
+    "status_skipped": "Non assunta",
+    "interval": "Intervallo"
   },
   "notifications": {
     "due": "{person}: è ora di prendere {medication} ({time}).",
@@ -297,7 +362,22 @@
     "capsules": "capsule",
     "sachets": "bustine",
     "puffs": "inalazioni",
+    "suppositories": "supposte",
+    "patches": "cerotti",
+    "ampoules": "fiale",
+    "sprays": "spruzzi",
     "iu": "UI"
+  },
+  "units_one": {
+    "drops": "goccia",
+    "tablets": "compressa",
+    "capsules": "capsula",
+    "sachets": "bustina",
+    "puffs": "inalazione",
+    "suppositories": "supposta",
+    "patches": "cerotto",
+    "ampoules": "fiala",
+    "sprays": "spruzzo"
   },
   "dialog": {
     "cancel": "Annulla",
@@ -326,7 +406,7 @@
     "alarm": "Se attiva, gli avvisi si sentono anche con il telefono in silenzioso o vibrazione. Su Android l'avviso viene letto ad alta voce al volume massimo della sveglia, che poi torna al valore precedente; la notifica mantiene il suono della categoria \"Dosary\". Su iPhone sono avvisi critici: consenti gli Avvisi critici per l'app Home Assistant in Impostazioni, Notifiche. Sui Samsung la modalità Non disturbare può silenziare l'avviso: aggiungi Home Assistant alle eccezioni di questa modalità. Se disattivata, gli avvisi seguono il suono normale del telefono.",
     "users": "Amministratore: tutto, compresi utenti, persone, lingua e suono. Registrare le dosi: include correggere o eliminare le voci registrate dal proprio account. Modificare la cronologia: correggere o eliminare qualsiasi voce. Farmaci: aggiungere, rinominare, rimuovere e impostare i limiti. Promemoria: creare, modificare ed eliminare promemoria. I propri avvisi: scegliere quali dei propri dispositivi ricevono gli avvisi e ignorare un avviso solo per sé. Deve esserci sempre almeno un amministratore. I nuovi account iniziano con Registrare le dosi e I propri avvisi. Gli amministratori di Home Assistant sono sempre amministratori di Dosary.",
     "times": "Scrivi ogni orario con il punto, i due punti o solo cifre: 7.30, 7:30, 7h30 o 730 diventano 07:30, e 20 diventa 20:00. Separa più orari con virgole o spazi, per esempio 7.30, 13, 20.\n\nUna dose registrata entro il margine impostato nelle Impostazioni (2 ore di default) prima o dopo un orario vale per quell'orario. L'avviso si ripete dopo 30 minuti e si ferma quando il margine finisce.",
-    "timing": "Orari fissi: una dose registrata entro questo margine prima o dopo un orario vale per quell'orario, e l'avviso si ferma quando il margine finisce. L'avviso successivo resta all'orario fisso successivo.\n\nIntervalli regolari: l'avviso resta attivo per questo tempo dopo aver suonato e poi si ferma. Con una tolleranza, una dose registrata entro quei minuti dall'avviso mantiene l'orario; una dose più tardi o più presto fa contare il successivo da essa. Con 0, l'avviso successivo conta sempre dall'ora esatta della dose.\n\nL'avviso si ripete dopo 30 minuti. Solo gli amministratori possono cambiare questi valori."
+    "timing": "Orari fissi: una dose registrata entro questo margine prima o dopo un orario vale per quell'orario, e l'avviso si ferma quando il margine finisce. L'avviso successivo resta all'orario fisso successivo.\n\nIntervalli regolari: l'avviso resta attivo per questo tempo dopo aver suonato e poi si ferma. Con una tolleranza, una dose registrata entro quei minuti dall'avviso mantiene l'orario; una dose più tardi o più presto fa contare il successivo da essa. Con 0, l'avviso successivo conta sempre dall'ora esatta della dose.\n\nPromemoria su più giorni (intervallo di giorni, giorni della settimana, mensile): una dose registrata fino a questo numero di giorni prima o dopo il giorno previsto conta come la dose di quel giorno. Il calendario resta sempre legato alla data di inizio. Con 0, si usa il margine degli orari fissi.\n\nL'avviso si ripete dopo 30 minuti. Solo gli amministratori possono cambiare questi valori."
   },
   "layout": {
     "home_a": "Oggi",
@@ -446,8 +526,9 @@
   },
   "pdf": {
     "title": "Cronologia dei Farmaci",
-    "generated": "Creato il {when}",
     "page": "Pagina {n} di {m}",
-    "no_filters": "Tutte le voci"
+    "no_filters": "Tutte le voci",
+    "exported": "Esportato dall'app Dosary il {when}",
+    "footer": "Esportato dall'app Dosary"
   }
 }

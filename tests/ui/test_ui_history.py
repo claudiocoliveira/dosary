@@ -121,7 +121,7 @@ def test_export_menu(open_panel):
     p.tab("history")
     assert not p.visible("#exportMenu")
     p.click("#exportBtn")
-    assert p.visible("#exportMenu") and p.count("#exportMenu button[data-export]") == 2
+    assert p.visible("#exportMenu") and p.count("#exportMenu button[data-export]") == 3
     assert p.q("#exportBtn").get_attribute("aria-expanded") == "true"
     p.page.keyboard.press("Escape")
     assert not p.visible("#exportMenu")

@@ -78,12 +78,24 @@
     "count_one": "1 registo",
     "no_match": "Nenhum registo corresponde a estes filtros",
     "filters": "Filtros",
-    "export_csv": "Excel (.csv)",
+    "export_csv": "CSV (.csv)",
     "export_pdf": "PDF",
     "details": "Detalhes",
     "pick": "Escolha um registo para ver os detalhes.",
     "when": "Quando",
-    "see": "Ver Resultados ({n})"
+    "see": "Ver Resultados ({n})",
+    "first_dose": "Primeira toma",
+    "first_short": "Primeira",
+    "since_prev_at": "desde a anterior ({when})",
+    "min_gap": "Mínimo {min}",
+    "since_prev": "Desde a anterior",
+    "min_lower": "mínimo {min}",
+    "next_dose": "Toma seguinte",
+    "later": "{gap} depois",
+    "next_planned": "Próxima toma prevista",
+    "from_time": "a partir de {when}",
+    "no_plan": "Sem lembrete",
+    "export_xlsx": "Excel (.xlsx)"
   },
   "time": {
     "just_now": "agora mesmo",
@@ -100,7 +112,15 @@
     "minutes_short": "{m} min",
     "today_at": "hoje às {time}",
     "yesterday_at": "ontem às {time}",
-    "tomorrow_at": "amanhã às {time}"
+    "tomorrow_at": "amanhã às {time}",
+    "day_one": "{n} dia",
+    "day_many": "{n} dias",
+    "week_one": "{n} semana",
+    "week_many": "{n} semanas",
+    "month_one": "{n} mês",
+    "month_many": "{n} meses",
+    "year_one": "{n} ano",
+    "year_many": "{n} anos"
   },
   "warn": {
     "interval": "{person} já tomou {medication} {when} ({gap} de diferença). O intervalo mínimo é {min}.",
@@ -141,7 +161,48 @@
     "next_moved": "Próximo aviso {when} (alterado)",
     "reset_next": "Repor Horário",
     "until_time": "Hora de fim (opcional)",
-    "until_hint": "Com hora, a toma a essa hora é a última. Só com a data, o lembrete termina no fim desse dia."
+    "until_hint": "Com hora, a toma a essa hora é a última. Só com a data, o lembrete termina no fim desse dia.",
+    "repeat": "Repetir",
+    "repeat_daily": "Todos os Dias",
+    "repeat_days": "Intervalo de Dias",
+    "repeat_weekdays": "Dias da Semana",
+    "repeat_monthly": "Mensalmente",
+    "every_before_day": "A cada",
+    "every_before_week": "A cada",
+    "every_before_month": "A cada",
+    "days": "Dias",
+    "on_day": "No dia",
+    "which": "Qual",
+    "weekday": "Dia da semana",
+    "month_hint": "Se o dia não existir no mês (ex.: 31), avisa no último dia.",
+    "starts_on": "Começa em",
+    "unit_day_one": "dia",
+    "unit_day_many": "dias",
+    "unit_week_one": "semana",
+    "unit_week_many": "semanas",
+    "unit_month_one": "mês",
+    "unit_month_many": "meses",
+    "on_nth": "Na",
+    "on_nth_alt": "No",
+    "ord_1": "1.ª",
+    "ord_2": "2.ª",
+    "ord_3": "3.ª",
+    "ord_4": "4.ª",
+    "ord_last": "última",
+    "ord_1_alt": "1.º",
+    "ord_2_alt": "2.º",
+    "ord_3_alt": "3.º",
+    "ord_4_alt": "4.º",
+    "ord_last_alt": "último",
+    "ord_alt_days": "5,6",
+    "repeat_every_days": "de {n} em {n} dias",
+    "repeat_every_weeks": "a cada {n} semanas",
+    "repeat_every_months": "a cada {n} meses",
+    "repeat_month_day": "dia {day}",
+    "repeat_month_nth": "{ord} {weekday}",
+    "repeat_each_month": "de cada mês",
+    "preview": "Próximos avisos: {list}",
+    "preview_none": "Sem avisos com estas opções"
   },
   "settings": {
     "language_title": "Idioma",
@@ -182,7 +243,8 @@
     "sub_meds_one": "1 medicamento",
     "sub_people": "{n} pessoas",
     "sub_people_one": "1 pessoa",
-    "sub_users": "Permissões de cada conta"
+    "sub_users": "Permissões de cada conta",
+    "day_tolerance": "Lembretes de vários dias: tolerância (dias)"
   },
   "toast": {
     "load_failed": "Não foi possível carregar: {error}",
@@ -232,7 +294,9 @@
     "reminder_updated": "Lembrete atualizado",
     "next_reset": "Horário normal reposto",
     "next_in_past": "O próximo aviso tem de ser no futuro",
-    "end_needs_date": "Escolha também a data de fim"
+    "end_needs_date": "Escolha também a data de fim",
+    "choose_weekdays": "Escolha pelo menos um dia da semana",
+    "bad_repeat": "Verifique os valores da repetição"
   },
   "confirm": {
     "delete_entry": "Apagar o registo de {medication} de {person} ({when})?",
@@ -253,7 +317,8 @@
     "status": "Estado",
     "notes": "Notas",
     "status_taken": "Tomada",
-    "status_skipped": "Não tomada"
+    "status_skipped": "Não tomada",
+    "interval": "Intervalo"
   },
   "notifications": {
     "due": "{person}: está na hora de tomar {medication} ({time}).",
@@ -297,7 +362,22 @@
     "capsules": "cápsulas",
     "sachets": "saquetas",
     "puffs": "inalações",
+    "suppositories": "supositórios",
+    "patches": "adesivos",
+    "ampoules": "ampolas",
+    "sprays": "pulverizações",
     "iu": "UI"
+  },
+  "units_one": {
+    "drops": "gota",
+    "tablets": "comprimido",
+    "capsules": "cápsula",
+    "sachets": "saqueta",
+    "puffs": "inalação",
+    "suppositories": "supositório",
+    "patches": "adesivo",
+    "ampoules": "ampola",
+    "sprays": "pulverização"
   },
   "dialog": {
     "cancel": "Cancelar",
@@ -326,7 +406,7 @@
     "alarm": "Quando ativo, os alertas ouvem-se mesmo com o telemóvel em silêncio ou vibração. No Android, o alerta é lido em voz alta com o volume máximo do despertador, que depois volta ao valor anterior; a notificação mantém o som próprio da categoria \"Dosary\". No iPhone são alertas críticos: permita Alertas críticos para a app Home Assistant em Definições, Notificações. Nos Samsung, o modo Não incomodar pode silenciar o alerta: adicione o Home Assistant às exceções desse modo. Quando desativado, os alertas seguem o som normal do telemóvel.",
     "users": "Administrador: tudo, incluindo utilizadores, pessoas, idioma e som. Registar tomas: inclui corrigir ou apagar os registos que a própria conta fez. Editar histórico: corrigir ou apagar qualquer registo. Medicamentos: adicionar, renomear, remover e definir limites. Lembretes: criar, alterar e apagar lembretes. Os seus alertas: escolher quais dos seus dispositivos recebem avisos e ignorar avisos só para si. Tem de existir sempre pelo menos um administrador. Contas novas começam com Registar tomas e Os seus alertas. Os administradores do Home Assistant são sempre administradores do Dosary.",
     "times": "Escreva cada hora com ponto, dois pontos ou só números: 7.30, 7:30, 7h30 ou 730 ficam 07:30, e 20 fica 20:00. Separe várias horas com vírgula ou espaço, por exemplo 7.30, 13, 20.\n\nUma toma registada dentro da margem definida nas Definições (2 horas por omissão) antes ou depois de uma hora conta para essa hora. O aviso repete ao fim de 30 minutos e para quando a margem termina.",
-    "timing": "Horas fixas: uma toma registada dentro desta margem antes ou depois de uma hora conta para essa hora, e o aviso para quando a margem termina. O aviso seguinte fica na hora fixa seguinte.\n\nIntervalos regulares: o aviso fica ativo durante este tempo depois de tocar e depois para. Com tolerância, uma toma registada até esse número de minutos do aviso mantém o horário; uma toma mais tarde ou mais cedo passa a contar a partir dela. Com 0, o aviso seguinte conta sempre a partir da hora exata da toma.\n\nO aviso repete ao fim de 30 minutos. Só os administradores podem mudar estes valores."
+    "timing": "Horas fixas: uma toma registada dentro desta margem antes ou depois de uma hora conta para essa hora, e o aviso para quando a margem termina. O aviso seguinte fica na hora fixa seguinte.\n\nIntervalos regulares: o aviso fica ativo durante este tempo depois de tocar e depois para. Com tolerância, uma toma registada até esse número de minutos do aviso mantém o horário; uma toma mais tarde ou mais cedo passa a contar a partir dela. Com 0, o aviso seguinte conta sempre a partir da hora exata da toma.\n\nLembretes de vários dias (intervalo de dias, dias da semana, mensal): uma toma registada até este número de dias antes ou depois do dia previsto conta como a toma desse dia. A contagem fica sempre presa à data de início. Com 0, usa a margem das horas fixas.\n\nO aviso repete ao fim de 30 minutos. Só os administradores podem mudar estes valores."
   },
   "layout": {
     "home_a": "Hoje",
@@ -446,8 +526,9 @@
   },
   "pdf": {
     "title": "Histórico de Medicamentos",
-    "generated": "Criado em {when}",
     "page": "Página {n} de {m}",
-    "no_filters": "Todos os registos"
+    "no_filters": "Todos os registos",
+    "exported": "Exportado da app Dosary em {when}",
+    "footer": "Exportado da app Dosary"
   }
 }

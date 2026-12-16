@@ -78,12 +78,24 @@
     "count_one": "1 entrée",
     "no_match": "Aucune entrée ne correspond à ces filtres",
     "filters": "Filtres",
-    "export_csv": "Excel (.csv)",
+    "export_csv": "CSV (.csv)",
     "export_pdf": "PDF",
     "details": "Détails",
     "pick": "Choisissez une entrée pour voir les détails.",
     "when": "Quand",
-    "see": "Voir les Résultats ({n})"
+    "see": "Voir les Résultats ({n})",
+    "first_dose": "Première prise",
+    "first_short": "Première",
+    "since_prev_at": "depuis la précédente ({when})",
+    "min_gap": "Minimum {min}",
+    "since_prev": "Depuis la précédente",
+    "min_lower": "minimum {min}",
+    "next_dose": "Prise suivante",
+    "later": "{gap} après",
+    "next_planned": "Prochaine prise prévue",
+    "from_time": "à partir de {when}",
+    "no_plan": "Aucun rappel",
+    "export_xlsx": "Excel (.xlsx)"
   },
   "time": {
     "just_now": "à l'instant",
@@ -100,7 +112,15 @@
     "minutes_short": "{m} min",
     "today_at": "aujourd'hui à {time}",
     "yesterday_at": "hier à {time}",
-    "tomorrow_at": "demain à {time}"
+    "tomorrow_at": "demain à {time}",
+    "day_one": "{n} jour",
+    "day_many": "{n} jours",
+    "week_one": "{n} semaine",
+    "week_many": "{n} semaines",
+    "month_one": "{n} mois",
+    "month_many": "{n} mois",
+    "year_one": "{n} an",
+    "year_many": "{n} ans"
   },
   "warn": {
     "interval": "{person} a déjà pris {medication} {when} ({gap} d'écart). L'intervalle minimal est de {min}.",
@@ -141,7 +161,48 @@
     "next_moved": "Prochain rappel {when} (modifié)",
     "reset_next": "Rétablir l'Horaire",
     "until_time": "Heure de fin (facultatif)",
-    "until_hint": "Avec une heure, la prise prévue à cette heure est la dernière. Avec seulement une date, le rappel se termine à la fin de ce jour."
+    "until_hint": "Avec une heure, la prise prévue à cette heure est la dernière. Avec seulement une date, le rappel se termine à la fin de ce jour.",
+    "repeat": "Répéter",
+    "repeat_daily": "Tous les Jours",
+    "repeat_days": "Intervalle de Jours",
+    "repeat_weekdays": "Jours de la Semaine",
+    "repeat_monthly": "Mensuel",
+    "every_before_day": "Tous les",
+    "every_before_week": "Toutes les",
+    "every_before_month": "Tous les",
+    "days": "Jours",
+    "on_day": "Le",
+    "which": "Lequel",
+    "weekday": "Jour de la semaine",
+    "month_hint": "Si le mois n'a pas ce jour (ex. : 31), le rappel a lieu le dernier jour.",
+    "starts_on": "Commence le",
+    "unit_day_one": "jour",
+    "unit_day_many": "jours",
+    "unit_week_one": "semaine",
+    "unit_week_many": "semaines",
+    "unit_month_one": "mois",
+    "unit_month_many": "mois",
+    "on_nth": "Le",
+    "on_nth_alt": "Le",
+    "ord_1": "premier",
+    "ord_2": "deuxième",
+    "ord_3": "troisième",
+    "ord_4": "quatrième",
+    "ord_last": "dernier",
+    "ord_1_alt": "premier",
+    "ord_2_alt": "deuxième",
+    "ord_3_alt": "troisième",
+    "ord_4_alt": "quatrième",
+    "ord_last_alt": "dernier",
+    "ord_alt_days": "-",
+    "repeat_every_days": "tous les {n} jours",
+    "repeat_every_weeks": "toutes les {n} semaines",
+    "repeat_every_months": "tous les {n} mois",
+    "repeat_month_day": "le {day}",
+    "repeat_month_nth": "{ord} {weekday}",
+    "repeat_each_month": "de chaque mois",
+    "preview": "Prochains rappels : {list}",
+    "preview_none": "Aucun rappel avec ces options"
   },
   "settings": {
     "language_title": "Langue",
@@ -182,7 +243,8 @@
     "sub_meds_one": "1 médicament",
     "sub_people": "{n} personnes",
     "sub_people_one": "1 personne",
-    "sub_users": "Autorisations de chaque compte"
+    "sub_users": "Autorisations de chaque compte",
+    "day_tolerance": "Rappels sur plusieurs jours : tolérance (jours)"
   },
   "toast": {
     "load_failed": "Chargement impossible : {error}",
@@ -232,7 +294,9 @@
     "reminder_updated": "Rappel modifié",
     "next_reset": "Horaire normal rétabli",
     "next_in_past": "Le prochain rappel doit être dans le futur",
-    "end_needs_date": "Choisissez aussi la date de fin"
+    "end_needs_date": "Choisissez aussi la date de fin",
+    "choose_weekdays": "Choisissez au moins un jour de la semaine",
+    "bad_repeat": "Vérifiez les valeurs de répétition"
   },
   "confirm": {
     "delete_entry": "Supprimer la prise de {medication} de {person} ({when}) ?",
@@ -253,7 +317,8 @@
     "status": "Statut",
     "notes": "Notes",
     "status_taken": "Prise",
-    "status_skipped": "Non prise"
+    "status_skipped": "Non prise",
+    "interval": "Intervalle"
   },
   "notifications": {
     "due": "{person} : c'est l'heure de prendre {medication} ({time}).",
@@ -297,7 +362,22 @@
     "capsules": "gélules",
     "sachets": "sachets",
     "puffs": "inhalations",
+    "suppositories": "suppositoires",
+    "patches": "patchs",
+    "ampoules": "ampoules",
+    "sprays": "pulvérisations",
     "iu": "UI"
+  },
+  "units_one": {
+    "drops": "goutte",
+    "tablets": "comprimé",
+    "capsules": "gélule",
+    "sachets": "sachet",
+    "puffs": "inhalation",
+    "suppositories": "suppositoire",
+    "patches": "patch",
+    "ampoules": "ampoule",
+    "sprays": "pulvérisation"
   },
   "dialog": {
     "cancel": "Annuler",
@@ -326,7 +406,7 @@
     "alarm": "Lorsqu'il est activé, les alertes sont audibles même si le téléphone est en silencieux ou en vibreur. Sur Android, l'alerte est lue à voix haute au volume maximal du réveil, qui revient ensuite à sa valeur précédente ; la notification garde le son propre à la catégorie \"Dosary\". Sur iPhone, ce sont des alertes critiques : autorisez les Alertes critiques pour l'application Home Assistant dans Réglages, Notifications. Sur les Samsung, le mode Ne pas déranger peut couper l'alerte : ajoutez Home Assistant aux exceptions de ce mode. Lorsqu'il est désactivé, les alertes suivent le son normal du téléphone.",
     "users": "Administrateur : tout, y compris les utilisateurs, les personnes, la langue et le son. Enregistrer des prises : permet aussi de corriger ou supprimer ses propres entrées. Modifier l'historique : corriger ou supprimer n'importe quelle entrée. Médicaments : ajouter, renommer, supprimer et fixer des limites. Rappels : créer, modifier et supprimer des rappels. Ses alertes : choisir lesquels de ses appareils reçoivent les alertes et ignorer une alerte pour soi seul. Il doit toujours y avoir au moins un administrateur. Les nouveaux comptes commencent avec Enregistrer des prises et Ses alertes. Les administrateurs Home Assistant sont toujours administrateurs de Dosary.",
     "times": "Écrivez chaque heure avec un point, deux-points ou seulement des chiffres : 7.30, 7:30, 7h30 ou 730 deviennent 07:30, et 20 devient 20:00. Séparez plusieurs heures par des virgules ou des espaces, par exemple 7.30, 13, 20.\n\nUne prise enregistrée dans la marge définie dans les Paramètres (2 heures par défaut) avant ou après une heure compte pour cette heure. L'alerte se répète au bout de 30 minutes et s'arrête à la fin de la marge.",
-    "timing": "Heures fixes : une prise enregistrée dans cette marge avant ou après une heure compte pour cette heure, et l'alerte s'arrête à la fin de la marge. L'alerte suivante reste à l'heure fixe suivante.\n\nIntervalles réguliers : l'alerte reste active pendant ce temps après avoir sonné, puis s'arrête. Avec une tolérance, une prise enregistrée à ce nombre de minutes de l'alerte garde l'horaire ; une prise plus tardive ou plus précoce fait compter la suite à partir d'elle. Avec 0, l'alerte suivante compte toujours à partir de l'heure exacte de la prise.\n\nL'alerte se répète au bout de 30 minutes. Seuls les administrateurs peuvent modifier ces valeurs."
+    "timing": "Heures fixes : une prise enregistrée dans cette marge avant ou après une heure compte pour cette heure, et l'alerte s'arrête à la fin de la marge. L'alerte suivante reste à l'heure fixe suivante.\n\nIntervalles réguliers : l'alerte reste active pendant ce temps après avoir sonné, puis s'arrête. Avec une tolérance, une prise enregistrée à ce nombre de minutes de l'alerte garde l'horaire ; une prise plus tardive ou plus précoce fait compter la suite à partir d'elle. Avec 0, l'alerte suivante compte toujours à partir de l'heure exacte de la prise.\n\nRappels sur plusieurs jours (intervalle de jours, jours de la semaine, mensuel) : une prise enregistrée jusqu'à ce nombre de jours avant ou après le jour prévu compte comme la prise de ce jour. Le calendrier reste toujours lié à la date de début. Avec 0, la marge des heures fixes est utilisée.\n\nL'alerte se répète au bout de 30 minutes. Seuls les administrateurs peuvent modifier ces valeurs."
   },
   "layout": {
     "home_a": "Aujourd'hui",
@@ -446,8 +526,9 @@
   },
   "pdf": {
     "title": "Historique des Médicaments",
-    "generated": "Créé le {when}",
     "page": "Page {n} sur {m}",
-    "no_filters": "Toutes les entrées"
+    "no_filters": "Toutes les entrées",
+    "exported": "Exporté depuis l'app Dosary le {when}",
+    "footer": "Exporté depuis l'app Dosary"
   }
 }

@@ -80,7 +80,7 @@ def test_export_downloads_only_the_filtered_entries(open_panel):
     assert info.value.suggested_filename.endswith(".csv")
     assert len(lines) == 1 + p.rows()
     assert all("Paracetamol" in line for line in lines[1:])
-    assert lines[0].count(";") == 8
+    assert lines[0].count(";") == 9
 
 
 def test_period_filter(open_panel):

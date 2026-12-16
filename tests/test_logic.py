@@ -57,6 +57,20 @@ class TestEntries:
         assert clean_dose("", "mg") == ("", "")
         assert clean_dose("0.250", "mg") == ("0.25", "mg")
 
+    @pytest.mark.parametrize("unit", ["suppositories", "patches", "ampoules", "sprays"])
+    def test_new_dose_forms_are_accepted(self, unit):
+        assert clean_dose("1", unit) == ("1", unit)
+        e = clean_entry({**ENTRY, "dose_amount": "2", "dose_unit": unit})
+        assert (e["dose_amount"], e["dose_unit"]) == ("2", unit)
+
+    def test_page_and_server_list_the_same_units(self):
+        import re
+        from pathlib import Path
+        from dosary.logic import DOSE_UNITS
+        js = (Path(__file__).parents[1] / "custom_components/dosary/www/dosary-panel.js").read_text(encoding="utf-8")
+        page = re.search(r"const UNITS = \[([^\]]+)\]", js).group(1).replace('"', "").replace(" ", "").split(",")
+        assert page == list(DOSE_UNITS)
+
 
 class TestSettings:
     def test_defaults(self):
@@ -290,14 +304,14 @@ class TestNextAlertOverride:
 
 class TestTiming:
     def test_defaults(self):
-        assert clean_timing(None) == {"fixed_window_h": 2, "interval_window_h": 1, "interval_tolerance_min": 0}
+        assert clean_timing(None) == {"fixed_window_h": 2, "interval_window_h": 1, "interval_tolerance_min": 0, "day_tolerance_d": 1}
         assert clean_settings({})["timing"] == clean_timing(None)
 
     def test_values_are_kept_within_limits(self):
-        assert clean_timing({"fixed_window_h": "1,5", "interval_window_h": 0.1, "interval_tolerance_min": 500}) == {
-            "fixed_window_h": 1.5, "interval_window_h": 0.5, "interval_tolerance_min": 60}
-        assert clean_timing({"fixed_window_h": "x", "interval_window_h": float("nan"), "interval_tolerance_min": "10.4"}) == {
-            "fixed_window_h": 2, "interval_window_h": 1, "interval_tolerance_min": 10}
+        assert clean_timing({"fixed_window_h": "1,5", "interval_window_h": 0.1, "interval_tolerance_min": 500, "day_tolerance_d": 30}) == {
+            "fixed_window_h": 1.5, "interval_window_h": 0.5, "interval_tolerance_min": 60, "day_tolerance_d": 7}
+        assert clean_timing({"fixed_window_h": "x", "interval_window_h": float("nan"), "interval_tolerance_min": "10.4", "day_tolerance_d": "2,6"}) == {
+            "fixed_window_h": 2, "interval_window_h": 1, "interval_tolerance_min": 10, "day_tolerance_d": 3}
 
     def test_anchor(self):
         from datetime import timedelta

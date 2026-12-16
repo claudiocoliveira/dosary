@@ -78,12 +78,24 @@
     "count_one": "1 Eintrag",
     "no_match": "Keine Einträge passen zu diesen Filtern",
     "filters": "Filter",
-    "export_csv": "Excel (.csv)",
+    "export_csv": "CSV (.csv)",
     "export_pdf": "PDF",
     "details": "Details",
     "pick": "Wählen Sie einen Eintrag, um die Details zu sehen.",
     "when": "Wann",
-    "see": "Ergebnisse Anzeigen ({n})"
+    "see": "Ergebnisse Anzeigen ({n})",
+    "first_dose": "Erste Einnahme",
+    "first_short": "Erste",
+    "since_prev_at": "seit der vorherigen ({when})",
+    "min_gap": "Mindestens {min}",
+    "since_prev": "Seit der vorherigen",
+    "min_lower": "mindestens {min}",
+    "next_dose": "Nächste Einnahme",
+    "later": "{gap} später",
+    "next_planned": "Nächste geplante Einnahme",
+    "from_time": "ab {when}",
+    "no_plan": "Keine Erinnerung",
+    "export_xlsx": "Excel (.xlsx)"
   },
   "time": {
     "just_now": "gerade eben",
@@ -100,7 +112,15 @@
     "minutes_short": "{m} Min.",
     "today_at": "heute um {time}",
     "yesterday_at": "gestern um {time}",
-    "tomorrow_at": "morgen um {time}"
+    "tomorrow_at": "morgen um {time}",
+    "day_one": "{n} Tag",
+    "day_many": "{n} Tage",
+    "week_one": "{n} Woche",
+    "week_many": "{n} Wochen",
+    "month_one": "{n} Monat",
+    "month_many": "{n} Monate",
+    "year_one": "{n} Jahr",
+    "year_many": "{n} Jahre"
   },
   "warn": {
     "interval": "{person} hat {medication} bereits {when} eingenommen ({gap} Abstand). Der Mindestabstand beträgt {min}.",
@@ -141,7 +161,48 @@
     "next_moved": "Nächste Erinnerung {when} (geändert)",
     "reset_next": "Zeitplan Wiederherstellen",
     "until_time": "Endzeit (optional)",
-    "until_hint": "Mit Uhrzeit ist die Einnahme zu dieser Uhrzeit die letzte. Nur mit Datum endet die Erinnerung am Ende dieses Tages."
+    "until_hint": "Mit Uhrzeit ist die Einnahme zu dieser Uhrzeit die letzte. Nur mit Datum endet die Erinnerung am Ende dieses Tages.",
+    "repeat": "Wiederholen",
+    "repeat_daily": "Jeden Tag",
+    "repeat_days": "Tagesintervall",
+    "repeat_weekdays": "Wochentage",
+    "repeat_monthly": "Monatlich",
+    "every_before_day": "Alle",
+    "every_before_week": "Alle",
+    "every_before_month": "Alle",
+    "days": "Tage",
+    "on_day": "Am",
+    "which": "Welcher",
+    "weekday": "Wochentag",
+    "month_hint": "Hat der Monat diesen Tag nicht (z. B. 31), wird am letzten Tag erinnert.",
+    "starts_on": "Beginnt am",
+    "unit_day_one": "Tag",
+    "unit_day_many": "Tage",
+    "unit_week_one": "Woche",
+    "unit_week_many": "Wochen",
+    "unit_month_one": "Monat",
+    "unit_month_many": "Monate",
+    "on_nth": "Am",
+    "on_nth_alt": "Am",
+    "ord_1": "ersten",
+    "ord_2": "zweiten",
+    "ord_3": "dritten",
+    "ord_4": "vierten",
+    "ord_last": "letzten",
+    "ord_1_alt": "ersten",
+    "ord_2_alt": "zweiten",
+    "ord_3_alt": "dritten",
+    "ord_4_alt": "vierten",
+    "ord_last_alt": "letzten",
+    "ord_alt_days": "-",
+    "repeat_every_days": "alle {n} Tage",
+    "repeat_every_weeks": "alle {n} Wochen",
+    "repeat_every_months": "alle {n} Monate",
+    "repeat_month_day": "am {day}.",
+    "repeat_month_nth": "am {ord} {weekday}",
+    "repeat_each_month": "jedes Monats",
+    "preview": "Nächste Erinnerungen: {list}",
+    "preview_none": "Keine Erinnerungen mit diesen Optionen"
   },
   "settings": {
     "language_title": "Sprache",
@@ -182,7 +243,8 @@
     "sub_meds_one": "1 Medikament",
     "sub_people": "{n} Personen",
     "sub_people_one": "1 Person",
-    "sub_users": "Berechtigungen für jedes Konto"
+    "sub_users": "Berechtigungen für jedes Konto",
+    "day_tolerance": "Mehrtägige Erinnerungen: Toleranz (Tage)"
   },
   "toast": {
     "load_failed": "Laden nicht möglich: {error}",
@@ -232,7 +294,9 @@
     "reminder_updated": "Erinnerung aktualisiert",
     "next_reset": "Normaler Zeitplan wiederhergestellt",
     "next_in_past": "Die nächste Erinnerung muss in der Zukunft liegen",
-    "end_needs_date": "Wählen Sie auch das Enddatum"
+    "end_needs_date": "Wählen Sie auch das Enddatum",
+    "choose_weekdays": "Mindestens einen Wochentag auswählen",
+    "bad_repeat": "Wiederholungswerte prüfen"
   },
   "confirm": {
     "delete_entry": "Einnahme von {medication} für {person} ({when}) löschen?",
@@ -253,7 +317,8 @@
     "status": "Status",
     "notes": "Notizen",
     "status_taken": "Eingenommen",
-    "status_skipped": "Nicht eingenommen"
+    "status_skipped": "Nicht eingenommen",
+    "interval": "Abstand"
   },
   "notifications": {
     "due": "{person}: Zeit für {medication} ({time}).",
@@ -297,7 +362,22 @@
     "capsules": "Kapseln",
     "sachets": "Beutel",
     "puffs": "Hübe",
+    "suppositories": "Zäpfchen",
+    "patches": "Pflaster",
+    "ampoules": "Ampullen",
+    "sprays": "Sprühstöße",
     "iu": "IE"
+  },
+  "units_one": {
+    "drops": "Tropfen",
+    "tablets": "Tablette",
+    "capsules": "Kapsel",
+    "sachets": "Beutel",
+    "puffs": "Hub",
+    "suppositories": "Zäpfchen",
+    "patches": "Pflaster",
+    "ampoules": "Ampulle",
+    "sprays": "Sprühstoß"
   },
   "dialog": {
     "cancel": "Abbrechen",
@@ -326,7 +406,7 @@
     "alarm": "Wenn aktiviert, sind Benachrichtigungen auch im Lautlos- oder Vibrationsmodus hörbar. Unter Android wird die Benachrichtigung mit maximaler Weckerlautstärke vorgelesen, danach kehrt die Lautstärke auf den vorherigen Wert zurück; die Benachrichtigung behält ihren eigenen Ton der Kategorie \"Dosary\". Auf dem iPhone sind es kritische Hinweise: Erlauben Sie kritische Hinweise für die Home Assistant App unter Einstellungen, Mitteilungen. Auf Samsung-Geräten kann „Nicht stören\" die Benachrichtigung stummschalten: Fügen Sie Home Assistant zu den Ausnahmen dieses Modus hinzu. Wenn deaktiviert, folgen Benachrichtigungen dem normalen Ton des Telefons.",
     "users": "Administrator: alles, einschließlich Benutzer, Personen, Sprache und Ton. Einnahmen erfassen: schließt das Korrigieren oder Löschen eigener Einträge ein. Verlauf bearbeiten: jeden Eintrag korrigieren oder löschen. Medikamente: hinzufügen, umbenennen, entfernen und Grenzen festlegen. Erinnerungen: erstellen, ändern und löschen. Eigene Benachrichtigungen: wählen, welche eigenen Geräte benachrichtigt werden, und Benachrichtigungen nur für sich überspringen. Es muss immer mindestens einen Administrator geben. Neue Konten beginnen mit Einnahmen erfassen und Eigene Benachrichtigungen. Home-Assistant-Administratoren sind immer Dosary-Administratoren.",
     "times": "Geben Sie jede Uhrzeit mit Punkt, Doppelpunkt oder nur Ziffern ein: 7.30, 7:30, 7h30 oder 730 werden zu 07:30, und 20 wird zu 20:00. Trennen Sie mehrere Uhrzeiten mit Komma oder Leerzeichen, zum Beispiel 7.30, 13, 20.\n\nEine Einnahme, die innerhalb des in den Einstellungen festgelegten Spielraums (standardmäßig 2 Stunden) vor oder nach einer Uhrzeit erfasst wird, zählt für diese Uhrzeit. Die Erinnerung wiederholt sich nach 30 Minuten und endet mit dem Spielraum.",
-    "timing": "Feste Uhrzeiten: Eine Einnahme, die innerhalb dieses Spielraums vor oder nach einer Uhrzeit erfasst wird, zählt für diese Uhrzeit, und die Erinnerung endet mit dem Spielraum. Die nächste Erinnerung bleibt bei der nächsten festen Uhrzeit.\n\nRegelmäßige Abstände: Die Erinnerung bleibt nach dem Auslösen so lange aktiv und endet dann. Mit Toleranz behält eine Einnahme, die innerhalb so vieler Minuten um die Erinnerung erfasst wird, den Zeitplan bei; eine spätere oder frühere Einnahme lässt die nächste Erinnerung ab ihr zählen. Bei 0 zählt die nächste Erinnerung immer ab der genauen Uhrzeit der Einnahme.\n\nDie Erinnerung wiederholt sich nach 30 Minuten. Nur Administratoren können diese Werte ändern."
+    "timing": "Feste Uhrzeiten: Eine Einnahme, die innerhalb dieses Spielraums vor oder nach einer Uhrzeit erfasst wird, zählt für diese Uhrzeit, und die Erinnerung endet mit dem Spielraum. Die nächste Erinnerung bleibt bei der nächsten festen Uhrzeit.\n\nRegelmäßige Abstände: Die Erinnerung bleibt nach dem Auslösen so lange aktiv und endet dann. Mit Toleranz behält eine Einnahme, die innerhalb so vieler Minuten um die Erinnerung erfasst wird, den Zeitplan bei; eine spätere oder frühere Einnahme lässt die nächste Erinnerung ab ihr zählen. Bei 0 zählt die nächste Erinnerung immer ab der genauen Uhrzeit der Einnahme.\n\nMehrtägige Erinnerungen (Tagesintervall, Wochentage, monatlich): Eine Einnahme bis zu so vielen Tagen vor oder nach dem geplanten Tag zählt als Einnahme dieses Tages. Der Plan bleibt immer an das Startdatum gebunden. Bei 0 gilt der Spielraum der festen Uhrzeiten.\n\nDie Erinnerung wiederholt sich nach 30 Minuten. Nur Administratoren können diese Werte ändern."
   },
   "layout": {
     "home_a": "Heute",
@@ -446,8 +526,9 @@
   },
   "pdf": {
     "title": "Medikamentenverlauf",
-    "generated": "Erstellt am {when}",
     "page": "Seite {n} von {m}",
-    "no_filters": "Alle Einträge"
+    "no_filters": "Alle Einträge",
+    "exported": "Aus der Dosary-App exportiert am {when}",
+    "footer": "Aus der Dosary-App exportiert"
   }
 }

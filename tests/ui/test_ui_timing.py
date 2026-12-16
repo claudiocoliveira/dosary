@@ -27,7 +27,7 @@ def test_changing_the_tolerance_saves(open_panel):
     p.q('#timingSettings input[data-timing="interval_tolerance_min"]').press("Tab")
     p.page.wait_for_timeout(300)
     assert p.last()[1] == "dosary/settings"
-    assert p.last()[2]["timing"] == {"fixed_window_h": 2, "interval_window_h": 1, "interval_tolerance_min": 10}
+    assert p.last()[2]["timing"] == {"fixed_window_h": 2, "interval_window_h": 1, "interval_tolerance_min": 10, "day_tolerance_d": 1}
     assert "Saved" in p.toast()
 
 

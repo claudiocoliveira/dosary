@@ -78,12 +78,24 @@
     "count_one": "1 entry",
     "no_match": "No entries match these filters",
     "filters": "Filters",
-    "export_csv": "Excel (.csv)",
+    "export_csv": "CSV (.csv)",
     "export_pdf": "PDF",
     "details": "Details",
     "pick": "Choose an entry to see its details.",
     "when": "When",
-    "see": "See Results ({n})"
+    "see": "See Results ({n})",
+    "first_dose": "First dose",
+    "first_short": "First",
+    "since_prev_at": "since the previous one ({when})",
+    "min_gap": "Minimum {min}",
+    "since_prev": "Since the previous one",
+    "min_lower": "minimum {min}",
+    "next_dose": "Next dose",
+    "later": "{gap} later",
+    "next_planned": "Next planned dose",
+    "from_time": "from {when}",
+    "no_plan": "No reminder",
+    "export_xlsx": "Excel (.xlsx)"
   },
   "time": {
     "just_now": "just now",
@@ -100,7 +112,15 @@
     "minutes_short": "{m} min",
     "today_at": "today at {time}",
     "yesterday_at": "yesterday at {time}",
-    "tomorrow_at": "tomorrow at {time}"
+    "tomorrow_at": "tomorrow at {time}",
+    "day_one": "{n} day",
+    "day_many": "{n} days",
+    "week_one": "{n} week",
+    "week_many": "{n} weeks",
+    "month_one": "{n} month",
+    "month_many": "{n} months",
+    "year_one": "{n} year",
+    "year_many": "{n} years"
   },
   "warn": {
     "interval": "{person} already took {medication} {when} ({gap} apart). The minimum interval is {min}.",
@@ -141,7 +161,48 @@
     "next_moved": "Next alert {when} (changed)",
     "reset_next": "Restore Schedule",
     "until_time": "End time (optional)",
-    "until_hint": "With a time, a dose due at that time is the last one. With only a date, the reminder ends at the end of that day."
+    "until_hint": "With a time, a dose due at that time is the last one. With only a date, the reminder ends at the end of that day.",
+    "repeat": "Repeat",
+    "repeat_daily": "Every Day",
+    "repeat_days": "Interval in Days",
+    "repeat_weekdays": "Days of the Week",
+    "repeat_monthly": "Monthly",
+    "every_before_day": "Every",
+    "every_before_week": "Every",
+    "every_before_month": "Every",
+    "days": "Days",
+    "on_day": "On day",
+    "which": "Which",
+    "weekday": "Weekday",
+    "month_hint": "If the month doesn't have that day (e.g. 31), the reminder goes off on its last day.",
+    "starts_on": "Starts on",
+    "unit_day_one": "day",
+    "unit_day_many": "days",
+    "unit_week_one": "week",
+    "unit_week_many": "weeks",
+    "unit_month_one": "month",
+    "unit_month_many": "months",
+    "on_nth": "On the",
+    "on_nth_alt": "On the",
+    "ord_1": "first",
+    "ord_2": "second",
+    "ord_3": "third",
+    "ord_4": "fourth",
+    "ord_last": "last",
+    "ord_1_alt": "first",
+    "ord_2_alt": "second",
+    "ord_3_alt": "third",
+    "ord_4_alt": "fourth",
+    "ord_last_alt": "last",
+    "ord_alt_days": "-",
+    "repeat_every_days": "every {n} days",
+    "repeat_every_weeks": "every {n} weeks",
+    "repeat_every_months": "every {n} months",
+    "repeat_month_day": "day {day}",
+    "repeat_month_nth": "{ord} {weekday}",
+    "repeat_each_month": "of every month",
+    "preview": "Next reminders: {list}",
+    "preview_none": "No reminders with these options"
   },
   "settings": {
     "language_title": "Language",
@@ -182,7 +243,8 @@
     "sub_meds_one": "1 medication",
     "sub_people": "{n} people",
     "sub_people_one": "1 person",
-    "sub_users": "Permissions for each account"
+    "sub_users": "Permissions for each account",
+    "day_tolerance": "Multi-day reminders: tolerance (days)"
   },
   "toast": {
     "load_failed": "Could not load: {error}",
@@ -232,7 +294,9 @@
     "reminder_updated": "Reminder updated",
     "next_reset": "Normal schedule restored",
     "next_in_past": "The next alert must be in the future",
-    "end_needs_date": "Choose the end date too"
+    "end_needs_date": "Choose the end date too",
+    "choose_weekdays": "Choose at least one day of the week",
+    "bad_repeat": "Check the repeat values"
   },
   "confirm": {
     "delete_entry": "Delete the {medication} dose for {person} ({when})?",
@@ -253,7 +317,8 @@
     "status": "Status",
     "notes": "Notes",
     "status_taken": "Taken",
-    "status_skipped": "Not taken"
+    "status_skipped": "Not taken",
+    "interval": "Interval"
   },
   "notifications": {
     "due": "{person}: time to take {medication} ({time}).",
@@ -297,7 +362,22 @@
     "capsules": "capsules",
     "sachets": "sachets",
     "puffs": "puffs",
+    "suppositories": "suppositories",
+    "patches": "patches",
+    "ampoules": "ampoules",
+    "sprays": "sprays",
     "iu": "IU"
+  },
+  "units_one": {
+    "drops": "drop",
+    "tablets": "tablet",
+    "capsules": "capsule",
+    "sachets": "sachet",
+    "puffs": "puff",
+    "suppositories": "suppository",
+    "patches": "patch",
+    "ampoules": "ampoule",
+    "sprays": "spray"
   },
   "dialog": {
     "cancel": "Cancel",
@@ -326,7 +406,7 @@
     "alarm": "When on, alerts can be heard even with the phone on silent or vibrate. On Android, the alert is read aloud at the maximum alarm volume, which then returns to its previous level; the notification keeps its own sound from the \"Dosary\" category. On iPhone, alerts are critical alerts: allow Critical Alerts for the Home Assistant app in Settings, Notifications. On Samsung phones, Do Not Disturb can still silence the alert: add Home Assistant to the exceptions of that mode. When off, alerts follow the phone's normal sound.",
     "users": "Administrator: everything, including users, people, language and sound. Log doses: includes correcting or deleting the entries the account logged itself. Edit history: correct or delete any entry. Medications: add, rename, remove and set limits. Reminders: create, change and delete reminders. Own alerts: choose which of their own devices receive alerts and skip alerts just for themselves. There must always be at least one administrator. New accounts start with Log doses and Own alerts. Home Assistant administrators are always Dosary administrators.",
     "times": "Write each time with a dot, a colon or just digits: 7.30, 7:30, 7h30 or 730 become 07:30, and 20 becomes 20:00. Separate several times with commas or spaces, for example 7.30, 13, 20.\n\nA dose logged within the margin set in Settings (2 hours by default) before or after a time counts for it. The alert repeats after 30 minutes and stops when the margin ends.",
-    "timing": "Fixed times: a dose logged within this margin before or after a time counts for it, and the alert stops when the margin ends. The next alert stays at the next fixed time.\n\nRegular intervals: the alert stays on for this time after it rings and then stops. With a tolerance, a dose logged within that many minutes of the alert keeps the schedule; a later or earlier dose moves the next alert to count from it. With 0, the next alert always counts from the exact time of the dose.\n\nThe alert repeats after 30 minutes. Only admins can change these values."
+    "timing": "Fixed times: a dose logged within this margin before or after a time counts for it, and the alert stops when the margin ends. The next alert stays at the next fixed time.\n\nRegular intervals: the alert stays on for this time after it rings and then stops. With a tolerance, a dose logged within that many minutes of the alert keeps the schedule; a later or earlier dose moves the next alert to count from it. With 0, the next alert always counts from the exact time of the dose.\n\nMulti-day reminders (interval in days, days of the week, monthly): a dose logged up to this many days before or after the planned day counts as that day's dose. The schedule always stays tied to the start date. With 0, the fixed-times margin is used.\n\nThe alert repeats after 30 minutes. Only admins can change these values."
   },
   "layout": {
     "home_a": "Today",
@@ -446,8 +526,9 @@
   },
   "pdf": {
     "title": "Medication History",
-    "generated": "Created on {when}",
     "page": "Page {n} of {m}",
-    "no_filters": "All entries"
+    "no_filters": "All entries",
+    "exported": "Exported from the Dosary app on {when}",
+    "footer": "Exported from the Dosary app"
   }
 }

@@ -17,10 +17,14 @@ MAX_NAME = 80
 LANGUAGE_CHOICES = ("auto", "de", "en", "es", "fr", "it", "pt")
 STATUSES = ("taken", "skipped")
 MAX_NOTES = 200
-TIMING_DEFAULTS = {"fixed_window_h": 2.0, "interval_window_h": 1.0, "interval_tolerance_min": 0}
-TIMING_LIMITS = {"fixed_window_h": (0.5, 6.0), "interval_window_h": (0.5, 6.0), "interval_tolerance_min": (0, 60)}
+TIMING_DEFAULTS = {"fixed_window_h": 2.0, "interval_window_h": 1.0, "interval_tolerance_min": 0, "day_tolerance_d": 1}
+TIMING_LIMITS = {"fixed_window_h": (0.5, 6.0), "interval_window_h": (0.5, 6.0), "interval_tolerance_min": (0, 60), "day_tolerance_d": (0, 7)}
+TIMING_INTS = ("interval_tolerance_min", "day_tolerance_d")
+REPEATS = ("daily", "days", "weekdays", "monthly")
+EVERY_MAX = {"daily": 1, "days": 365, "weekdays": 52, "monthly": 24}
+NTHS = (1, 2, 3, 4, -1)
 DAY_END = "23:59"
-DOSE_UNITS = ("mg", "g", "mcg", "ml", "drops", "tablets", "capsules", "sachets", "puffs", "iu")
+DOSE_UNITS = ("mg", "g", "mcg", "ml", "drops", "tablets", "capsules", "sachets", "puffs", "suppositories", "patches", "ampoules", "sprays", "iu")
 
 
 class InvalidInput(ValueError):
@@ -180,6 +184,7 @@ def _clean_reminders(values) -> list[dict]:
             datetime.strptime(next_from, DATE_FMT)
         except ValueError:
             next_at = next_from = ""
+        repeat = clean_repeat(r) if mode == "times" else clean_repeat({})
         rid = str(r.get("id") or "").strip()
         if not ID_RE.match(rid):
             rid = uuid.uuid4().hex[:12]
@@ -197,8 +202,104 @@ def _clean_reminders(values) -> list[dict]:
             "next_from": next_from,
             "from_entry": str(r.get("from_entry") or "") if ID_RE.match(str(r.get("from_entry") or "")) else "",
             "enabled": bool(r.get("enabled", True)),
+            **repeat,
         })
     return reminders
+
+
+def _int(value, low: int, high: int, default: int) -> int:
+    try:
+        n = int(float(str(value).replace(",", ".")))
+    except (TypeError, ValueError):
+        return default
+    return min(max(n, low), high)
+
+
+def clean_repeat(r: dict) -> dict:
+    repeat = r.get("repeat") if r.get("repeat") in REPEATS else "daily"
+    weekdays = sorted({w for w in (r.get("weekdays") or []) if isinstance(w, int) and not isinstance(w, bool) and 0 <= w <= 6})
+    if repeat == "weekdays" and not weekdays:
+        repeat = "daily"
+    starts_on = str(r.get("starts_on") or "").strip()
+    try:
+        date.fromisoformat(starts_on)
+    except ValueError:
+        starts_on = date.today().isoformat() if repeat != "daily" else ""
+    nth = r.get("nth") if r.get("nth") in NTHS else 1
+    return {
+        "repeat": repeat,
+        "every": _int(r.get("every"), 1, EVERY_MAX[repeat], 1),
+        "weekdays": weekdays if repeat == "weekdays" else [],
+        "month_mode": "nth" if r.get("month_mode") == "nth" else "day",
+        "month_day": _int(r.get("month_day"), 1, 31, 1),
+        "nth": nth,
+        "nth_weekday": _int(r.get("nth_weekday"), 0, 6, 0),
+        "starts_on": starts_on,
+    }
+
+
+def occurs_on(reminder: dict, day: date) -> bool:
+    if reminder.get("mode") != "times":
+        return True
+    start = None
+    if reminder.get("starts_on"):
+        try:
+            start = date.fromisoformat(reminder["starts_on"])
+        except ValueError:
+            start = None
+    if start and day < start:
+        return False
+    repeat = reminder.get("repeat", "daily")
+    if repeat == "daily" or start is None:
+        return True
+    every = max(1, int(reminder.get("every") or 1))
+    days = (day - start).days
+    if repeat == "days":
+        return days % every == 0
+    if repeat == "weekdays":
+        if day.weekday() not in (reminder.get("weekdays") or []):
+            return False
+        return ((days + start.weekday()) // 7) % every == 0
+    if repeat == "monthly":
+        months = (day.year - start.year) * 12 + day.month - start.month
+        if months % every:
+            return False
+        last = (date(day.year + (day.month == 12), day.month % 12 + 1, 1) - timedelta(days=1)).day
+        if reminder.get("month_mode") == "nth":
+            if day.weekday() != reminder.get("nth_weekday", 0):
+                return False
+            nth = reminder.get("nth", 1)
+            return day.day + 7 > last if nth == -1 else (day.day - 1) // 7 + 1 == nth
+        return day.day == min(int(reminder.get("month_day") or 1), last)
+    return True
+
+
+def is_multi_day(reminder: dict) -> bool:
+    return reminder.get("mode") == "times" and reminder.get("repeat", "daily") != "daily"
+
+
+def _previous_due(reminder: dict, due: datetime) -> datetime | None:
+    for back in range(0, 800):
+        day = due.date() - timedelta(days=back)
+        if not occurs_on(reminder, day):
+            continue
+        for t in sorted(reminder["times"], reverse=True):
+            hh, mm = (int(x) for x in t.split(":"))
+            at = datetime.combine(day, time(hh, mm), tzinfo=due.tzinfo)
+            if at < due:
+                return at
+    return None
+
+
+def taken_from(reminder: dict, due: datetime, timing: dict) -> datetime:
+    window = timedelta(hours=window_hours(reminder, timing))
+    if not is_multi_day(reminder):
+        return due - window
+    lower = due - max(window, timedelta(days=timing.get("day_tolerance_d", 1)))
+    prev = _previous_due(reminder, due)
+    if prev is not None and prev + (due - prev) / 2 > lower:
+        lower = prev + (due - prev) / 2
+    return lower
 
 
 def clean_timing(raw) -> dict:
@@ -213,7 +314,7 @@ def clean_timing(raw) -> dict:
         if not math.isfinite(value):
             value = default
         value = min(max(value, low), high)
-        out[key] = int(round(value)) if key == "interval_tolerance_min" else round(value * 4) / 4
+        out[key] = int(round(value)) if key in TIMING_INTS else round(value * 4) / 4
     return out
 
 
@@ -389,12 +490,14 @@ def _scheduled_alerts(
     else:
         for offset in (-1, 0):
             day = now.date() + timedelta(days=offset)
+            if not occurs_on(reminder, day):
+                continue
             for t in reminder["times"]:
                 hh, mm = (int(x) for x in t.split(":"))
                 due = datetime.combine(day, time(hh, mm), tzinfo=now.tzinfo)
                 if not (due <= now < due + window):
                     continue
-                if any(due - window <= d <= now for d in doses):
+                if any(taken_from(reminder, due, timing) <= d <= now for d in doses):
                     continue
                 dues.append(due)
 

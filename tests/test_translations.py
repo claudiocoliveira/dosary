@@ -11,7 +11,7 @@ from dosary.i18n import Translator, load_languages, resolve_language
 ROOT = os.path.join(os.path.dirname(__file__), "..", "custom_components", "dosary")
 PANEL = open(os.path.join(ROOT, "www", "dosary-panel.js"), encoding="utf-8").read()
 PYTHON = "".join(open(p, encoding="utf-8").read() for p in glob.glob(os.path.join(ROOT, "*.py")))
-DYNAMIC = ("csv.", "help.", "units.", "layout.home_", "layout.name_", "layout.color_")
+DYNAMIC = ("csv.", "help.", "units.", "units_one.", "reminders.ord_", "reminders.unit_", "layout.home_", "layout.name_", "layout.color_")
 
 
 def flat(node, prefix=""):

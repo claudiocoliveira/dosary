@@ -78,12 +78,24 @@
     "count_one": "1 registro",
     "no_match": "Ningún registro coincide con estos filtros",
     "filters": "Filtros",
-    "export_csv": "Excel (.csv)",
+    "export_csv": "CSV (.csv)",
     "export_pdf": "PDF",
     "details": "Detalles",
     "pick": "Elija un registro para ver los detalles.",
     "when": "Cuándo",
-    "see": "Ver Resultados ({n})"
+    "see": "Ver Resultados ({n})",
+    "first_dose": "Primera toma",
+    "first_short": "Primera",
+    "since_prev_at": "desde la anterior ({when})",
+    "min_gap": "Mínimo {min}",
+    "since_prev": "Desde la anterior",
+    "min_lower": "mínimo {min}",
+    "next_dose": "Toma siguiente",
+    "later": "{gap} después",
+    "next_planned": "Próxima toma prevista",
+    "from_time": "a partir de {when}",
+    "no_plan": "Sin recordatorio",
+    "export_xlsx": "Excel (.xlsx)"
   },
   "time": {
     "just_now": "ahora mismo",
@@ -100,7 +112,15 @@
     "minutes_short": "{m} min",
     "today_at": "hoy a las {time}",
     "yesterday_at": "ayer a las {time}",
-    "tomorrow_at": "mañana a las {time}"
+    "tomorrow_at": "mañana a las {time}",
+    "day_one": "{n} día",
+    "day_many": "{n} días",
+    "week_one": "{n} semana",
+    "week_many": "{n} semanas",
+    "month_one": "{n} mes",
+    "month_many": "{n} meses",
+    "year_one": "{n} año",
+    "year_many": "{n} años"
   },
   "warn": {
     "interval": "{person} ya tomó {medication} {when} ({gap} de diferencia). El intervalo mínimo es {min}.",
@@ -141,7 +161,48 @@
     "next_moved": "Próximo aviso {when} (cambiado)",
     "reset_next": "Restaurar Horario",
     "until_time": "Hora de fin (opcional)",
-    "until_hint": "Con hora, la toma a esa hora es la última. Solo con la fecha, el recordatorio termina al final de ese día."
+    "until_hint": "Con hora, la toma a esa hora es la última. Solo con la fecha, el recordatorio termina al final de ese día.",
+    "repeat": "Repetir",
+    "repeat_daily": "Todos los Días",
+    "repeat_days": "Intervalo de Días",
+    "repeat_weekdays": "Días de la Semana",
+    "repeat_monthly": "Mensualmente",
+    "every_before_day": "Cada",
+    "every_before_week": "Cada",
+    "every_before_month": "Cada",
+    "days": "Días",
+    "on_day": "El día",
+    "which": "Cuál",
+    "weekday": "Día de la semana",
+    "month_hint": "Si el mes no tiene ese día (p. ej. 31), avisa el último día.",
+    "starts_on": "Empieza el",
+    "unit_day_one": "día",
+    "unit_day_many": "días",
+    "unit_week_one": "semana",
+    "unit_week_many": "semanas",
+    "unit_month_one": "mes",
+    "unit_month_many": "meses",
+    "on_nth": "El",
+    "on_nth_alt": "El",
+    "ord_1": "primer",
+    "ord_2": "segundo",
+    "ord_3": "tercer",
+    "ord_4": "cuarto",
+    "ord_last": "último",
+    "ord_1_alt": "primer",
+    "ord_2_alt": "segundo",
+    "ord_3_alt": "tercer",
+    "ord_4_alt": "cuarto",
+    "ord_last_alt": "último",
+    "ord_alt_days": "-",
+    "repeat_every_days": "cada {n} días",
+    "repeat_every_weeks": "cada {n} semanas",
+    "repeat_every_months": "cada {n} meses",
+    "repeat_month_day": "día {day}",
+    "repeat_month_nth": "{ord} {weekday}",
+    "repeat_each_month": "de cada mes",
+    "preview": "Próximos avisos: {list}",
+    "preview_none": "Sin avisos con estas opciones"
   },
   "settings": {
     "language_title": "Idioma",
@@ -182,7 +243,8 @@
     "sub_meds_one": "1 medicamento",
     "sub_people": "{n} personas",
     "sub_people_one": "1 persona",
-    "sub_users": "Permisos de cada cuenta"
+    "sub_users": "Permisos de cada cuenta",
+    "day_tolerance": "Avisos de varios días: tolerancia (días)"
   },
   "toast": {
     "load_failed": "No se pudo cargar: {error}",
@@ -232,7 +294,9 @@
     "reminder_updated": "Recordatorio actualizado",
     "next_reset": "Horario normal restaurado",
     "next_in_past": "El próximo aviso debe ser en el futuro",
-    "end_needs_date": "Elija también la fecha de fin"
+    "end_needs_date": "Elija también la fecha de fin",
+    "choose_weekdays": "Elija al menos un día de la semana",
+    "bad_repeat": "Revise los valores de la repetición"
   },
   "confirm": {
     "delete_entry": "¿Eliminar el registro de {medication} de {person} ({when})?",
@@ -253,7 +317,8 @@
     "status": "Estado",
     "notes": "Notas",
     "status_taken": "Tomada",
-    "status_skipped": "No tomada"
+    "status_skipped": "No tomada",
+    "interval": "Intervalo"
   },
   "notifications": {
     "due": "{person}: es hora de tomar {medication} ({time}).",
@@ -297,7 +362,22 @@
     "capsules": "cápsulas",
     "sachets": "sobres",
     "puffs": "inhalaciones",
+    "suppositories": "supositorios",
+    "patches": "parches",
+    "ampoules": "ampollas",
+    "sprays": "pulverizaciones",
     "iu": "UI"
+  },
+  "units_one": {
+    "drops": "gota",
+    "tablets": "comprimido",
+    "capsules": "cápsula",
+    "sachets": "sobre",
+    "puffs": "inhalación",
+    "suppositories": "supositorio",
+    "patches": "parche",
+    "ampoules": "ampolla",
+    "sprays": "pulverización"
   },
   "dialog": {
     "cancel": "Cancelar",
@@ -326,7 +406,7 @@
     "alarm": "Cuando está activado, los avisos se oyen aunque el teléfono esté en silencio o vibración. En Android, el aviso se lee en voz alta con el volumen máximo de la alarma, que después vuelve a su valor anterior; la notificación mantiene el sonido propio de la categoría \"Dosary\". En iPhone son avisos críticos: permita Avisos críticos para la app Home Assistant en Ajustes, Notificaciones. En los Samsung, el modo No molestar puede silenciar el aviso: añada Home Assistant a las excepciones de ese modo. Cuando está desactivado, los avisos siguen el sonido normal del teléfono.",
     "users": "Administrador: todo, incluidos usuarios, personas, idioma y sonido. Registrar tomas: incluye corregir o eliminar los registros hechos por la propia cuenta. Editar historial: corregir o eliminar cualquier registro. Medicamentos: añadir, renombrar, eliminar y fijar límites. Recordatorios: crear, cambiar y eliminar recordatorios. Sus avisos: elegir cuáles de sus dispositivos reciben avisos y omitir avisos solo para sí. Siempre debe haber al menos un administrador. Las cuentas nuevas empiezan con Registrar tomas y Sus avisos. Los administradores de Home Assistant siempre son administradores de Dosary.",
     "times": "Escriba cada hora con punto, dos puntos o solo números: 7.30, 7:30, 7h30 o 730 se convierten en 07:30, y 20 en 20:00. Separe varias horas con comas o espacios, por ejemplo 7.30, 13, 20.\n\nUna toma registrada dentro del margen definido en Ajustes (2 horas por defecto) antes o después de una hora cuenta para esa hora. El aviso se repite a los 30 minutos y se detiene cuando termina el margen.",
-    "timing": "Horas fijas: una toma registrada dentro de este margen antes o después de una hora cuenta para esa hora, y el aviso se detiene cuando termina el margen. El siguiente aviso queda en la siguiente hora fija.\n\nIntervalos regulares: el aviso sigue activo durante este tiempo después de sonar y luego se detiene. Con tolerancia, una toma registrada a ese número de minutos del aviso mantiene el horario; una toma más tarde o más temprano pasa a contar desde ella. Con 0, el siguiente aviso cuenta siempre desde la hora exacta de la toma.\n\nEl aviso se repite a los 30 minutos. Solo los administradores pueden cambiar estos valores."
+    "timing": "Horas fijas: una toma registrada dentro de este margen antes o después de una hora cuenta para esa hora, y el aviso se detiene cuando termina el margen. El siguiente aviso queda en la siguiente hora fija.\n\nIntervalos regulares: el aviso sigue activo durante este tiempo después de sonar y luego se detiene. Con tolerancia, una toma registrada a ese número de minutos del aviso mantiene el horario; una toma más tarde o más temprano pasa a contar desde ella. Con 0, el siguiente aviso cuenta siempre desde la hora exacta de la toma.\n\nAvisos de varios días (intervalo de días, días de la semana, mensual): una toma registrada hasta este número de días antes o después del día previsto cuenta como la toma de ese día. El calendario siempre queda ligado a la fecha de inicio. Con 0, se usa el margen de las horas fijas.\n\nEl aviso se repite a los 30 minutos. Solo los administradores pueden cambiar estos valores."
   },
   "layout": {
     "home_a": "Hoy",
@@ -446,8 +526,9 @@
   },
   "pdf": {
     "title": "Historial de Medicamentos",
-    "generated": "Creado el {when}",
     "page": "Página {n} de {m}",
-    "no_filters": "Todos los registros"
+    "no_filters": "Todos los registros",
+    "exported": "Exportado desde la app Dosary el {when}",
+    "footer": "Exportado desde la app Dosary"
   }
 }

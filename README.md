@@ -35,7 +35,7 @@
 | | |
 | --- | --- |
 | 💊 **Log in two taps** | Person, medication, dose and time. The dose is suggested from the last one and the time defaults to now. |
-| ⏰ **Reminders** | At fixed times, or every X hours from the last dose (for example an antibiotic every 8 hours for 3 days). |
+| ⏰ **Reminders** | At fixed times every day, every few days, on chosen weekdays or monthly, or every X hours from the last dose (for example an antibiotic every 8 hours for 3 days). |
 | 📱 **Actionable alerts** | Every phone alert has **Taken** and **Not Taken** buttons that log the answer without opening the app. |
 | 🔔 **Alarm mode** | Alerts are heard on silent or vibrate: read aloud on Android, critical alerts on iPhone. |
 | 🖼️ **Photos** | Each person can have a photo, adjusted in a round crop, or use the photo of their Home Assistant profile. |
@@ -97,6 +97,7 @@ The page appears in the sidebar as **Dosary**, including in the Home Assistant a
 Choose which devices receive alerts in **Settings › General › Alert Destinations**. Each device is listed with its name in Home Assistant and the account it belongs to; to change a name, rename the device in **Settings › Devices & services** in Home Assistant.
 
 - **At fixed times** (for example 08:00, 20:00): the alert rings at that time and stops 2 hours later. A dose logged up to 2 hours before or after the time counts for it, and the next alert stays at the next fixed time. On a phone keyboard without a colon, type 7.30, 7h30 or 730 for 07:30, and 20 for 20:00.
+- **Repeat**: fixed-time reminders can repeat **every day**, **an interval in days** (every 2, 3 or more days), on **days of the week** (optionally every 2 or more weeks), or **monthly**, on a day of the month (the last day when the month is shorter) or on the first, second, third, fourth or last weekday of the month, optionally every 2 or more months. These count from a start date, and the form shows the next alerts before saving.
 - **Every X hours**: alerts X hours after the last logged dose and stops 1 hour later. Logging a dose, taken or not, moves the next alert automatically, and editing the time of a dose moves it too.
 - **Remind Next Doses**: a switch when logging that creates an every-X-hours reminder for N days, counting from that dose; it ends at the last dose of that period.
 - **Second alert**: if nothing is logged 30 minutes later, one more alert is sent.
@@ -115,6 +116,7 @@ Admins can change these values in **Settings › General › Alert Timing**:
 | Fixed times: margin before and after | 2 hours | A dose logged this long before or after a fixed time counts for it, and the alert stops when the margin ends. |
 | Regular intervals: alert stays on for | 1 hour | How long an every-X-hours alert stays on after it rings. |
 | Regular intervals: tolerance | 0 minutes | A dose logged within this many minutes of the alert keeps the schedule. Outside it, the next alert counts from the dose. |
+| Multi-day reminders: tolerance | 1 day | For reminders that repeat on an interval in days, on days of the week or monthly, a dose logged up to this many days before or after the planned day counts for it. The schedule stays tied to the start date. With 0, the fixed-times margin is used. |
 
 For example, with an alert every 8 hours at 19:30 and a tolerance of 10 minutes, a dose at 19:36 keeps the next alert at 03:30. A dose at 19:50 moves it to 03:50. With 0, the next alert always counts from the exact time of the dose.
 
@@ -180,11 +182,11 @@ Only administrators add, remove or link people. An account linked to a person ca
   <img src="docs/images/history.png" alt="History with filters" width="88%">
 </p>
 
-- **List**: entries grouped by day, newest first, with the medication and dose, the person and the note each on their own line. On a computer it becomes a table with the filters on the left and the details on the right.
+- **List**: entries grouped by day, newest first, with the medication and dose, the person, the time since the previous dose of the same medication for the same person, and the note, each on their own line. A gap shorter than the medication's minimum interval is highlighted. On a computer it becomes a table with an **Interval** column, the filters on the left and the details on the right.
 - **Filters**: by person, medication, taken or not taken, period and text in the notes. On a phone, the people stay on top and the other filters open from the **Filters** button, which shows how many are active.
-- **Details**: tap an entry to see who took it, when, the dose, the note and who logged it, with **Edit** and **Delete** for accounts allowed to change it.
+- **Details**: tap an entry to see who took it, when, the dose, the time since the previous dose, the next dose (or, for the latest one, the next planned dose from its reminder or minimum interval), the note and who logged it, with **Edit** and **Delete** for accounts allowed to change it.
 - **Not taken doses**: editing one and saving it with **Save as Taken** records it as taken, with the usual dose filled in.
-- **Export**: choose **Excel (.csv)** or **PDF**. Both include only the filtered entries; the PDF is made on the device, with a header that lists the filters used.
+- **Export**: choose **Excel (.xlsx)**, **CSV (.csv)** or **PDF**. All include only the filtered entries and the interval between doses. The Excel and PDF files have the Dosary logo, a title, when and from where they were exported, and the filters used; the Excel file has real dates and times, a frozen header and filters on every column. Files are made on the device.
 
 Medications are managed in **Settings › Medications**, with a search box once the list grows. When adding one, you can set its minimum interval and daily maximum straight away, or leave them empty for no limit. Each one can be renamed; the new name is used everywhere, including past doses and reminders. Renaming to a name already in use merges the two, after confirmation.
 

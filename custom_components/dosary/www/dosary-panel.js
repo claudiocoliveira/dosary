@@ -4,7 +4,7 @@ const OTHER = "__other__";
 const PAGE = 40;
 const LANGUAGES = ["de", "en", "es", "fr", "it", "pt"];
 const DEFAULT_LANGUAGE = "en";
-const UNITS = ["mg", "g", "mcg", "ml", "drops", "tablets", "capsules", "sachets", "puffs", "iu"];
+const UNITS = ["mg", "g", "mcg", "ml", "drops", "tablets", "capsules", "sachets", "puffs", "suppositories", "patches", "ampoules", "sprays", "iu"];
 const PERSON_COLORS = ["#23705D", "#7A4E9E", "#B4572E", "#2F6DA8", "#A23E63", "#6B7A1F", "#8A5A1C", "#2E7F86"];
 const I18N_BASE = new URL("./i18n/", import.meta.url);
 const URL_VERSION = (new URL(import.meta.url).searchParams.get("v") || "").split("-")[0];
@@ -247,13 +247,20 @@ const STYLE = `
   .pop-menu button:hover, .pop-menu button:focus-visible { background: var(--sunk); }
   .hist-count { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 14px; color: var(--muted); margin-bottom: 8px; }
   .h-headrow { display: none; }
-  .h-row { display: grid; grid-template-columns: 52px minmax(0, 1fr) 20px; grid-template-areas: "t med chev" ". who chev" ". note chev"; gap: 3px 12px; align-items: center; width: 100%; padding: 12px 0; border: 0; border-bottom: 1px solid var(--line); background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+  .h-row { display: grid; grid-template-columns: 52px minmax(0, 1fr) 20px; grid-template-areas: "t med chev" ". who chev" ". gap chev" ". note chev"; gap: 3px 12px; align-items: center; width: 100%; padding: 12px 0; border: 0; border-bottom: 1px solid var(--line); background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
   .h-row:last-child { border-bottom: 0; }
   .h-row .h-t { grid-area: t; font-size: 17px; font-weight: 650; font-variant-numeric: tabular-nums; }
   .h-row .h-med { grid-area: med; font-size: 16px; overflow-wrap: anywhere; }
   .h-row .h-med strong { font-weight: 600; }
   .h-row .amount { color: var(--muted); font-weight: 500; white-space: nowrap; }
   .h-row .h-who { grid-area: who; display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--muted); min-width: 0; }
+  .h-row .h-gap { grid-area: gap; font-size: 13px; color: var(--muted); display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+  .h-row .h-gap b { color: var(--ink); font-weight: 600; }
+  .h-row .h-gap.empty { display: none; }
+  .h-row .h-gap .g-short { display: none; }
+  .h-row .h-gap.short, .h-row .h-gap.short b, .short-text { color: var(--amber); }
+  .tip { position: fixed; z-index: 50; pointer-events: none; max-width: 260px; padding: 5px 9px; border-radius: 6px; background: var(--ink); color: var(--surface); font-size: 13px; line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2); }
+  .gap-pill { display: inline-flex; align-items: center; justify-content: center; text-align: center; white-space: nowrap; line-height: 1.4; font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: 999px; background: var(--amber-soft); color: var(--amber); }
   .h-row .h-note { grid-area: note; font-size: 14px; font-style: italic; color: var(--muted); overflow-wrap: anywhere; }
   .h-row .h-note:empty { display: none; }
   .h-row .h-chev { grid-area: chev; color: var(--muted); display: flex; }
@@ -262,7 +269,13 @@ const STYLE = `
   .h-row[aria-current="true"] { background: var(--primary-soft); }
   .h-row:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
   @media (min-width: 760px) {
-    .h-headrow, .h-row { grid-template-columns: 64px minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1.2fr) 20px; grid-template-areas: "t med who note chev"; }
+    .h-headrow, .h-row { grid-template-columns: 64px minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 0.9fr) minmax(0, 1.1fr) 20px; grid-template-areas: "t med who gap note chev"; }
+    .h-row .h-gap { font-size: 15px; color: var(--ink); }
+    .h-row .h-gap b { font-weight: 500; }
+    .h-row .h-gap .g-long { display: none; }
+    .h-row .h-gap .g-short { display: inline; }
+    .h-row .h-gap.first { color: var(--muted); }
+    .h-row .h-gap.empty { display: block; }
     .h-headrow { display: grid; gap: 12px; padding: 0 10px 8px; font-size: 13px; font-weight: 600; color: var(--muted); border-bottom: 1px solid var(--line); }
     .h-row { padding: 12px 10px; gap: 12px; }
     .h-row .h-note:empty { display: block; }
@@ -328,7 +341,22 @@ const STYLE = `
   .row-item { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
   .row-item:last-child { border-bottom: 0; }
   .row-item .grow { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 550; }
-  .rem-end { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .rem-field { display: grid; gap: 8px; }
+  .rem-label { font-size: 14px; font-weight: 600; color: var(--muted); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chips button, .weekdays button { font: inherit; font-size: 14px; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 999px; min-height: 36px; padding: 4px 14px; cursor: pointer; }
+  .chips button[aria-pressed="true"], .weekdays button[aria-pressed="true"] { background: var(--primary-soft); border-color: var(--primary); color: var(--primary); font-weight: 600; }
+  .weekdays { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
+  .weekdays button { border-radius: 10px; padding: 4px 0; text-transform: capitalize; }
+  .rep-box { display: grid; gap: 10px; padding: 12px; border-radius: var(--radius-md); background: var(--sunk); }
+  .rep-box[hidden], .rem-field[hidden] { display: none; }
+  .form-grid .rep-box label.inline { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-weight: 500; color: var(--ink); font-size: 15px; }
+  .rep-box .num { width: 76px; text-align: center; }
+  .rep-box input[type="radio"] { accent-color: var(--primary); width: 18px; height: 18px; margin: 0; }
+  .rep-box .field { background: var(--surface); border: 1px solid var(--line); }
+  .rep-box select.field { width: auto; }
+  .rep-box .hint { margin: 0; font-size: 13px; }
+  .rem-preview { margin: 0; font-size: 13px; } grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .rem-end .hint { grid-column: 1 / -1; margin: -4px 0 0; font-size: 13px; color: var(--muted); }
   .rem-buttons { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
   .rem-buttons .btn { flex: 1 1 160px; }
@@ -452,6 +480,7 @@ const GENERAL_SVG = ICON('<path d="M4 10a2 2 0 1 0 4 0a2 2 0 0 0-4 0M6 4v4M6 12v
 const MEDS_SVG = ICON('<path d="m4.5 12.5 8-8a4.94 4.94 0 0 1 7 7l-8 8a4.94 4.94 0 0 1-7-7M8.5 8.5l7 7"/>');
 const PEOPLE_SVG = ICON('<path d="M5 7a4 4 0 1 0 8 0a4 4 0 1 0-8 0M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2M16 3.13a4 4 0 0 1 0 7.75M21 21v-2a4 4 0 0 0-3-3.85"/>');
 const USER_SHIELD_SVG = ICON('<path d="M6 21v-2a4 4 0 0 1 4-4h2M22 16c0 4-2.5 6-3.5 6S15 20 15 16c1 0 2.5-.5 3.5-1.5c1 1 2.5 1.5 3.5 1.5zM8 7a4 4 0 1 0 8 0a4 4 0 0 0-8 0"/>');
+const CSV_SVG = ICON('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M8.5 13h7M8.5 16.5h7"/>');
 const CHEVRON_SVG = ICON('<path d="m9 6 6 6-6 6"/>');
 const HELVETICA = [278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584];
 const HELVETICA_BOLD = [278,333,474,556,556,889,722,238,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,333,333,584,584,584,611,975,722,722,722,722,667,611,778,722,278,556,722,611,833,722,778,667,778,722,667,611,722,667,944,667,667,611,333,278,333,584,556,333,556,611,556,611,556,333,611,611,278,278,556,278,889,611,611,611,611,389,556,333,611,556,778,556,556,500,389,280,389,584];
@@ -496,48 +525,60 @@ function pdfWrap(text, width, size, bold) {
   return out.length ? out : [""];
 }
 
-function buildPdf({ title, subtitle, columns, rows, footer }) {
-  const W = 842, H = 595, M = 36, size = 9, lead = 12, pad = 4;
+function buildPdf({ title, subtitle, columns, rows, footer, footerLeft, logo }) {
+  const W = 842, H = 595, M = 36, size = 9, lead = 12, pad = 5;
+  const BRAND = "0.12 0.435 0.36", AMBER = "0.58 0.38 0", INK = "0.1 0.12 0.12", MUTED = "0.4 0.45 0.44";
   const total = columns.reduce((a, c) => a + c.w, 0);
   const cols = columns.map((c) => ({ ...c, width: ((W - 2 * M) * c.w) / total }));
   const str = (t) => `(${Array.from(String(t), (ch) => {
-    const b = pdfByte(ch);
-    const c = String.fromCharCode(b);
+    const c = String.fromCharCode(pdfByte(ch));
     return c === "(" || c === ")" || c === "\\" ? `\\${c}` : c;
   }).join("")})`;
-  const text = (x, y, t, sz, bold, gray) => `BT /${bold ? "F2" : "F1"} ${sz} Tf ${gray ? "0.4 0.45 0.44 rg" : "0.1 0.12 0.12 rg"} ${x.toFixed(2)} ${y.toFixed(2)} Td ${str(t)} Tj ET\n`;
+  const text = (x, y, t, sz, bold, color) => `BT /${bold ? "F2" : "F1"} ${sz} Tf ${color || INK} rg ${x.toFixed(2)} ${y.toFixed(2)} Td ${str(t)} Tj ET\n`;
   const pages = [];
-  let ops = "", y = 0;
+  let ops = "", y = 0, zebra = false;
   const header = () => {
     let x = M;
-    ops += `0.92 0.94 0.93 rg ${M} ${(y - lead - pad).toFixed(2)} ${W - 2 * M} ${(lead + 2 * pad).toFixed(2)} re f\n`;
-    cols.forEach((c) => { ops += text(x + pad, y - lead + 2, c.label, size, true); x += c.width; });
+    ops += `${BRAND} rg ${M} ${(y - lead - 2 * pad).toFixed(2)} ${W - 2 * M} ${(lead + 2 * pad).toFixed(2)} re f\n`;
+    cols.forEach((c) => { ops += text(x + pad, y - lead - pad + 3, c.label, size, true, "1 1 1"); x += c.width; });
     y -= lead + 2 * pad;
+    zebra = false;
   };
   const newPage = (first) => {
     if (ops) pages.push(ops);
     ops = "";
     y = H - M;
     if (first) {
-      ops += text(M, y - 16, title, 16, true);
-      y -= 24;
-      for (const line of pdfWrap(subtitle, W - 2 * M, size, false)) { ops += text(M, y - lead, line, size, false, true); y -= lead; }
-      y -= 8;
+      const tx = logo ? M + 46 : M;
+      if (logo) ops += `q 36 0 0 36 ${M} ${(y - 36).toFixed(2)} cm /Im1 Do Q\n`;
+      ops += text(tx, y - 16, title, 18, true);
+      let ly = y - 30;
+      for (const line of String(subtitle).split("\n")) {
+        for (const part of pdfWrap(line, W - M - tx, size, false)) { ops += text(tx, ly, part, size, false, MUTED); ly -= lead; }
+      }
+      y = Math.min(y - 46, ly - 6);
+      ops += `${BRAND} RG 1.2 w ${M} ${y.toFixed(2)} m ${W - M} ${y.toFixed(2)} l S\n`;
+      y -= 12;
     }
     header();
   };
   newPage(true);
   for (const row of rows) {
-    const cells = row.map((v, i) => pdfWrap(v, cols[i].width - 2 * pad, size, false));
-    const h = Math.max(...cells.map((c) => c.length)) * lead + 2 * pad;
-    if (y - h < M + 20) newPage(false);
+    const cells = row.map((v, i) => {
+      const cell = typeof v === "object" && v !== null ? v : { text: v };
+      return { ...cell, lines: pdfWrap(cell.text || "", cols[i].width - 2 * pad, size, false) };
+    });
+    const h = Math.max(...cells.map((c) => c.lines.length)) * lead + 2 * pad;
+    if (y - h < M + 24) newPage(false);
+    if (zebra) ops += `0.96 0.97 0.965 rg ${M} ${(y - h).toFixed(2)} ${W - 2 * M} ${h.toFixed(2)} re f\n`;
+    zebra = !zebra;
     let x = M;
-    cells.forEach((lines, i) => {
-      lines.forEach((line, j) => { if (line) ops += text(x + pad, y - pad - (j + 1) * lead + 3, line, size, false); });
+    cells.forEach((c, i) => {
+      c.lines.forEach((line, j) => { if (line) ops += text(x + pad, y - pad - (j + 1) * lead + 3, line, size, !!c.bold, c.color === "amber" ? AMBER : c.color === "muted" ? MUTED : INK); });
       x += cols[i].width;
     });
     y -= h;
-    ops += `0.86 0.89 0.88 RG 0.5 w ${M} ${y.toFixed(2)} m ${W - M} ${y.toFixed(2)} l S\n`;
+    ops += `0.88 0.9 0.89 RG 0.5 w ${M} ${y.toFixed(2)} m ${W - M} ${y.toFixed(2)} l S\n`;
   }
   pages.push(ops);
   const objects = [];
@@ -546,10 +587,20 @@ function buildPdf({ title, subtitle, columns, rows, footer }) {
   const pagesId = add("");
   const f1 = add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>");
   const f2 = add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>");
+  let img = 0;
+  if (logo) {
+    let bin = "";
+    for (let i = 0; i < logo.bytes.length; i++) bin += String.fromCharCode(logo.bytes[i]);
+    img = add(`<< /Type /XObject /Subtype /Image /Width ${logo.width} /Height ${logo.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${bin.length} >>\nstream\n${bin}\nendstream`);
+  }
   const kids = pages.map((content, i) => {
-    const full = content + text(W - M - pdfWidth(footer(i + 1, pages.length), 8, false), M - 18, footer(i + 1, pages.length), 8, false, true);
+    const right = footer(i + 1, pages.length);
+    let full = content + `0.88 0.9 0.89 RG 0.5 w ${M} ${M - 8} m ${W - M} ${M - 8} l S\n`;
+    full += text(W - M - pdfWidth(right, 8, false), M - 20, right, 8, false, MUTED);
+    if (footerLeft) full += text(M, M - 20, footerLeft, 8, false, MUTED);
     const stream = add(`<< /Length ${full.length} >>\nstream\n${full}endstream`);
-    return add(`<< /Type /Page /Parent ${pagesId} 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /Font << /F1 ${f1} 0 R /F2 ${f2} 0 R >> >> /Contents ${stream} 0 R >>`);
+    const xo = img ? ` /XObject << /Im1 ${img} 0 R >>` : "";
+    return add(`<< /Type /Page /Parent ${pagesId} 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /Font << /F1 ${f1} 0 R /F2 ${f2} 0 R >>${xo} >> /Contents ${stream} 0 R >>`);
   });
   objects[catalog - 1] = `<< /Type /Catalog /Pages ${pagesId} 0 R >>`;
   objects[pagesId - 1] = `<< /Type /Pages /Kids [${kids.map((k) => `${k} 0 R`).join(" ")}] /Count ${kids.length} >>`;
@@ -558,10 +609,126 @@ function buildPdf({ title, subtitle, columns, rows, footer }) {
   objects.forEach((body, i) => { offsets.push(out.length); out += `${i + 1} 0 obj\n${body}\nendobj\n`; });
   const xref = out.length;
   out += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n${offsets.map((o) => `${String(o).padStart(10, "0")} 00000 n \n`).join("")}`;
-  out += `trailer\n<< /Size ${objects.length + 1} /Root ${catalog} 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+  out += `trailer\n<< /Size ${objects.length + 1} /Root ${catalog} 0 R /Info << /Producer (Dosary) /Title ${str(title)} >> >>\nstartxref\n${xref}\n%%EOF\n`;
   const bytes = new Uint8Array(out.length);
   for (let i = 0; i < out.length; i++) bytes[i] = out.charCodeAt(i) & 255;
   return bytes;
+}
+
+const CRC_TABLE = (() => {
+  const t = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; }
+  return t;
+})();
+
+function crc32(bytes) {
+  let c = 0xFFFFFFFF;
+  for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 255] ^ (c >>> 8);
+  return (c ^ 0xFFFFFFFF) >>> 0;
+}
+
+function buildZip(files) {
+  const enc = new TextEncoder();
+  const parts = [], central = [];
+  let offset = 0;
+  const u16 = (v) => [v & 255, (v >>> 8) & 255];
+  const u32 = (v) => [v & 255, (v >>> 8) & 255, (v >>> 16) & 255, (v >>> 24) & 255];
+  for (const [name, content] of files) {
+    const data = typeof content === "string" ? enc.encode(content) : content;
+    const nameBytes = enc.encode(name);
+    const crc = crc32(data);
+    const head = [...u32(0x04034b50), ...u16(20), ...u16(0x0800), ...u16(0), ...u16(0), ...u16(0x21), ...u32(crc), ...u32(data.length), ...u32(data.length), ...u16(nameBytes.length), ...u16(0)];
+    parts.push(new Uint8Array(head), nameBytes, data);
+    central.push(new Uint8Array([...u32(0x02014b50), ...u16(20), ...u16(20), ...u16(0x0800), ...u16(0), ...u16(0), ...u16(0x21), ...u32(crc), ...u32(data.length), ...u32(data.length), ...u16(nameBytes.length), ...u16(0), ...u16(0), ...u16(0), ...u16(0), ...u32(0), ...u32(offset)]), nameBytes);
+    offset += head.length + nameBytes.length + data.length;
+  }
+  const size = central.reduce((a, b) => a + b.length, 0);
+  const end = new Uint8Array([...u32(0x06054b50), ...u16(0), ...u16(0), ...u16(files.length), ...u16(files.length), ...u32(size), ...u32(offset), ...u16(0)]);
+  return new Blob([...parts, ...central, end], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+}
+
+const xmlEsc = (v) => String(v).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "");
+
+function buildXlsx({ sheet, title, lines, columns, rows, footer, logo }) {
+  const col = (i) => { let s = ""; i += 1; while (i) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; };
+  const HEAD = 3 + lines.length;
+  const cell = (ref, v, style) => {
+    if (v === null || v === undefined || v === "") return style ? `<c r="${ref}" s="${style}"/>` : "";
+    if (typeof v === "object") {
+      if (typeof v.n === "number") return `<c r="${ref}" s="${v.s || style || 0}"><v>${v.n}</v></c>`;
+      return `<c r="${ref}" s="${v.s || style || 0}" t="inlineStr"><is><t xml:space="preserve">${xmlEsc(v.text)}</t></is></c>`;
+    }
+    return `<c r="${ref}" s="${style || 0}" t="inlineStr"><is><t xml:space="preserve">${xmlEsc(v)}</t></is></c>`;
+  };
+  const last = col(columns.length - 1);
+  let data = `<row r="1" ht="26" customHeight="1">${cell("B1", title, 1)}</row>`;
+  lines.forEach((line, i) => { data += `<row r="${i + 2}">${cell(`B${i + 2}`, line, 2)}</row>`; });
+  data += `<row r="${HEAD}" ht="22" customHeight="1">${columns.map((c, i) => cell(`${col(i)}${HEAD}`, c.label, 3)).join("")}</row>`;
+  rows.forEach((r, ri) => {
+    const n = HEAD + 1 + ri;
+    data += `<row r="${n}">${r.map((v, i) => cell(`${col(i)}${n}`, v, 4)).join("")}</row>`;
+  });
+  const end = HEAD + Math.max(rows.length, 1);
+  const sheetXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>
+<dimension ref="A1:${last}${end}"/>
+<sheetViews><sheetView workbookViewId="0" showGridLines="0"><pane ySplit="${HEAD}" topLeftCell="A${HEAD + 1}" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>
+<sheetFormatPr defaultRowHeight="18"/>
+<cols>${columns.map((c, i) => `<col min="${i + 1}" max="${i + 1}" width="${c.width}" customWidth="1"/>`).join("")}</cols>
+<sheetData>${data}</sheetData>
+<autoFilter ref="A${HEAD}:${last}${end}"/>
+<pageMargins left="0.5" right="0.5" top="0.6" bottom="0.6" header="0.3" footer="0.3"/>
+<pageSetup orientation="landscape" paperSize="9" fitToWidth="1" fitToHeight="0"/>
+<headerFooter><oddFooter>&amp;L${xmlEsc(footer)}&amp;R&amp;P / &amp;N</oddFooter></headerFooter>
+${logo ? '<drawing r:id="rId1"/>' : ""}
+</worksheet>`;
+  const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+<numFmts count="2"><numFmt numFmtId="164" formatCode="dd/mm/yyyy"/><numFmt numFmtId="165" formatCode="hh:mm"/></numFmts>
+<fonts count="5"><font><sz val="11"/><color rgb="FF1A1F1E"/><name val="Calibri"/></font><font><b/><sz val="18"/><color rgb="FF1F6F5C"/><name val="Calibri"/></font><font><sz val="10"/><color rgb="FF667370"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><sz val="11"/><color rgb="FF946200"/><name val="Calibri"/></font></fonts>
+<fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF1F6F5C"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF4F6F5"/></patternFill></fill></fills>
+<borders count="2"><border/><border><bottom style="thin"><color rgb="FFDCE2E0"/></bottom></border></borders>
+<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+<cellXfs count="8">
+<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
+<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"><alignment vertical="center"/></xf>
+<xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/>
+<xf numFmtId="0" fontId="3" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"><alignment vertical="center"/></xf>
+<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>
+<xf numFmtId="164" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="top"/></xf>
+<xf numFmtId="165" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="top"/></xf>
+<xf numFmtId="0" fontId="4" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>
+</cellXfs>
+<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
+</styleSheet>`;
+  const files = [
+    ["[Content_Types].xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${logo ? '<Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>' : ""}<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>`],
+    ["_rels/.rels", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/></Relationships>`],
+    ["docProps/core.xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>${xmlEsc(title)}</dc:title><dc:creator>Dosary</dc:creator></cp:coreProperties>`],
+    ["xl/workbook.xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="${xmlEsc(sheet.slice(0, 31))}" sheetId="1" r:id="rId1"/></sheets><definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">'${xmlEsc(sheet.slice(0, 31))}'!$A$${HEAD}:$${last}$${end}</definedName><definedName name="_xlnm.Print_Titles" localSheetId="0">'${xmlEsc(sheet.slice(0, 31))}'!$${HEAD}:$${HEAD}</definedName></definedNames></workbook>`],
+    ["xl/_rels/workbook.xml.rels", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`],
+    ["xl/styles.xml", styles],
+    ["xl/worksheets/sheet1.xml", sheetXml],
+  ];
+  if (logo) {
+    const px = 9525;
+    files.push(
+      ["xl/worksheets/_rels/sheet1.xml.rels", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing" Target="../drawings/drawing1.xml"/></Relationships>`],
+      ["xl/drawings/_rels/drawing1.xml.rels", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/logo.png"/></Relationships>`],
+      ["xl/drawings/drawing1.xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><xdr:oneCellAnchor><xdr:from><xdr:col>0</xdr:col><xdr:colOff>${8 * px}</xdr:colOff><xdr:row>0</xdr:row><xdr:rowOff>${4 * px}</xdr:rowOff></xdr:from><xdr:ext cx="${48 * px}" cy="${48 * px}"/><xdr:pic><xdr:nvPicPr><xdr:cNvPr id="2" name="Dosary"/><xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr><xdr:blipFill><a:blip r:embed="rId1"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill><xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${48 * px}" cy="${48 * px}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic><xdr:clientData/></xdr:oneCellAnchor></xdr:wsDr>`],
+      ["xl/media/logo.png", logo],
+    );
+  }
+  return buildZip(files);
 }
 
 const REFRESH_SVG = '<svg viewBox="0 0 24 24"><path d="M17.65 6.35A7.96 7.96 0 0 0 12 4a8 8 0 1 0 7.73 10h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>';
@@ -729,13 +896,37 @@ class DosaryPanel extends HTMLElement {
 
   get _locale() { return lookup(this._i18n[this._lang], "meta.locale") || "en-GB"; }
 
-  _unit(code) { return this.t(`units.${code}`); }
+  _syncUnitLabels() {
+    const select = this.$("unit");
+    if (!select) return;
+    const amount = this.$("amount")?.value.trim();
+    const label = (n) => { for (const o of select.options) o.textContent = this._unit(o.value, n); };
+    if (select.dataset.fixedFor !== this._lang && select.offsetWidth) {
+      select.style.width = "";
+      label(undefined);
+      let width = select.getBoundingClientRect().width;
+      label("1");
+      width = Math.max(width, select.getBoundingClientRect().width);
+      select.style.width = `${Math.ceil(width)}px`;
+      select.dataset.fixedFor = this._lang;
+    }
+    label(amount || undefined);
+  }
+
+  _unit(code, amount) {
+    const n = Number(String(amount ?? "").replace(",", "."));
+    if (amount !== undefined && Number.isFinite(n) && new Intl.PluralRules(this._locale).select(n) === "one") {
+      const one = this.t(`units_one.${code}`);
+      if (one !== `units_one.${code}`) return one;
+    }
+    return this.t(`units.${code}`);
+  }
 
   _doseText(amount, unit) {
     if (!amount) return "";
     const n = Number(amount);
     const num = Number.isFinite(n) ? n.toLocaleString(this._locale, { maximumFractionDigits: 3 }) : amount;
-    return `${num} ${this._unit(unit)}`;
+    return `${num} ${this._unit(unit, amount)}`;
   }
 
   _fmtDuration(hours) {
@@ -743,6 +934,28 @@ class DosaryPanel extends HTMLElement {
     const h = Math.floor(total / 60), m = total % 60;
     if (!h) return this.t("time.minutes_short", { m });
     return m ? this.t("time.hours_minutes_short", { h, m: pad(m) }) : this.t("time.hours_short", { h });
+  }
+
+  _fmtGap(hours) {
+    if (hours < 24) return this._fmtDuration(hours);
+    const days = Math.floor(hours / 24 + 1e-9);
+    const units = [[365, "time.year_one", "time.year_many"], [30, "time.month_one", "time.month_many"], [7, "time.week_one", "time.week_many"], [1, "time.day_one", "time.day_many"]];
+    const [size, one, many] = units.find(([d]) => days >= d);
+    const n = Math.floor(days / size);
+    return this.t(n === 1 ? one : many, { n });
+  }
+
+  _fmtGapExact(hours) {
+    if (hours < 24) return this._fmtDuration(hours);
+    let mins = Math.round(hours * 60);
+    const parts = [];
+    for (const [size, one, many] of [[525600, "time.year_one", "time.year_many"], [10080, "time.week_one", "time.week_many"], [1440, "time.day_one", "time.day_many"]]) {
+      const n = Math.floor(mins / size);
+      if (n) parts.push(this.t(n === 1 ? one : many, { n }));
+      mins -= n * size;
+    }
+    if (mins) parts.push(this._fmtDuration(mins / 60));
+    return parts.join(" ");
   }
 
   _fmtShortDate(d) { return d.toLocaleDateString(this._locale, { day: "numeric", month: "short" }); }
@@ -871,7 +1084,7 @@ class DosaryPanel extends HTMLElement {
   _medCfg(name) { return this._settings.medications.find((m) => same(m.name, name)); }
   _sorted() { return [...this._data.entries].sort((a, b) => b.taken_at.localeCompare(a.taken_at)); }
   _taken() { return this._sorted().filter((e) => (e.status || "taken") !== "skipped"); }
-  _timing() { return { fixed_window_h: 2, interval_window_h: 1, interval_tolerance_min: 0, ...(this._settings.timing || {}) }; }
+  _timing() { return { fixed_window_h: 2, interval_window_h: 1, interval_tolerance_min: 0, day_tolerance_d: 1, ...(this._settings.timing || {}) }; }
 
   _nextAfterDose(r, at) {
     const step = r.interval_h * 3600000;
@@ -888,10 +1101,24 @@ class DosaryPanel extends HTMLElement {
     return new Date(anchor + step);
   }
 
+  _showTip(el) {
+    const tip = this.$("tip");
+    if (!tip) return;
+    if (!el || !el.dataset.tip) { tip.hidden = true; return; }
+    tip.textContent = el.dataset.tip;
+    tip.hidden = false;
+    const r = el.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
+    const left = Math.max(6, Math.min(window.innerWidth - w - 6, r.left + r.width / 2 - w / 2));
+    const top = r.top - h - 6 >= 6 ? r.top - h - 6 : r.bottom + 6;
+    tip.style.left = `${left}px`;
+    tip.style.top = `${top}px`;
+  }
+
   _html() {
     const t = (k, v) => esc(this.t(k, v));
     const tab = (id, key) => `<button role="tab" data-tab="${id}" aria-selected="false">${t(key)}</button>`;
     return `
+      <div class="tip" id="tip" role="tooltip" hidden></div>
       <div class="bar">
         <div class="bar-inner">
           <button class="icon-btn" id="menu" title="${t("app.menu")}" aria-label="${t("app.menu")}" hidden>${MENU_SVG}</button>
@@ -1016,7 +1243,8 @@ class DosaryPanel extends HTMLElement {
                   <div class="menu-wrap">
                     <button class="tool-btn" id="exportBtn" aria-haspopup="menu" aria-expanded="false">${DOWNLOAD_SVG}<span>${t("history.export")}</span></button>
                     <div class="pop-menu" id="exportMenu" role="menu" hidden>
-                      <button role="menuitem" data-export="csv">${SHEET_SVG}<span>${t("history.export_csv")}</span></button>
+                      <button role="menuitem" data-export="xlsx">${SHEET_SVG}<span>${t("history.export_xlsx")}</span></button>
+                      <button role="menuitem" data-export="csv">${CSV_SVG}<span>${t("history.export_csv")}</span></button>
                       <button role="menuitem" data-export="pdf">${PDF_SVG}<span>${t("history.export_pdf")}</span></button>
                     </div>
                   </div>
@@ -1024,7 +1252,7 @@ class DosaryPanel extends HTMLElement {
               </div>
               <div class="filters quick" id="filters"></div>
               <div class="hist-count"><span id="histCount"></span><button class="link" id="fClear" hidden>${t("history.f_clear")}</button></div>
-              <div class="h-headrow" aria-hidden="true"><span>${t("csv.time")}</span><span>${t("csv.medication")}</span><span>${t("csv.person")}</span><span>${t("csv.notes")}</span><span></span></div>
+              <div class="h-headrow" aria-hidden="true"><span>${t("csv.time")}</span><span>${t("csv.medication")}</span><span>${t("csv.person")}</span><span>${t("csv.interval")}</span><span>${t("csv.notes")}</span><span></span></div>
               <div id="history"></div>
               <button class="btn quiet more" id="showMore" hidden>${t("history.more")}</button>
             </div>
@@ -1045,16 +1273,43 @@ class DosaryPanel extends HTMLElement {
                   <label>${t("reminders.person")}<select class="field" id="rPerson"></select></label>
                   <label>${t("reminders.medication")}<select class="field" id="rMed"></select></label>
                 </div>
-                <label>${t("reminders.when")}
-                  <select class="field" id="rMode">
-                    <option value="times">${t("reminders.mode_times")}</option>
-                    <option value="interval">${t("reminders.mode_interval")}</option>
-                  </select>
-                </label>
+                <div class="rem-field">
+                  <span class="rem-label" id="rModeLabel">${t("reminders.when")}</span>
+                  <div class="chips" id="rModeChips" role="group" aria-labelledby="rModeLabel">
+                    <button type="button" data-mode="times" aria-pressed="true">${t("reminders.mode_times")}</button>
+                    <button type="button" data-mode="interval" aria-pressed="false">${t("reminders.mode_interval")}</button>
+                  </div>
+                  <input type="hidden" id="rMode" value="times">
+                </div>
                 <div id="rTimesField" class="field-help">
                   <div class="with-help"><label for="rTimes">${t("reminders.times_label")}</label>${this._helpButton("times")}</div>
                   ${this._helpBubble("times")}
                   <input class="field" type="text" id="rTimes" placeholder="${t("reminders.times_placeholder")}" inputmode="decimal" autocomplete="off">
+                </div>
+                <div class="rem-field" id="rRepeatField">
+                  <span class="rem-label" id="rRepeatLabel">${t("reminders.repeat")}</span>
+                  <div class="chips" id="rRepeatChips" role="group" aria-labelledby="rRepeatLabel">
+                    <button type="button" data-repeat="daily" aria-pressed="true">${t("reminders.repeat_daily")}</button>
+                    <button type="button" data-repeat="days" aria-pressed="false">${t("reminders.repeat_days")}</button>
+                    <button type="button" data-repeat="weekdays" aria-pressed="false">${t("reminders.repeat_weekdays")}</button>
+                    <button type="button" data-repeat="monthly" aria-pressed="false">${t("reminders.repeat_monthly")}</button>
+                  </div>
+                  <input type="hidden" id="rRepeat" value="daily">
+                  <div class="rep-box" id="rDaysBox" hidden>
+                    <label class="inline">${t("reminders.every_before_day")}<input class="field num" type="number" id="rEveryDays" min="2" max="365" step="1" inputmode="numeric"><span data-unit="day"></span></label>
+                  </div>
+                  <div class="rep-box" id="rWeekBox" hidden>
+                    <span class="rem-label">${t("reminders.days")}</span>
+                    <div class="weekdays" id="rWeekdays" role="group" aria-label="${t("reminders.days")}">${[0, 1, 2, 3, 4, 5, 6].map((i) => `<button type="button" data-wd="${i}" aria-pressed="false" aria-label="${esc(this._weekdayName(i))}">${esc(this._weekdayName(i, "chip"))}</button>`).join("")}</div>
+                    <label class="inline">${t("reminders.every_before_week")}<input class="field num" type="number" id="rEveryWeeks" min="1" max="52" step="1" inputmode="numeric"><span data-unit="week"></span></label>
+                  </div>
+                  <div class="rep-box" id="rMonthBox" hidden>
+                    <label class="inline radio"><input type="radio" name="rMonthMode" value="day" checked>${t("reminders.on_day")}<input class="field num" type="number" id="rMonthDay" min="1" max="31" step="1" inputmode="numeric"></label>
+                    <label class="inline radio"><input type="radio" name="rMonthMode" value="nth"><span id="rNthPrefix"></span><select class="field" id="rNth" aria-label="${t("reminders.which")}"></select><select class="field" id="rNthWd" aria-label="${t("reminders.weekday")}">${[0, 1, 2, 3, 4, 5, 6].map((i) => `<option value="${i}">${esc(this._weekdayName(i))}</option>`).join("")}</select></label>
+                    <p class="hint">${t("reminders.month_hint")}</p>
+                    <label class="inline">${t("reminders.every_before_month")}<input class="field num" type="number" id="rEveryMonths" min="1" max="24" step="1" inputmode="numeric"><span data-unit="month"></span></label>
+                  </div>
+                  <label id="rStartField" hidden>${t("reminders.starts_on")}<input class="field" type="date" id="rStart"></label>
                 </div>
                 <label id="rIntervalField" hidden>${t("reminders.interval_label")}
                   <input class="field" type="number" id="rInterval" min="0.25" max="168" step="0.25" inputmode="decimal" placeholder="${t("form.example", { value: "8" })}">
@@ -1064,6 +1319,7 @@ class DosaryPanel extends HTMLElement {
                   <label>${t("reminders.until_time")}<input class="field" type="time" id="rUntilTime"></label>
                   <p class="hint">${t("reminders.until_hint")}</p>
                 </div>
+                <p class="hint rem-preview" id="rPreview" hidden></p>
                 <label id="rNextField" hidden>${t("reminders.next_label")}<input class="field" type="datetime-local" id="rNext" step="60"></label>
                 <div class="rem-buttons">
                   <button class="btn quiet" id="cancelRem" hidden>${t("form.cancel")}</button>
@@ -1124,6 +1380,8 @@ class DosaryPanel extends HTMLElement {
                     <input class="field" type="number" data-timing="interval_window_h" min="0.5" max="6" step="0.5" inputmode="decimal"></label>
                   <label>${t("settings.interval_tolerance")}
                     <input class="field" type="number" data-timing="interval_tolerance_min" min="0" max="60" step="1" inputmode="numeric"></label>
+                  <label>${t("settings.day_tolerance")}
+                    <input class="field" type="number" data-timing="day_tolerance_d" min="0" max="7" step="1" inputmode="numeric"></label>
                 </div>
               </div>
               <div class="panel need-admin">
@@ -1239,7 +1497,7 @@ class DosaryPanel extends HTMLElement {
     this.$("medChips").addEventListener("click", (e) => this._onMedChip(e));
     this.$("newPerson").addEventListener("input", () => this._afterChoice(false));
     this.$("newMed").addEventListener("input", () => this._afterChoice(true));
-    this.$("amount").addEventListener("input", () => { this._form.amount = this.$("amount").value.trim(); this._form.doseTouched = true; this._form.suggested = false; this._renderDoseHint(); this._renderTicket(); });
+    this.$("amount").addEventListener("input", () => { this._form.amount = this.$("amount").value.trim(); this._syncUnitLabels(); this._form.doseTouched = true; this._form.suggested = false; this._renderDoseHint(); this._renderTicket(); });
     this.$("unit").addEventListener("change", () => { this._form.unit = this.$("unit").value; this._form.doseTouched = true; this._renderTicket(); });
     this.$("recent").addEventListener("click", (e) => this._onRecentChip(e));
     this.$("whenBtn").addEventListener("click", () => this._toggleWhen());
@@ -1291,7 +1549,9 @@ class DosaryPanel extends HTMLElement {
       const b = e.target.closest("button[data-export]");
       if (!b) return;
       this._toggleExportMenu(false);
-      if (b.dataset.export === "pdf") this._exportPdf(); else this._exportCsv();
+      if (b.dataset.export === "pdf") this._exportPdf();
+      else if (b.dataset.export === "xlsx") this._exportXlsx();
+      else this._exportCsv();
     });
     this.shadowRoot.addEventListener("click", (e) => {
       if (!this.$("exportMenu").hidden && !e.composedPath().includes(this.$("exportMenu"))) this._toggleExportMenu(false);
@@ -1314,7 +1574,28 @@ class DosaryPanel extends HTMLElement {
     });
     this.$("todayList").addEventListener("click", (e) => this._onEntryAction(e));
 
-    this.$("rMode").addEventListener("change", () => this._toggleMode());
+    this.$("rModeChips").addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-mode]");
+      if (b) { this.$("rMode").value = b.dataset.mode; this._toggleMode(); }
+    });
+    this.$("rRepeatChips").addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-repeat]");
+      if (b) { this.$("rRepeat").value = b.dataset.repeat; this._syncRepeat(); }
+    });
+    this.$("rWeekdays").addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-wd]");
+      if (b) { b.setAttribute("aria-pressed", String(b.getAttribute("aria-pressed") !== "true")); this._renderRemPreview(); }
+    });
+    this.$("rNthWd").addEventListener("change", () => this._renderNthOptions());
+    this.$("remPanel").addEventListener("input", (e) => {
+      if (e.target.closest(".rep-box") && e.target.type === "number") this._renderRepeatUnits();
+      if (e.target.closest(".rep-box")) {
+        const radio = e.target.closest("label.radio")?.querySelector("input[type=radio]");
+        if (radio && e.target !== radio) radio.checked = true;
+      }
+      this._renderRemPreview();
+    });
+    this.$("remPanel").addEventListener("change", () => this._renderRemPreview());
     this.$("addReminder").addEventListener("click", () => this._addReminder());
     this.$("cancelRem").addEventListener("click", () => this._endReminderEdit());
     this.$("reminders").addEventListener("click", (e) => this._onReminderClick(e));
@@ -1348,6 +1629,10 @@ class DosaryPanel extends HTMLElement {
     });
     this.$("setBackBtn").addEventListener("click", () => { this._subMenu = true; this._showSub(); window.scrollTo(0, 0); });
     this.shadowRoot.addEventListener("click", (e) => this._closeEditOutside(e));
+    this.shadowRoot.addEventListener("pointerover", (e) => { if (e.pointerType === "mouse") this._showTip(e.target.closest?.("[data-tip]")); });
+    this.shadowRoot.addEventListener("pointerout", (e) => { if (!e.relatedTarget || e.relatedTarget.closest?.("[data-tip]") !== e.target.closest?.("[data-tip]")) this._showTip(null); });
+    this.shadowRoot.addEventListener("pointerdown", () => this._showTip(null));
+    window.addEventListener("scroll", () => this._showTip(null), { passive: true, capture: true });
     this.$("medSettings").addEventListener("click", (e) => {
       const open = e.target.closest("button[data-medopen]");
       if (open) {
@@ -1371,7 +1656,8 @@ class DosaryPanel extends HTMLElement {
     this.$("peopleSettings").addEventListener("change", (e) => this._onPeopleChange(e));
     this.$("photoFile").addEventListener("change", (e) => this._onPhotoFile(e));
 
-    this.$("unit").innerHTML = UNITS.map((u) => `<option value="${u}">${esc(this._unit(u))}</option>`).join("");
+    this.$("unit").innerHTML = UNITS.map((u) => [u, this._unit(u)]).sort((a, b) => a[1].localeCompare(b[1], this._locale)).map(([u, label]) => `<option value="${u}">${esc(label)}</option>`).join("");
+    this._syncUnitLabels();
     this._formHome = this.$("formPanel").parentNode;
     this.$("home").addEventListener("click", (e) => this._onHomeClick(e));
     this.$("home").addEventListener("input", (e) => { if (e.target.id === "cNote" && this._c) this._c.note = e.target.value; });
@@ -1447,6 +1733,7 @@ class DosaryPanel extends HTMLElement {
     if (this.shadowRoot.activeElement !== this.$("notes")) this.$("notes").value = f.notes;
     this.$("amount").value = f.amount;
     this.$("unit").value = f.unit;
+    this._syncUnitLabels();
     this.$("formPanel").classList.toggle("is-editing", !!f.editing);
     this.$("editingText").textContent = this.t(f.status === "skipped" ? "form.editing_skipped" : "form.editing");
     if (this._sheetOpen) this.$("sheetTitle").textContent = this.t(f.editing ? (f.status === "skipped" ? "form.editing_skipped" : "form.editing") : "layout.log_dose");
@@ -1549,6 +1836,7 @@ class DosaryPanel extends HTMLElement {
       this._suggestDose();
       this.$("amount").value = this._form.amount;
       this.$("unit").value = this._form.unit;
+      this._syncUnitLabels();
       this._renderRecent();
       this._renderDoseHint();
     }
@@ -1605,6 +1893,7 @@ class DosaryPanel extends HTMLElement {
     this._form.suggested = false;
     this.$("amount").value = this._form.amount;
     this.$("unit").value = this._form.unit;
+    this._syncUnitLabels();
     this._renderRecent();
     this._renderDoseHint();
     this._renderTicket();
@@ -1892,6 +2181,109 @@ class DosaryPanel extends HTMLElement {
     return dosed ? null : parseTakenAt(r.next_at);
   }
 
+  _weekdayName(i, style = "long") {
+    const d = new Date(2024, 0, 1 + i);
+    const name = d.toLocaleDateString(this._locale, { weekday: style === "long" ? "long" : "short" }).replace(/\.$/, "");
+    if (style === "long") return name;
+    const short = name.length > 3 ? name.slice(0, 3) : name;
+    return style === "chip" ? short.charAt(0).toUpperCase() + short.slice(1) : short;
+  }
+
+  _ordinal(nth, weekday) {
+    const alt = String(this.t("reminders.ord_alt_days")).split(",").includes(String(weekday));
+    const key = nth === -1 ? "last" : String(nth);
+    return this.t(`reminders.ord_${key}${alt ? "_alt" : ""}`);
+  }
+
+  _repeatText(r) {
+    if (r.mode !== "times") return "";
+    const n = r.every || 1;
+    switch (r.repeat || "daily") {
+      case "days": return n > 1 ? this.t("reminders.repeat_every_days", { n }) : "";
+      case "weekdays": {
+        const names = (r.weekdays || []).map((w) => this._weekdayName(w, "short")).join(", ");
+        return n > 1 ? `${names}, ${this.t("reminders.repeat_every_weeks", { n })}` : names;
+      }
+      case "monthly": {
+        const what = r.month_mode === "nth"
+          ? this.t("reminders.repeat_month_nth", { ord: this._ordinal(r.nth, r.nth_weekday), weekday: this._weekdayName(r.nth_weekday || 0) })
+          : this.t("reminders.repeat_month_day", { day: r.month_day || 1 });
+        return n > 1 ? `${what}, ${this.t("reminders.repeat_every_months", { n })}` : `${what} ${this.t("reminders.repeat_each_month")}`;
+      }
+      default: return "";
+    }
+  }
+
+  _timesText(r) {
+    const base = this.t("reminders.at", { times: (r.times || []).join(", ") });
+    const extra = this._repeatText(r);
+    return extra ? `${base} · ${extra}` : base;
+  }
+
+  _multiDay(r) { return r.mode === "times" && (r.repeat || "daily") !== "daily"; }
+
+  _occursOn(r, day) {
+    if (r.mode !== "times") return true;
+    const d = new Date(day); d.setHours(0, 0, 0, 0);
+    const start = r.starts_on ? new Date(`${r.starts_on}T00:00`) : null;
+    if (start && d < start) return false;
+    const repeat = r.repeat || "daily";
+    if (repeat === "daily" || !start) return true;
+    const every = Math.max(1, r.every || 1);
+    const days = Math.round((d - start) / 86400000);
+    const wd = (x) => (x.getDay() + 6) % 7;
+    if (repeat === "days") return days % every === 0;
+    if (repeat === "weekdays") return (r.weekdays || []).includes(wd(d)) && Math.floor((days + wd(start)) / 7) % every === 0;
+    if (repeat === "monthly") {
+      const months = (d.getFullYear() - start.getFullYear()) * 12 + d.getMonth() - start.getMonth();
+      if (months % every) return false;
+      const last = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+      if (r.month_mode === "nth") {
+        if (wd(d) !== (r.nth_weekday || 0)) return false;
+        return r.nth === -1 ? d.getDate() + 7 > last : Math.floor((d.getDate() - 1) / 7) + 1 === (r.nth || 1);
+      }
+      return d.getDate() === Math.min(r.month_day || 1, last);
+    }
+    return true;
+  }
+
+  _timesOn(r, day) {
+    return [...(r.times || [])].sort().map((tm) => {
+      const [hh, mm] = tm.split(":").map(Number);
+      const d = new Date(day); d.setHours(hh, mm, 0, 0);
+      return d;
+    });
+  }
+
+  _prevDue(r, due) {
+    for (let back = 0; back < 800; back++) {
+      const day = new Date(due); day.setHours(12, 0, 0, 0); day.setDate(day.getDate() - back);
+      if (!this._occursOn(r, day)) continue;
+      const before = this._timesOn(r, day).filter((d) => d < due);
+      if (before.length) return before[before.length - 1];
+    }
+    return null;
+  }
+
+  _takenFrom(r, due) {
+    const win = this._windowH(r) * 3600000;
+    if (!this._multiDay(r)) return new Date(due.getTime() - win);
+    let lower = due.getTime() - Math.max(win, this._timing().day_tolerance_d * 86400000);
+    const prev = this._prevDue(r, due);
+    if (prev && prev.getTime() + (due - prev) / 2 > lower) lower = prev.getTime() + (due - prev) / 2;
+    return new Date(lower);
+  }
+
+  _upcomingDates(r, from, count, limitDays = 800) {
+    const out = [];
+    for (let off = 0; off < limitDays && out.length < count; off++) {
+      const day = new Date(from); day.setHours(12, 0, 0, 0); day.setDate(day.getDate() + off);
+      if (!this._occursOn(r, day)) continue;
+      for (const d of this._timesOn(r, day)) if (d > from && out.length < count) out.push(d);
+    }
+    return out;
+  }
+
   _nextDue(r, keepSkipped = false) {
     const now = new Date();
     const mine = this._mySkip(r);
@@ -1909,11 +2301,10 @@ class DosaryPanel extends HTMLElement {
       if (r.ends_at && due > parseTakenAt(r.ends_at)) return null;
       return due;
     }
-    for (let off = 0; off < 3; off++) {
-      for (const tm of r.times) {
-        const d = new Date(now); d.setDate(d.getDate() + off);
-        const [hh, mm] = tm.split(":").map(Number);
-        d.setHours(hh, mm, 0, 0);
+    for (let off = 0; off < (this._multiDay(r) ? 800 : 3); off++) {
+      const day = new Date(now); day.setHours(12, 0, 0, 0); day.setDate(day.getDate() + off);
+      if (!this._occursOn(r, day)) continue;
+      for (const d of this._timesOn(r, day)) {
         if (r.ends_at && d > parseTakenAt(r.ends_at)) return null;
         if (d > now && !skipped(d) && !replaced(d) && (!r.until || toDateStr(d) <= r.until)) return d;
       }
@@ -1946,11 +2337,10 @@ class DosaryPanel extends HTMLElement {
     }
     const found = [];
     for (const off of [-1, 0]) {
-      for (const tm of r.times) {
-        const d = new Date(now); d.setDate(d.getDate() + off);
-        const [hh, mm] = tm.split(":").map(Number);
-        d.setHours(hh, mm, 0, 0);
-        if (ok(d) && !this._dosedBetween(r, new Date(d.getTime() - win), now)) found.push(d);
+      const day = new Date(now); day.setHours(12, 0, 0, 0); day.setDate(day.getDate() + off);
+      if (!this._occursOn(r, day)) continue;
+      for (const d of this._timesOn(r, day)) {
+        if (ok(d) && !this._dosedBetween(r, this._takenFrom(r, d), now)) found.push(d);
       }
     }
     return found.sort((a, b) => a - b)[0] || null;
@@ -1970,13 +2360,22 @@ class DosaryPanel extends HTMLElement {
     for (const r of this._settings.reminders) {
       if (!r.enabled || r.mode === "interval") continue;
       const win = this._windowH(r) * 3600000;
-      for (const tm of r.times) {
-        const [hh, mm] = tm.split(":").map(Number);
-        const d = new Date(now); d.setHours(hh, mm, 0, 0);
-        if (toDateStr(d) !== today || now - d < win) continue;
-        const before = toTakenAt(new Date(d.getTime() - win));
-        if (!this._data.entries.some((e) => same(e.person, r.person) && same(e.medication, r.medication) && e.taken_at < before)) continue;
-        if (!this._dosedBetween(r, new Date(d.getTime() - win), new Date(d.getTime() + win))) out.push({ r, at: d, missed: true });
+      const multi = this._multiDay(r);
+      const span = multi ? Math.max(win, this._timing().day_tolerance_d * 86400000) : win;
+      const back = multi ? Math.ceil(span / 86400000) + 1 : 0;
+      for (let off = -back; off <= 0; off++) {
+        const day = new Date(now); day.setHours(12, 0, 0, 0); day.setDate(day.getDate() + off);
+        if (!this._occursOn(r, day)) continue;
+        for (const d of this._timesOn(r, day)) {
+          const deadline = new Date(d.getTime() + span);
+          if (multi ? toDateStr(deadline) !== today : toDateStr(d) !== today) continue;
+          if (now < deadline) continue;
+          if (r.starts_on && toDateStr(d) < r.starts_on) continue;
+          const from = this._takenFrom(r, d);
+          const before = toTakenAt(multi ? d : from);
+          if (!this._data.entries.some((e) => same(e.person, r.person) && same(e.medication, r.medication) && e.taken_at < before)) continue;
+          if (!this._dosedBetween(r, from, deadline)) out.push({ r, at: d, missed: true });
+        }
       }
     }
     return out;
@@ -2050,12 +2449,89 @@ class DosaryPanel extends HTMLElement {
       row(this.t("history.when"), esc(`${this._dayLabel(d)}, ${toTimeStr(d)}`)) +
       row(this.t("csv.status"), skipped ? `<span class="tag">${esc(this.t("history.skipped"))}</span>` : esc(this.t("csv.status_taken"))) +
       (!skipped && e.dose_amount ? row(this.t("csv.dose"), esc(this._doseText(e.dose_amount, e.dose_unit))) : "") +
+      this._gapDetail(e, row) +
       (e.notes ? row(this.t("csv.notes"), esc(e.notes)) : "") +
       (e.logged_by ? row(this.t("csv.logged_by"), esc(e.logged_by)) : "") +
       (this._canEdit(e) ? `<div class="detail-actions">
         <button class="btn" data-edit="${esc(e.id)}">${esc(this.t("history.edit"))}</button>
         <button class="btn quiet danger-text" data-del="${esc(e.id)}">${esc(this.t("history.delete"))}</button>
       </div>` : "");
+  }
+
+  _gapMap() {
+    const key = this._data.entries;
+    if (this._gapCache && this._gapCache.key === key && this._gapCache.n === key.length) return this._gapCache.map;
+    const groups = new Map();
+    for (const x of key) {
+      if (x.status === "skipped") continue;
+      const k = `${String(x.person).toLowerCase()}|${String(x.medication).toLowerCase()}`;
+      if (!groups.has(k)) groups.set(k, []);
+      groups.get(k).push(x);
+    }
+    const map = new Map();
+    for (const list of groups.values()) {
+      list.sort((a, b) => (a.taken_at < b.taken_at ? -1 : a.taken_at > b.taken_at ? 1 : String(a.id) < String(b.id) ? -1 : 1));
+      list.forEach((x, i) => map.set(x.id, { prev: list[i - 1] || null, next: list[i + 1] || null }));
+    }
+    this._gapCache = { key, n: key.length, map };
+    return map;
+  }
+
+  _gap(e) {
+    const link = this._gapMap().get(e.id);
+    if (!link) return null;
+    const cfg = this._medCfg(e.medication) || {};
+    const min = cfg.min_interval_h > 0 ? cfg.min_interval_h : 0;
+    const hours = link.prev ? (parseTakenAt(e.taken_at) - parseTakenAt(link.prev.taken_at)) / 3600000 : null;
+    return { ...link, hours, min, short: hours !== null && min > 0 && hours < min - 1e-9 };
+  }
+
+  _gapText(g) {
+    if (!g) return "";
+    return g.prev ? this._fmtGap(g.hours) : this.t("history.first_dose");
+  }
+
+  _whenShort(d) {
+    const days = this._daysAgo(d);
+    return days === 0 ? toTimeStr(d) : `${this._dayLabel(d).toLowerCase()}, ${toTimeStr(d)}`;
+  }
+
+  _gapCell(e) {
+    const g = this._gap(e);
+    if (!g) return `<span class="h-gap empty"></span>`;
+    if (!g.prev) return `<span class="h-gap first"><span class="g-long">${esc(this.t("history.first_dose"))}</span><span class="g-short">${esc(this.t("history.first_short"))}</span></span>`;
+    const gap = esc(this._fmtGap(g.hours));
+    const prev = esc(this._whenShort(parseTakenAt(g.prev.taken_at)));
+    const pill = g.short ? `<span class="gap-pill">${esc(this.t("history.min_gap", { min: this._fmtDuration(g.min) }))}</span>` : "";
+    return `<span class="h-gap${g.short ? " short" : ""}"><span class="g-long"><b>${gap}</b> ${esc(this.t("history.since_prev_at", { when: prev }))}</span><span class="g-short"><b>${gap}</b></span>${pill}</span>`;
+  }
+
+  _gapDetail(e, row) {
+    const g = this._gap(e);
+    if (!g) return "";
+    let out = "";
+    if (g.prev) {
+      const txt = `${this._fmtGapExact(g.hours)} (${this._whenShort(parseTakenAt(g.prev.taken_at))})${g.short ? ` · ${this.t("history.min_lower", { min: this._fmtDuration(g.min) })}` : ""}`;
+      out += row(this.t("history.since_prev"), `<span class="${g.short ? "short-text" : ""}">${esc(txt)}</span>`);
+    } else {
+      out += row(this.t("history.since_prev"), esc(this.t("history.first_dose")));
+    }
+    if (g.next) {
+      const nd = parseTakenAt(g.next.taken_at);
+      out += row(this.t("history.next_dose"), esc(`${this._whenShort(nd)} · ${this.t("history.later", { gap: this._fmtGapExact((nd - parseTakenAt(e.taken_at)) / 3600000) })}`));
+    } else {
+      const planned = this._plannedAfter(e, g);
+      out += row(this.t("history.next_planned"), esc(planned));
+    }
+    return out;
+  }
+
+  _plannedAfter(e, g) {
+    const r = this._settings.reminders.find((x) => x.enabled && same(x.person, e.person) && same(x.medication, e.medication));
+    const due = r && (this._lateDue(r) || this._nextDue(r));
+    if (due) return this._whenShort(due);
+    if (g.min) return this.t("history.from_time", { when: this._whenShort(new Date(parseTakenAt(e.taken_at).getTime() + g.min * 3600000)) });
+    return this.t("history.no_plan");
   }
 
   _historyRow(e) {
@@ -2068,6 +2544,7 @@ class DosaryPanel extends HTMLElement {
       <span class="h-t">${toTimeStr(d)}</span>
       <span class="h-med"><strong>${esc(e.medication)}</strong>${dose}</span>
       <span class="h-who">${this._av(e.person, "avatar sm")}<span>${esc(e.person)}</span></span>
+      ${this._gapCell(e)}
       <span class="h-note">${esc(e.notes || "")}</span>
       <span class="h-chev">${CHEVRON_SVG}</span>
     </button>`;
@@ -2138,15 +2615,90 @@ class DosaryPanel extends HTMLElement {
     this._renderDetail();
   }
 
-  _exportCsv() {
-    const rows = [["date", "time", "person", "medication", "dose", "unit", "status", "notes", "logged_by"].map((k) => this.t(`csv.${k}`))];
-    this._filtered().forEach((e) => {
-      const [date, time] = e.taken_at.split(" ");
-      const status = this.t(e.status === "skipped" ? "csv.status_skipped" : "csv.status_taken");
-      rows.push([date, time, e.person, e.medication, e.dose_amount || "", e.dose_amount ? this._unit(e.dose_unit) : "", status, e.notes || "", e.logged_by || ""]);
+  _exportRows() {
+    return this._filtered().map((e) => {
+      const d = parseTakenAt(e.taken_at);
+      const skipped = e.status === "skipped";
+      const g = this._gap(e);
+      return {
+        e, d, skipped, short: !!(g && g.short),
+        gap: g ? (g.prev ? this._fmtGap(g.hours) : this.t("history.first_short")) : "",
+        dose: !skipped && e.dose_amount ? this._doseText(e.dose_amount, e.dose_unit) : "",
+        status: this.t(skipped ? "csv.status_skipped" : "csv.status_taken"),
+      };
     });
-    const csv = "﻿" + rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(";")).join("\r\n");
+  }
+
+  _exportCsv() {
+    const rows = [["date", "time", "person", "medication", "dose", "unit", "status", "interval", "notes", "logged_by"].map((k) => this.t(`csv.${k}`))];
+    this._exportRows().forEach(({ e, status, gap }) => {
+      const [date, time] = e.taken_at.split(" ");
+      rows.push([date, time, e.person, e.medication, e.dose_amount || "", e.dose_amount ? this._unit(e.dose_unit, e.dose_amount) : "", status, gap, e.notes || "", e.logged_by || ""]);
+    });
+    const csv = "\ufeff" + rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(";")).join("\r\n");
     this._download(new Blob([csv], { type: "text/csv;charset=utf-8" }), "csv");
+  }
+
+  async _logoBytes() {
+    try {
+      const res = await fetch(new URL("./logo.png", import.meta.url));
+      if (!res.ok) return null;
+      return new Uint8Array(await res.arrayBuffer());
+    } catch (err) {
+      return null;
+    }
+  }
+
+  async _logoJpeg(png) {
+    if (!png) return null;
+    try {
+      const url = URL.createObjectURL(new Blob([png], { type: "image/png" }));
+      const img = new Image();
+      await new Promise((ok, fail) => { img.onload = ok; img.onerror = fail; img.src = url; });
+      const canvas = document.createElement("canvas");
+      canvas.width = img.naturalWidth; canvas.height = img.naturalHeight;
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#FFFFFF"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, 0, 0);
+      URL.revokeObjectURL(url);
+      const blob = await new Promise((ok) => canvas.toBlob(ok, "image/jpeg", 0.92));
+      return blob ? { bytes: new Uint8Array(await blob.arrayBuffer()), width: canvas.width, height: canvas.height } : null;
+    } catch (err) {
+      return null;
+    }
+  }
+
+  _exportedLine(count) {
+    const now = new Date();
+    return `${this.t("pdf.exported", { when: `${now.toLocaleDateString(this._locale)} ${toTimeStr(now)}` })} · ${this.t(count === 1 ? "history.count_one" : "history.count", { n: count })}`;
+  }
+
+  async _exportXlsx() {
+    const list = this._exportRows();
+    const serial = (d) => (Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(1899, 11, 30)) / 86400000;
+    const rows = list.map(({ e, d, short, gap, status }) => {
+      const amount = Number(String(e.dose_amount || "").replace(",", "."));
+      return [
+        { n: serial(d), s: 5 }, { n: (d.getHours() * 60 + d.getMinutes()) / 1440, s: 6 }, e.person, e.medication,
+        e.dose_amount && Number.isFinite(amount) ? { n: amount } : e.dose_amount || "", e.dose_amount ? this._unit(e.dose_unit, e.dose_amount) : "",
+        status, short ? { text: gap, s: 7 } : gap, e.notes || "", e.logged_by || "",
+      ];
+    });
+    const blob = buildXlsx({
+      sheet: this.t("history.title"),
+      title: this.t("pdf.title"),
+      lines: [this._exportedLine(list.length), this._filterSummary()],
+      columns: [
+        { label: this.t("csv.date"), width: 13 }, { label: this.t("csv.time"), width: 9 }, { label: this.t("csv.person"), width: 16 },
+        { label: this.t("csv.medication"), width: 24 }, { label: this.t("csv.dose"), width: 9 }, { label: this.t("csv.unit"), width: 11 },
+        { label: this.t("csv.status"), width: 14 }, { label: this.t("csv.interval"), width: 12 }, { label: this.t("csv.notes"), width: 36 },
+        { label: this.t("csv.logged_by"), width: 16 },
+      ],
+      rows,
+      footer: this.t("pdf.footer"),
+      logo: await this._logoBytes(),
+    });
+    this._download(blob, "xlsx");
   }
 
   _download(blob, ext) {
@@ -2173,28 +2725,25 @@ class DosaryPanel extends HTMLElement {
     return parts.length ? parts.join(" · ") : this.t("pdf.no_filters");
   }
 
-  _exportPdf() {
-    const list = this._filtered();
-    const now = new Date();
-    const rows = list.map((e) => {
-      const d = parseTakenAt(e.taken_at);
-      const skipped = e.status === "skipped";
-      return [
-        d.toLocaleDateString(this._locale), toTimeStr(d), e.person, e.medication,
-        !skipped && e.dose_amount ? this._doseText(e.dose_amount, e.dose_unit) : "",
-        this.t(skipped ? "csv.status_skipped" : "csv.status_taken"), e.notes || "", e.logged_by || "",
-      ];
-    });
+  async _exportPdf() {
+    const list = this._exportRows();
+    const rows = list.map(({ e, d, short, gap, dose, status, skipped }) => [
+      d.toLocaleDateString(this._locale), toTimeStr(d), e.person, { text: e.medication, bold: true }, dose,
+      skipped ? { text: status, color: "amber" } : status, short ? { text: gap, color: "amber" } : { text: gap, color: gap && !gap.match(/\d/) ? "muted" : "" },
+      e.notes || "", e.logged_by || "",
+    ]);
     const bytes = buildPdf({
       title: this.t("pdf.title"),
-      subtitle: `${this.t("pdf.generated", { when: `${now.toLocaleDateString(this._locale)} ${toTimeStr(now)}` })} · ${this.t(list.length === 1 ? "history.count_one" : "history.count", { n: list.length })}\n${this._filterSummary()}`,
+      subtitle: `${this._exportedLine(list.length)}\n${this._filterSummary()}`,
       columns: [
-        { label: this.t("csv.date"), w: 9 }, { label: this.t("csv.time"), w: 6 }, { label: this.t("csv.person"), w: 11 },
-        { label: this.t("csv.medication"), w: 17 }, { label: this.t("csv.dose"), w: 9 }, { label: this.t("csv.status"), w: 9 },
-        { label: this.t("csv.notes"), w: 26 }, { label: this.t("csv.logged_by"), w: 11 },
+        { label: this.t("csv.date"), w: 9 }, { label: this.t("csv.time"), w: 6 }, { label: this.t("csv.person"), w: 10 },
+        { label: this.t("csv.medication"), w: 15 }, { label: this.t("csv.dose"), w: 8 }, { label: this.t("csv.status"), w: 9 },
+        { label: this.t("csv.interval"), w: 8 }, { label: this.t("csv.notes"), w: 22 }, { label: this.t("csv.logged_by"), w: 10 },
       ],
       rows,
       footer: (n, m) => this.t("pdf.page", { n, m }),
+      footerLeft: this.t("pdf.footer"),
+      logo: await this._logoJpeg(await this._logoBytes()),
     });
     this._download(new Blob([bytes], { type: "application/pdf" }), "pdf");
   }
@@ -2212,8 +2761,88 @@ class DosaryPanel extends HTMLElement {
 
   _toggleMode() {
     const times = this.$("rMode").value === "times";
+    for (const b of this.$("rModeChips").querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.mode === this.$("rMode").value));
     this.$("rTimesField").hidden = !times;
     this.$("rIntervalField").hidden = times;
+    this.$("rRepeatField").hidden = !times;
+    this._syncRepeat();
+  }
+
+  _syncRepeat() {
+    const repeat = this.$("rRepeat").value;
+    for (const b of this.$("rRepeatChips").querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.repeat === repeat));
+    this.$("rDaysBox").hidden = repeat !== "days";
+    this.$("rWeekBox").hidden = repeat !== "weekdays";
+    this.$("rMonthBox").hidden = repeat !== "monthly";
+    this.$("rStartField").hidden = repeat === "daily";
+    if (repeat !== "daily" && !this.$("rStart").value) this.$("rStart").value = toDateStr(new Date());
+    if (!this.$("rEveryDays").value) this.$("rEveryDays").value = "2";
+    if (!this.$("rEveryWeeks").value) this.$("rEveryWeeks").value = "1";
+    if (!this.$("rEveryMonths").value) this.$("rEveryMonths").value = "1";
+    if (!this.$("rMonthDay").value) this.$("rMonthDay").value = String(new Date(`${this.$("rStart").value || toDateStr(new Date())}T12:00`).getDate());
+    if (repeat === "weekdays" && !this.$("rWeekdays").querySelector('[aria-pressed="true"]')) {
+      const wd = (new Date(`${this.$("rStart").value}T12:00`).getDay() + 6) % 7;
+      this.$("rWeekdays").querySelector(`[data-wd="${wd}"]`).setAttribute("aria-pressed", "true");
+    }
+    this._renderNthOptions();
+    this._renderRepeatUnits();
+    this._renderRemPreview();
+  }
+
+  _renderNthOptions() {
+    const wd = +this.$("rNthWd").value || 0;
+    const sel = this.$("rNth");
+    const cur = sel.value || "1";
+    sel.innerHTML = [1, 2, 3, 4, -1].map((n) => `<option value="${n}">${esc(this._ordinal(n, wd))}</option>`).join("");
+    sel.value = cur;
+    const alt = String(this.t("reminders.ord_alt_days")).split(",").includes(String(wd));
+    this.$("rNthPrefix").textContent = this.t(alt ? "reminders.on_nth_alt" : "reminders.on_nth");
+  }
+
+  _renderRepeatUnits() {
+    const ids = { day: "rEveryDays", week: "rEveryWeeks", month: "rEveryMonths" };
+    for (const span of this.$("remPanel").querySelectorAll("span[data-unit]")) {
+      const n = parseInt(this.$(ids[span.dataset.unit]).value, 10);
+      span.textContent = this.t(`reminders.unit_${span.dataset.unit}${n === 1 ? "_one" : "_many"}`);
+    }
+  }
+
+  _repeatValues() {
+    const repeat = this.$("rRepeat").value;
+    const num = (id, lo, hi) => { const n = Number(this.$(id).value); return Number.isInteger(n) && n >= lo && n <= hi ? n : null; };
+    const out = { repeat, every: 1, weekdays: [], month_mode: "day", month_day: 1, nth: 1, nth_weekday: 0, starts_on: repeat === "daily" ? "" : this.$("rStart").value };
+    if (repeat === "daily") return out;
+    if (!out.starts_on) return null;
+    if (repeat === "days") out.every = num("rEveryDays", 1, 365);
+    if (repeat === "weekdays") {
+      out.every = num("rEveryWeeks", 1, 52);
+      out.weekdays = [...this.$("rWeekdays").querySelectorAll('[aria-pressed="true"]')].map((b) => +b.dataset.wd);
+      if (!out.weekdays.length) return null;
+    }
+    if (repeat === "monthly") {
+      out.every = num("rEveryMonths", 1, 24);
+      out.month_mode = this.$("remPanel").querySelector('input[name="rMonthMode"]:checked')?.value === "nth" ? "nth" : "day";
+      out.month_day = out.month_mode === "day" ? num("rMonthDay", 1, 31) : 1;
+      out.nth = +this.$("rNth").value || 1;
+      out.nth_weekday = +this.$("rNthWd").value || 0;
+      if (out.month_day === null) return null;
+    }
+    return out.every === null ? null : out;
+  }
+
+  _renderRemPreview() {
+    const box = this.$("rPreview");
+    if (!box) return;
+    const times = this.$("rMode").value === "times" ? this._parseTimes(this.$("rTimes").value) : null;
+    const rep = times && times.length ? this._repeatValues() : null;
+    if (!rep || rep.repeat === "daily") { box.hidden = true; return; }
+    const r = { mode: "times", times, ...rep };
+    const endDate = this.$("rUntil").value;
+    const end = endDate ? parseTakenAt(`${endDate} ${this.$("rUntilTime").value || DAY_END}`) : null;
+    const dates = this._upcomingDates(r, new Date(), 3).filter((d) => !end || d <= end);
+    const fmt = (d) => `${this._weekdayName((d.getDay() + 6) % 7, "short")} ${d.getDate()}/${d.getMonth() + 1} ${toTimeStr(d)}`;
+    box.textContent = dates.length ? this.t("reminders.preview", { list: dates.map(fmt).join(" · ") }) : this.t("reminders.preview_none");
+    box.hidden = false;
   }
 
   _parseTimes(text) {
@@ -2277,6 +2906,9 @@ class DosaryPanel extends HTMLElement {
       const times = this._parseTimes(this.$("rTimes").value);
       if (!times || !times.length) { this._toast(this.t("toast.bad_times")); return; }
       r.times = times;
+      const repeat = this._repeatValues();
+      if (!repeat) { this._toast(this.t(this.$("rRepeat").value === "weekdays" && !this.$("rWeekdays").querySelector('[aria-pressed="true"]') ? "toast.choose_weekdays" : "toast.bad_repeat")); return; }
+      Object.assign(r, repeat);
     } else {
       const n = parseFloat(String(this.$("rInterval").value).replace(",", "."));
       if (!(n >= 0.25 && n <= 168)) { this._toast(this.t("toast.need_interval")); return; }
@@ -2297,9 +2929,9 @@ class DosaryPanel extends HTMLElement {
     this.$("rPerson").value = r.person;
     this.$("rMed").value = r.medication;
     this.$("rMode").value = r.mode;
-    this._toggleMode();
     this.$("rTimes").value = (r.times || []).join(", ");
     this.$("rInterval").value = r.interval_h || "";
+    this._fillRepeat(r);
     const endDate = r.ends_at ? r.ends_at.slice(0, 10) : r.until || "";
     const endTime = r.ends_at && r.ends_at.slice(11, 16) !== DAY_END ? r.ends_at.slice(11, 16) : "";
     this._remUntilShown = `${endDate}|${endTime}`;
@@ -2318,6 +2950,23 @@ class DosaryPanel extends HTMLElement {
     this.$("rPerson").focus({ preventScroll: true });
   }
 
+  _fillRepeat(r) {
+    const repeat = r.mode === "times" ? r.repeat || "daily" : "daily";
+    this.$("rRepeat").value = repeat;
+    this.$("rStart").value = r.starts_on || "";
+    this.$("rEveryDays").value = repeat === "days" ? String(r.every || 2) : "";
+    this.$("rEveryWeeks").value = repeat === "weekdays" ? String(r.every || 1) : "";
+    this.$("rEveryMonths").value = repeat === "monthly" ? String(r.every || 1) : "";
+    for (const b of this.$("rWeekdays").querySelectorAll("button")) b.setAttribute("aria-pressed", String(repeat === "weekdays" && (r.weekdays || []).includes(+b.dataset.wd)));
+    const nth = repeat === "monthly" && r.month_mode === "nth";
+    this.$("remPanel").querySelector(`input[name="rMonthMode"][value="${nth ? "nth" : "day"}"]`).checked = true;
+    this.$("rMonthDay").value = repeat === "monthly" && !nth ? String(r.month_day || 1) : "";
+    this.$("rNthWd").value = String(nth ? r.nth_weekday || 0 : 0);
+    this._renderNthOptions();
+    this.$("rNth").value = String(nth ? r.nth || 1 : 1);
+    this._toggleMode();
+  }
+
   _endReminderEdit() {
     this._remEdit = "";
     this._remUntilShown = "";
@@ -2328,6 +2977,7 @@ class DosaryPanel extends HTMLElement {
     this.$("rInterval").value = "";
     this.$("rUntil").value = "";
     this.$("rUntilTime").value = "";
+    this._fillRepeat({ mode: this.$("rMode").value });
     this.$("remTitle").textContent = this.t("reminders.new");
     this.$("addReminder").textContent = this.t("reminders.add");
     this.$("cancelRem").hidden = true;
@@ -2339,8 +2989,8 @@ class DosaryPanel extends HTMLElement {
     if (this._remEdit) this._endReminderEdit();
     ["rTimes", "rInterval", "rUntil", "rUntilTime"].forEach((id) => { this.$(id).value = ""; });
     ["rPerson", "rMed"].forEach((id) => { this.$(id).selectedIndex = 0; });
-    this.$("rMode").selectedIndex = 0;
-    this._toggleMode();
+    this.$("rMode").value = "times";
+    this._fillRepeat({ mode: "times" });
   }
 
   _reminderStatus(r) {
@@ -2371,7 +3021,7 @@ class DosaryPanel extends HTMLElement {
     if (!list.length) { box.innerHTML = `<div class="empty">${esc(this.t("reminders.empty"))}</div>`; return; }
     box.innerHTML = list.map((r) => {
       const schedule = r.mode === "times"
-        ? this.t("reminders.at", { times: r.times.join(", ") })
+        ? this._timesText(r)
         : this.t("reminders.every", { interval: this._fmtDuration(r.interval_h) });
       const until = r.ends_at && r.ends_at.endsWith(DAY_END)
         ? `, ${this.t("reminders.until_short", { date: this._fmtShortDate(parseTakenAt(r.ends_at)) })}`
@@ -2927,7 +3577,7 @@ class DosaryPanel extends HTMLElement {
     next.timing = { ...this._timing() };
     if (!Number.isFinite(v)) { input.value = String(next.timing[key]); return; }
     const clamped = Math.min(Math.max(v, parseFloat(input.min)), parseFloat(input.max));
-    next.timing[key] = key === "interval_tolerance_min" ? Math.round(clamped) : Math.round(clamped * 4) / 4;
+    next.timing[key] = key === "interval_tolerance_min" || key === "day_tolerance_d" ? Math.round(clamped) : Math.round(clamped * 4) / 4;
     input.value = String(next.timing[key]);
     input.blur();
     await this._saveSettings(next, "toast.saved");
@@ -3364,7 +4014,7 @@ const LayoutMixin = {
     const { r, due, late } = x;
     const dose = this._suggestFor(r.person, r.medication);
     const doseTxt = dose.amount ? ` ${this._doseText(dose.amount, dose.unit)}` : "";
-    const sub = r.mode === "interval" ? this.t("reminders.every", { interval: this._fmtDuration(r.interval_h) }) : this.t("reminders.at", { times: r.times.join(", ") });
+    const sub = r.mode === "interval" ? this.t("reminders.every", { interval: this._fmtDuration(r.interval_h) }) : this._timesText(r);
     const tag = late ? `<span class="late-tag">${esc(this.t("layout.late_for", { when: this._fmtDuration((Date.now() - due) / 3600000) }))}</span>` : "";
     return `<div class="nc-item${late ? " late" : ""}">
       <div class="what">${this._av(r.person, "avatar lg")}
@@ -3601,9 +4251,8 @@ const LayoutMixin = {
         }
       } else {
         for (let d = new Date(from); d < to; d.setDate(d.getDate() + 1)) {
-          for (const tm of r.times) {
-            const [hh, mm] = tm.split(":").map(Number);
-            const at = new Date(d); at.setHours(hh, mm, 0, 0);
+          if (!this._occursOn(r, d)) continue;
+          for (const at of this._timesOn(r, d)) {
             if (at > now && (!r.until || toDateStr(at) <= r.until) && (!until || at <= until)) out.push({ r, at });
           }
         }
@@ -3631,15 +4280,15 @@ const LayoutMixin = {
     }).join("");
     const rows = keys.map(({ p, m }) => {
       const r = this._settings.reminders.find((x) => x.enabled && same(x.person, p) && same(x.medication, m));
-      const sub = r ? (r.mode === "interval" ? this.t("reminders.every", { interval: this._fmtDuration(r.interval_h) }) : this.t("reminders.at", { times: r.times.join(", ") })) : "";
+      const sub = r ? (r.mode === "interval" ? this.t("reminders.every", { interval: this._fmtDuration(r.interval_h) }) : this._timesText(r)) : "";
       const cells = days.map((d) => {
         const ds = toDateStr(d);
         const dots = entries.filter((e) => same(e.person, p) && same(e.medication, m) && e.taken_at.startsWith(ds)).sort((a, b) => a.taken_at.localeCompare(b.taken_at)).map((e) => {
           const label = `${e.taken_at.slice(11)} · ${e.status === "skipped" ? this.t("history.skipped") : this._doseText(e.dose_amount, e.dose_unit) || e.medication}${e.notes ? ` · ${e.notes}` : ""}`;
           return this._canEdit(e)
-            ? `<button class="hd-dot${e.status === "skipped" ? " miss" : ""}" data-edit="${esc(e.id)}" title="${esc(label)}" aria-label="${esc(`${m}, ${p}: ${label}`)}"></button>`
-            : `<span class="hd-dot${e.status === "skipped" ? " miss" : ""}" title="${esc(label)}" aria-label="${esc(`${m}, ${p}: ${label}`)}"></span>`;
-        }).join("") + planned.filter((x) => same(x.r.person, p) && same(x.r.medication, m) && toDateStr(x.at) === ds).map((x) => `<span class="hd-dot ${x.late ? "late" : "plan"}" title="${esc(`${toTimeStr(x.at)} · ${this.t(x.late ? "layout.late" : "layout.planned")}`)}"></span>`).join("");
+            ? `<button class="hd-dot${e.status === "skipped" ? " miss" : ""}" data-edit="${esc(e.id)}" data-tip="${esc(label)}" aria-label="${esc(`${m}, ${p}: ${label}`)}"></button>`
+            : `<span class="hd-dot${e.status === "skipped" ? " miss" : ""}" data-tip="${esc(label)}" aria-label="${esc(`${m}, ${p}: ${label}`)}"></span>`;
+        }).join("") + planned.filter((x) => same(x.r.person, p) && same(x.r.medication, m) && toDateStr(x.at) === ds).map((x) => `<span class="hd-dot ${x.late ? "late" : "plan"}" data-tip="${esc(`${toTimeStr(x.at)} · ${this.t(x.late ? "layout.late" : "layout.planned")}`)}" aria-label="${esc(`${m}, ${p}: ${toTimeStr(x.at)} · ${this.t(x.late ? "layout.late" : "layout.planned")}`)}"></span>`).join("");
         return `<div class="hd-cell${ds === today ? " today" : ""}">${dots}</div>`;
       }).join("");
       return `<div class="hd-row">${this._av(p)}<span class="w"><strong>${esc(m)}</strong><span class="p">${esc(p)}${sub ? ` · ${esc(sub)}` : ""}</span></span></div>${cells}`;
