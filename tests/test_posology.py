@@ -25,7 +25,7 @@ def test_medications_keep_notes_and_drop_posology_of_removed_people():
     m = s["medications"][0]
     assert m["notes"].startswith("Shake first") and len(m["notes"]) == 300
     assert m["posology"] == [{"person": "Anna", "amount": "9", "unit": "drops"}]
-    assert clean_settings({"medications": ["Old"]})["medications"][0] == {"name": "Old", "min_interval_h": 0, "max_per_day": 0, "notes": "", "posology": []}
+    assert clean_settings({"medications": ["Old"]})["medications"][0] == {"name": "Old", "min_interval_h": 0, "max_per_day": 0, "color": "#387CB2", "notes": "", "posology": []}
 
 
 def test_merging_medications_keeps_notes_and_posology(ha):

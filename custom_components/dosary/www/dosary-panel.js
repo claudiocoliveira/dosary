@@ -5,6 +5,7 @@ const PAGE = 40;
 const LANGUAGES = ["de", "en", "es", "fr", "it", "pt"];
 const DEFAULT_LANGUAGE = "en";
 const UNITS = ["mg", "g", "mcg", "ml", "drops", "tablets", "capsules", "sachets", "puffs", "suppositories", "patches", "ampoules", "sprays", "iu"];
+const MED_COLORS = ["#D7386E", "#DB676A", "#7D7A1A", "#A0C30B", "#7A960B", "#576A2F", "#94A869", "#3A8717", "#22B863", "#7DC59B", "#27704B", "#409B7E", "#57C7BB", "#22B0C4", "#1897C0", "#6CBFF2", "#387CB2", "#759FF8", "#52609A", "#456BF5", "#897CEF", "#C2ABEA", "#896BA3", "#8240C7", "#E870F6", "#8D4994", "#C538BC", "#BB769F", "#FE349D", "#954B6A"];
 const PERSON_COLORS = ["#23705D", "#7A4E9E", "#B4572E", "#2F6DA8", "#A23E63", "#6B7A1F", "#8A5A1C", "#2E7F86"];
 const I18N_BASE = new URL("./i18n/", import.meta.url);
 const URL_VERSION = (new URL(import.meta.url).searchParams.get("v") || "").split("-")[0];
@@ -147,8 +148,8 @@ const STYLE = `
   .field::placeholder { color: var(--muted); opacity: .5; font-weight: 400; }
   .hint.warn { color: var(--amber); }
   .dose-row { display: flex; gap: 10px; align-items: stretch; flex-wrap: wrap; }
-  .dose-row .amount { width: 140px; font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
-  .dose-row select { width: auto; min-width: 150px; }
+  .dose-row .amount { width: auto; flex: 1 1 80px; min-width: 80px; max-width: 140px; font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .dose-row select { width: auto; min-width: 150px; flex: 0 0 auto; }
   .recent { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
   .recent span { font-size: 14px; color: var(--muted); margin-right: 2px; }
 
@@ -326,7 +327,7 @@ const STYLE = `
   .form-grid { display: grid; gap: 14px; }
   .form-grid label { display: grid; gap: 6px; font-size: 14px; font-weight: 600; color: var(--muted); }
   .field-help { display: grid; gap: 6px; }
-  .add-med { display: grid; gap: 10px; margin: 0 0 14px; padding: 0 0 16px; border-bottom: 1px solid var(--line); }
+  .add-med { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin: 0 0 14px; padding: 0 0 16px; border-bottom: 1px solid var(--line); }
   .add-med .med-limits { padding: 0; }
   .add-med .btn { justify-self: end; min-width: 140px; }
   .field-help .bubble { margin: 0; }
@@ -342,6 +343,21 @@ const STYLE = `
   .row-item:last-child { border-bottom: 0; }
   .row-item .grow { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 550; }
   .rem-field { display: grid; gap: 8px; }
+  .mk { display: inline-block; width: 10px; height: 10px; border-radius: 3px; background: var(--mk); margin-right: 7px; vertical-align: 0.05em; flex: none; }
+  .mk.lg { width: 14px; height: 14px; border-radius: 4px; margin-right: 10px; align-self: center; }
+  .chip[aria-pressed="true"] .mk { box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.85); }
+  .h-row.has-med { border-left: 3px solid var(--med); padding-left: 9px; }
+  .nc-item.has-med { border-left: 3px solid var(--med); }
+  .color-field { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin-top: 12px; min-width: 0; }
+  .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(32px, 1fr)); gap: 8px; max-width: 460px; }
+  .sw { position: relative; aspect-ratio: 1; border: 0; border-radius: 9px; background: var(--sw); cursor: pointer; padding: 0; }
+  .sw[aria-checked="true"] { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--ink); }
+  .sw[aria-checked="true"]::before { content: ""; position: absolute; left: 50%; top: 50%; width: 10px; height: 6px; border-left: 2.5px solid #fff; border-bottom: 2.5px solid #fff; transform: translate(-50%, -70%) rotate(-45deg); }
+  .sw.used::after { content: ""; position: absolute; inset: 0; border-radius: 9px; background: linear-gradient(to top right, transparent 45%, rgba(255, 255, 255, 0.95) 45%, rgba(255, 255, 255, 0.95) 55%, transparent 55%); }
+  .sw[aria-disabled="true"] { cursor: not-allowed; }
+  .color-preview { display: flex; align-items: center; padding: 8px 12px; border: 1px solid var(--line); border-radius: 12px; font-weight: 600; max-width: 460px; }
+  .color-preview .lbl { margin-left: auto; font-weight: 400; font-size: 13px; color: var(--muted); }
+  .color-field .hint { margin: 0; font-size: 13px; }
   .notes-field { display: grid; gap: 6px; font-size: 14px; font-weight: 600; color: var(--muted); margin-top: 12px; }
   .notes-field textarea { resize: vertical; min-height: 64px; font: inherit; font-weight: 400; color: var(--ink); line-height: 1.4; }
   .posology { display: grid; gap: 8px; margin-top: 12px; }
@@ -590,7 +606,7 @@ function buildPdf({ title, subtitle, columns, rows, footer, footerLeft, logo }) 
   for (const row of rows) {
     const cells = row.map((v, i) => {
       const cell = typeof v === "object" && v !== null ? v : { text: v };
-      return { ...cell, lines: pdfWrap(cell.text || "", cols[i].width - 2 * pad, size, false) };
+      return { ...cell, lines: pdfWrap(cell.text || "", cols[i].width - 2 * pad - (cell.mark ? 10 : 0), size, false) };
     });
     const h = Math.max(...cells.map((c) => c.lines.length)) * lead + 2 * pad;
     if (y - h < M + 24) newPage(false);
@@ -598,7 +614,12 @@ function buildPdf({ title, subtitle, columns, rows, footer, footerLeft, logo }) 
     zebra = !zebra;
     let x = M;
     cells.forEach((c, i) => {
-      c.lines.forEach((line, j) => { if (line) ops += text(x + pad, y - pad - (j + 1) * lead + 3, line, size, !!c.bold, c.color === "amber" ? AMBER : c.color === "muted" ? MUTED : INK); });
+      const shift = c.mark ? 10 : 0;
+      if (c.mark) {
+        const [r, g, b] = [1, 3, 5].map((k) => (parseInt(c.mark.slice(k, k + 2), 16) / 255).toFixed(3));
+        ops += `${r} ${g} ${b} rg ${(x + pad).toFixed(2)} ${(y - pad - lead + 3).toFixed(2)} 7 7 re f\n`;
+      }
+      c.lines.forEach((line, j) => { if (line) ops += text(x + pad + shift, y - pad - (j + 1) * lead + 3, line, size, !!c.bold, c.color === "amber" ? AMBER : c.color === "muted" ? MUTED : INK); });
       x += cols[i].width;
     });
     y -= h;
@@ -673,7 +694,11 @@ function buildZip(files) {
 
 const xmlEsc = (v) => String(v).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "");
 
-function buildXlsx({ sheet, title, lines, columns, rows, footer, logo }) {
+function tint(hex, amount = 0.78) {
+  return [1, 3, 5].map((k) => Math.round(parseInt(hex.slice(k, k + 2), 16) + (255 - parseInt(hex.slice(k, k + 2), 16)) * amount).toString(16).padStart(2, "0")).join("").toUpperCase();
+}
+
+function buildXlsx({ sheet, title, lines, columns, rows, footer, logo, tints = [] }) {
   const col = (i) => { let s = ""; i += 1; while (i) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; };
   const HEAD = 3 + lines.length;
   const cell = (ref, v, style) => {
@@ -711,10 +736,10 @@ ${logo ? '<drawing r:id="rId1"/>' : ""}
 <styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
 <numFmts count="2"><numFmt numFmtId="164" formatCode="dd/mm/yyyy"/><numFmt numFmtId="165" formatCode="hh:mm"/></numFmts>
 <fonts count="5"><font><sz val="11"/><color rgb="FF1A1F1E"/><name val="Calibri"/></font><font><b/><sz val="18"/><color rgb="FF1F6F5C"/><name val="Calibri"/></font><font><sz val="10"/><color rgb="FF667370"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><sz val="11"/><color rgb="FF946200"/><name val="Calibri"/></font></fonts>
-<fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF1F6F5C"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF4F6F5"/></patternFill></fill></fills>
+<fills count="${4 + tints.length}"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF1F6F5C"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF4F6F5"/></patternFill></fill>${tints.map((c) => `<fill><patternFill patternType="solid"><fgColor rgb="FF${tint(c)}"/></patternFill></fill>`).join("")}</fills>
 <borders count="2"><border/><border><bottom style="thin"><color rgb="FFDCE2E0"/></bottom></border></borders>
 <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
-<cellXfs count="8">
+<cellXfs count="${8 + tints.length}">
 <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
 <xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"><alignment vertical="center"/></xf>
 <xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/>
@@ -723,6 +748,7 @@ ${logo ? '<drawing r:id="rId1"/>' : ""}
 <xf numFmtId="164" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="top"/></xf>
 <xf numFmtId="165" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="top"/></xf>
 <xf numFmtId="0" fontId="4" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>
+${tints.map((_, i) => `<xf numFmtId="0" fontId="0" fillId="${4 + i}" borderId="1" xfId="0" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>`).join("\n")}
 </cellXfs>
 <cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
 </styleSheet>`;
@@ -1438,6 +1464,7 @@ class DosaryPanel extends HTMLElement {
                 <label>${t("settings.max_per_day")}
                   <input class="field" type="number" id="addMedMax" min="0" max="50" step="1" inputmode="numeric" placeholder="${t("settings.no_limit")}"></label>
               </div>
+              <div id="addMedColor"></div>
               <label class="notes-field">${t("settings.med_notes")}
                 <textarea class="field" rows="2" maxlength="300" id="addMedNotes"></textarea></label>
               <div id="addMedPosology">${this._posologyEditor([], "")}</div>
@@ -1644,7 +1671,11 @@ class DosaryPanel extends HTMLElement {
     ["addMedName", "addMedMin", "addMedMax"].forEach((id) => this.$(id).addEventListener("keydown", (e) => { if (e.key === "Enter") this._addSettingName("medication"); }));
     this.$("addPersonName").addEventListener("keydown", (e) => { if (e.key === "Enter") this._addSettingName("person"); });
     this.$("medSettings").addEventListener("change", (e) => this._onMedSettingChange(e));
-    this.$("sub-meds").addEventListener("click", (e) => this._onPosologyClick(e));
+    this.$("sub-meds").addEventListener("click", (e) => { this._onColorClick(e); this._onPosologyClick(e); });
+    this.$("addMedName").addEventListener("input", () => {
+      const name = this.shadowRoot.querySelector("#addMedColor .color-preview .name");
+      if (name) name.textContent = this.$("addMedName").value.trim() || this.t("settings.new_medication");
+    });
     this.$("sub-meds").addEventListener("change", (e) => this._onPosologyChange(e));
     this.$("timingSettings").addEventListener("change", (e) => this._onTimingChange(e));
     this.$("medSearch").addEventListener("input", () => this._renderMeds());
@@ -1755,7 +1786,7 @@ class DosaryPanel extends HTMLElement {
     this.$("newPerson").hidden = !f.newPerson;
 
     this.$("medChips").innerHTML = this._medNames().map((m) => `
-      <button class="chip" data-med="${esc(m)}" aria-pressed="${!f.newMedication && same(m, f.medication)}">${esc(m)}</button>`).join("") +
+      <button class="chip" data-med="${esc(m)}" aria-pressed="${!f.newMedication && same(m, f.medication)}">${this._mk(m)}${esc(m)}</button>`).join("") +
       (this._can("meds") ? `<button class="chip ghost" data-med="${OTHER}" aria-pressed="${f.newMedication}">${esc(this.t("form.other_medication"))}</button>` : "");
     this.$("newMed").hidden = !f.newMedication;
     this._renderMedNote();
@@ -1874,6 +1905,18 @@ class DosaryPanel extends HTMLElement {
     }
     this._renderLastDose();
     this._renderTicket();
+  }
+
+  _medColor(medication) { return this._medInfo(medication)?.color || ""; }
+
+  _mk(medication) {
+    const c = this._medColor(medication);
+    return c ? `<span class="mk" style="--mk:${c}" aria-hidden="true"></span>` : "";
+  }
+
+  _medStyle(medication) {
+    const c = this._medColor(medication);
+    return c ? ` style="--med:${c}"` : "";
   }
 
   _medInfo(medication) { return (this._settings.medications || []).find((m) => same(m.name, medication || "")) || null; }
@@ -2215,7 +2258,7 @@ class DosaryPanel extends HTMLElement {
       </div>` : "<div></div>";
     return `<div class="dose${skipped ? " skipped" : ""}">
       <span class="t">${toTimeStr(d)}</span>
-      <div class="what"><div class="name"><strong>${esc(e.medication)}</strong>${dose}</div>
+      <div class="what"><div class="name">${this._mk(e.medication)}<strong>${esc(e.medication)}</strong>${dose}</div>
         <div class="who">${this._av(e.person, "avatar sm")}<span>${esc(e.person)}</span>${by}</div>
         ${note}
       </div>
@@ -2443,7 +2486,7 @@ class DosaryPanel extends HTMLElement {
     this.$("upcomingList").innerHTML = items.length ? items.map(({ r, due, late }) => `
       <div class="upcoming${late ? " late" : ""}">
         <span class="t">${toTimeStr(due)}</span>
-        <div>${esc(this.t("reminders.for", { medication: r.medication, person: r.person }))}
+        <div>${this._mk(r.medication)}${esc(this.t("reminders.for", { medication: r.medication, person: r.person }))}
           ${late ? `<div class="d late-text">${esc(this.t("layout.late_for", { when: this._fmtDuration((Date.now() - due) / 3600000) }))}</div>`
             : this._daysAgo(due) !== 0 ? `<div class="d">${esc(this._dayLabel(due))}</div>` : ""}</div>
       </div>`).join("") : `<div class="empty">${esc(this.t("today.no_upcoming"))}</div>`;
@@ -2499,7 +2542,7 @@ class DosaryPanel extends HTMLElement {
     }
     const d = parseTakenAt(e.taken_at);
     const skipped = e.status === "skipped";
-    this.$("histDetailTitle").textContent = e.medication;
+    this.$("histDetailTitle").innerHTML = `${this._mk(e.medication)}${esc(e.medication)}`;
     const row = (label, value) => `<div class="kv"><span>${esc(label)}</span><span>${value}</span></div>`;
     body.innerHTML =
       row(this.t("csv.person"), `${this._av(e.person, "avatar sm")}${esc(e.person)}`) +
@@ -2599,9 +2642,9 @@ class DosaryPanel extends HTMLElement {
     const dose = skipped
       ? `<span class="tag">${esc(this.t("history.skipped"))}</span>`
       : e.dose_amount ? ` <span class="amount">${esc(this._doseText(e.dose_amount, e.dose_unit))}</span>` : "";
-    return `<button class="h-row${skipped ? " skipped" : ""}" data-entry="${esc(e.id)}" aria-current="${e.id === this._detailId}">
+    return `<button class="h-row${skipped ? " skipped" : ""}${this._medColor(e.medication) ? " has-med" : ""}"${this._medStyle(e.medication)} data-entry="${esc(e.id)}" aria-current="${e.id === this._detailId}">
       <span class="h-t">${toTimeStr(d)}</span>
-      <span class="h-med"><strong>${esc(e.medication)}</strong>${dose}</span>
+      <span class="h-med">${this._mk(e.medication)}<strong>${esc(e.medication)}</strong>${dose}</span>
       <span class="h-who">${this._av(e.person, "avatar sm")}<span>${esc(e.person)}</span></span>
       ${this._gapCell(e)}
       <span class="h-note">${esc(e.notes || "")}</span>
@@ -2735,10 +2778,17 @@ class DosaryPanel extends HTMLElement {
   async _exportXlsx() {
     const list = this._exportRows();
     const serial = (d) => (Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(1899, 11, 30)) / 86400000;
+    const tints = [];
+    const medCell = (name) => {
+      const c = this._medColor(name);
+      if (!c) return name;
+      if (!tints.includes(c)) tints.push(c);
+      return { text: name, s: 8 + tints.indexOf(c) };
+    };
     const rows = list.map(({ e, d, short, gap, status }) => {
       const amount = Number(String(e.dose_amount || "").replace(",", "."));
       return [
-        { n: serial(d), s: 5 }, { n: (d.getHours() * 60 + d.getMinutes()) / 1440, s: 6 }, e.person, e.medication,
+        { n: serial(d), s: 5 }, { n: (d.getHours() * 60 + d.getMinutes()) / 1440, s: 6 }, e.person, medCell(e.medication),
         e.dose_amount && Number.isFinite(amount) ? { n: amount } : e.dose_amount || "", e.dose_amount ? this._unit(e.dose_unit, e.dose_amount) : "",
         status, short ? { text: gap, s: 7 } : gap, e.notes || "", e.logged_by || "",
       ];
@@ -2754,6 +2804,7 @@ class DosaryPanel extends HTMLElement {
         { label: this.t("csv.logged_by"), width: 16 },
       ],
       rows,
+      tints,
       footer: this.t("pdf.footer"),
       logo: await this._logoBytes(),
     });
@@ -2787,7 +2838,7 @@ class DosaryPanel extends HTMLElement {
   async _exportPdf() {
     const list = this._exportRows();
     const rows = list.map(({ e, d, short, gap, dose, status, skipped }) => [
-      d.toLocaleDateString(this._locale), toTimeStr(d), e.person, { text: e.medication, bold: true }, dose,
+      d.toLocaleDateString(this._locale), toTimeStr(d), e.person, { text: e.medication, bold: true, mark: this._medColor(e.medication) }, dose,
       skipped ? { text: status, color: "amber" } : status, short ? { text: gap, color: "amber" } : { text: gap, color: gap && !gap.match(/\d/) ? "muted" : "" },
       e.notes || "", e.logged_by || "",
     ]);
@@ -3090,7 +3141,7 @@ class DosaryPanel extends HTMLElement {
       return `<div class="rem ${r.enabled ? "" : "off"}${r.id === this._remEdit ? " editing" : ""}">
         <label class="switch"><input type="checkbox" data-toggle="${esc(r.id)}" ${r.enabled ? "checked" : ""} ${this._can("reminders") ? "" : "disabled"} aria-label="${esc(this.t("reminders.enabled"))}"><span></span></label>
         <div class="rem-body">
-          <strong>${esc(this.t("reminders.for", { medication: r.medication, person: r.person }))}</strong>
+          <strong>${this._mk(r.medication)}${esc(this.t("reminders.for", { medication: r.medication, person: r.person }))}</strong>
           <span class="sub">${esc(schedule + until)}</span>
           <span class="sub">${esc(this._reminderStatus(r))}</span>
         </div>
@@ -3593,6 +3644,56 @@ class DosaryPanel extends HTMLElement {
     return parts.length ? parts.join(" · ") : this.t("meds.no_limits");
   }
 
+  _colorOwners(except) {
+    return new Map((this._settings.medications || []).filter((m) => m.color && !same(m.name, except || "")).map((m) => [m.color, m.name]));
+  }
+
+  _unusedLong(name) {
+    const last = this._sorted().find((e) => same(e.medication, name));
+    return !last || Date.now() - parseTakenAt(last.taken_at) > 90 * 86400000;
+  }
+
+  _colorPicker(med, current) {
+    const t = (k, v) => esc(this.t(k, v));
+    const owners = this._colorOwners(med);
+    const full = MED_COLORS.every((c) => owners.has(c) || c === current);
+    const sw = MED_COLORS.map((c, i) => {
+      const owner = owners.get(c);
+      const locked = owner && !(full && this._unusedLong(owner));
+      return `<button type="button" class="sw${owner ? " used" : ""}" style="--sw:${c}" role="radio" aria-checked="${c === current}" data-color="${c}"
+        ${locked ? 'aria-disabled="true"' : ""} ${owner ? `data-tip="${t("settings.color_used", { name: owner })}"` : ""} aria-label="${t("settings.color_n", { n: i + 1 })}${owner ? ` · ${t("settings.color_used", { name: owner })}` : ""}"></button>`;
+    }).join("");
+    const hint = full ? t("settings.color_full") : !med ? t("settings.color_auto") : "";
+    return `<div class="color-field" data-colormed="${esc(med)}">
+      <span class="pos-label" id="colorLbl-${esc(med) || "new"}">${t("settings.color")}</span>
+      <div class="swatches" role="radiogroup" aria-labelledby="colorLbl-${esc(med) || "new"}">${sw}</div>
+      ${!med ? `<div class="color-preview">${current ? `<span class="mk" style="--mk:${current}"></span>` : ""}<span class="name">${esc(this.$("addMedName")?.value.trim() || this.t("settings.new_medication"))}</span><span class="lbl">${t("settings.color_preview")}</span></div>` : ""}
+      ${hint ? `<p class="hint">${hint}</p>` : ""}
+    </div>`;
+  }
+
+  async _onColorClick(e) {
+    const b = e.target.closest(".sw[data-color]");
+    if (!b) return false;
+    const box = b.closest(".color-field");
+    const med = box.dataset.colormed;
+    const color = b.dataset.color;
+    const owner = this._colorOwners(med).get(color);
+    if (b.getAttribute("aria-disabled") === "true") { this._toast(this.t("settings.color_used", { name: owner })); return true; }
+    if (!med) {
+      this._newColor = this._newColor === color ? "" : color;
+      box.outerHTML = this._colorPicker("", this._newColor);
+      return true;
+    }
+    const next = this._clone();
+    const m = next.medications.find((x) => x.name === med);
+    if (!m || m.color === color) return true;
+    m.color = color;
+    if (owner) next.medications.find((x) => x.name === owner).color = "";
+    await this._saveSettings(next, "toast.saved");
+    return true;
+  }
+
   _posologyEditor(rows, med) {
     const t = (k, v) => esc(this.t(k, v));
     const people = this._people();
@@ -3631,6 +3732,8 @@ class DosaryPanel extends HTMLElement {
   }
 
   _renderMeds() {
+    const addColor = this.$("addMedColor");
+    if (addColor) addColor.innerHTML = this._colorPicker("", this._newColor || "");
     const addPos = this.$("addMedPosology");
     if (addPos && !addPos.querySelector(".pos-row")) addPos.innerHTML = this._posologyEditor([], "");
     const count = (this._settings.medications || []).length;
@@ -3646,7 +3749,7 @@ class DosaryPanel extends HTMLElement {
       const open = same(this._medOpen || "", m.name);
       const head = `
         <div class="row-item med-head">
-          <span class="grow"><span class="med-name">${esc(m.name)}</span><span class="sub">${esc(this._medSummary(m))}</span></span>
+          ${m.color ? `<span class="mk lg" style="--mk:${m.color}" aria-hidden="true"></span>` : ""}<span class="grow"><span class="med-name">${esc(m.name)}</span><span class="sub">${esc(this._medSummary(m))}</span></span>
           <button class="link need-meds" data-medopen="${esc(m.name)}" aria-expanded="${open}">${t(open ? "meds.close" : "meds.edit")}</button></div>`;
       if (!open) return `<div class="med-item">${head}</div>`;
       return `<div class="med-item open">${head}
@@ -3658,6 +3761,7 @@ class DosaryPanel extends HTMLElement {
           <label>${t("settings.max_per_day")}
             <input class="field" type="number" min="0" max="50" step="1" inputmode="numeric" data-med="${esc(m.name)}" data-k="max_per_day" value="${m.max_per_day || ""}" placeholder="${t("settings.no_limit")}"></label>
         </div>
+        ${this._colorPicker(m.name, m.color)}
         <div class="med-extra">
           <label class="notes-field">${t("settings.med_notes")}
             <textarea class="field" rows="2" maxlength="300" data-mednotes="${esc(m.name)}">${esc(m.notes || "")}</textarea></label>
@@ -3758,7 +3862,10 @@ class DosaryPanel extends HTMLElement {
         return n > 0 && n <= max ? n : 0;
       };
       next.medications.push({ name, min_interval_h: num("addMedMin", 168), max_per_day: Math.round(num("addMedMax", 50)),
-        notes: this.$("addMedNotes").value.trim(), posology: this._validPosology(this._readPosology(this.$("addMedPosology"))) });
+        notes: this.$("addMedNotes").value.trim(), posology: this._validPosology(this._readPosology(this.$("addMedPosology"))), color: this._newColor || "" });
+      const reused = this._newColor && next.medications.find((x) => x.color === this._newColor && x.name !== name);
+      if (reused) reused.color = "";
+      this._newColor = "";
       this.$("addMedMin").value = "";
       this.$("addMedMax").value = "";
       this.$("addMedNotes").value = "";
@@ -3993,9 +4100,9 @@ const LAYOUT_STYLE = `
   .hd-row span.p { font-size: 13px; color: var(--muted); }
   .hd-cell { border-left: 1px solid var(--line); padding: 24px max(0px, calc((100% - 3 * var(--dot) - 2 * var(--dgap) - 1.5px) / 2)) 10px; display: grid; grid-template-columns: repeat(auto-fit, var(--dot)); grid-auto-rows: var(--dot); gap: var(--dgap); align-content: start; justify-content: center; min-height: 64px; }
   .hd-cell.today { background: color-mix(in srgb, var(--primary) 7%, var(--surface)); }
-  .hd-dot { width: var(--dot, 20px); height: var(--dot, 20px); box-sizing: border-box; border-radius: 50%; border: 0; padding: 0; cursor: pointer; background: var(--primary); }
+  .hd-dot { width: var(--dot, 20px); height: var(--dot, 20px); box-sizing: border-box; border-radius: 50%; border: 0; padding: 0; cursor: pointer; background: var(--c, var(--primary)); }
   .hd-dot.miss { background: none; border: 2px solid var(--amber); }
-  .hd-dot.plan { background: none; border: 2px dashed var(--muted); cursor: default; }
+  .hd-dot.plan { background: none; border: 2px dashed var(--c, var(--muted)); cursor: default; }
   .hd-dot.late { background: var(--amber-soft); border: 2px solid var(--amber); cursor: default; }
   .hd-legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; color: var(--muted); align-items: center; }
   .hd-legend span { display: inline-flex; gap: 6px; align-items: center; }
@@ -4170,9 +4277,9 @@ const LayoutMixin = {
     const doseTxt = dose.amount ? ` ${this._doseText(dose.amount, dose.unit)}` : "";
     const sub = r.mode === "interval" ? this.t("reminders.every", { interval: this._fmtDuration(r.interval_h) }) : this._timesText(r);
     const tag = late ? `<span class="late-tag">${esc(this.t("layout.late_for", { when: this._fmtDuration((Date.now() - due) / 3600000) }))}</span>` : "";
-    return `<div class="nc-item${late ? " late" : ""}">
+    return `<div class="nc-item${late ? " late" : ""}${this._medColor(r.medication) ? " has-med" : ""}"${this._medStyle(r.medication)}>
       <div class="what">${this._av(r.person, "avatar lg")}
-        <div><p class="m">${esc(r.medication + doseTxt)}</p>${tag}<p class="s">${esc(r.person)} · ${esc(sub)}</p>${this._medInfo(r.medication)?.notes ? `<p class="s card-note">${esc(this._medInfo(r.medication).notes)}</p>` : ""}</div></div>
+        <div><p class="m">${this._mk(r.medication)}${esc(r.medication + doseTxt)}</p>${tag}<p class="s">${esc(r.person)} · ${esc(sub)}</p>${this._medInfo(r.medication)?.notes ? `<p class="s card-note">${esc(this._medInfo(r.medication).notes)}</p>` : ""}</div></div>
       <div class="btns">
         <button class="go" data-open="1" data-open-p="${esc(r.person)}" data-open-m="${esc(r.medication)}">${esc(this.t("layout.give_now"))}</button>
         <button class="skip" data-skip-r="${esc(r.id)}" data-skip-at="${toTakenAt(due)}">${esc(this.t("layout.skip_this"))}</button>
@@ -4415,6 +4522,11 @@ const LayoutMixin = {
     return out;
   },
 
+  _dotStyle(m) {
+    const c = this._medColor(m);
+    return c ? ` style="--c:${c}"` : "";
+  },
+
   _renderD() {
     const off = this._dWeek || 0;
     const start = this._weekStart(off);
@@ -4440,12 +4552,12 @@ const LayoutMixin = {
         const dots = entries.filter((e) => same(e.person, p) && same(e.medication, m) && e.taken_at.startsWith(ds)).sort((a, b) => a.taken_at.localeCompare(b.taken_at)).map((e) => {
           const label = `${e.taken_at.slice(11)} · ${e.status === "skipped" ? this.t("history.skipped") : this._doseText(e.dose_amount, e.dose_unit) || e.medication}${e.notes ? ` · ${e.notes}` : ""}`;
           return this._canEdit(e)
-            ? `<button class="hd-dot${e.status === "skipped" ? " miss" : ""}" data-edit="${esc(e.id)}" data-tip="${esc(label)}" aria-label="${esc(`${m}, ${p}: ${label}`)}"></button>`
-            : `<span class="hd-dot${e.status === "skipped" ? " miss" : ""}" data-tip="${esc(label)}" aria-label="${esc(`${m}, ${p}: ${label}`)}"></span>`;
-        }).join("") + planned.filter((x) => same(x.r.person, p) && same(x.r.medication, m) && toDateStr(x.at) === ds).map((x) => `<span class="hd-dot ${x.late ? "late" : "plan"}" data-tip="${esc(`${toTimeStr(x.at)} · ${this.t(x.late ? "layout.late" : "layout.planned")}`)}" aria-label="${esc(`${m}, ${p}: ${toTimeStr(x.at)} · ${this.t(x.late ? "layout.late" : "layout.planned")}`)}"></span>`).join("");
+            ? `<button class="hd-dot${e.status === "skipped" ? " miss" : ""}"${this._dotStyle(m)} data-edit="${esc(e.id)}" data-tip="${esc(label)}" aria-label="${esc(`${m}, ${p}: ${label}`)}"></button>`
+            : `<span class="hd-dot${e.status === "skipped" ? " miss" : ""}"${this._dotStyle(m)} data-tip="${esc(label)}" aria-label="${esc(`${m}, ${p}: ${label}`)}"></span>`;
+        }).join("") + planned.filter((x) => same(x.r.person, p) && same(x.r.medication, m) && toDateStr(x.at) === ds).map((x) => `<span class="hd-dot ${x.late ? "late" : "plan"}"${this._dotStyle(m)} data-tip="${esc(`${toTimeStr(x.at)} · ${this.t(x.late ? "layout.late" : "layout.planned")}`)}" aria-label="${esc(`${m}, ${p}: ${toTimeStr(x.at)} · ${this.t(x.late ? "layout.late" : "layout.planned")}`)}"></span>`).join("");
         return `<div class="hd-cell${ds === today ? " today" : ""}">${dots}</div>`;
       }).join("");
-      return `<div class="hd-row">${this._av(p)}<span class="w"><strong>${esc(m)}</strong><span class="p">${esc(p)}${sub ? ` · ${esc(sub)}` : ""}</span></span></div>${cells}`;
+      return `<div class="hd-row">${this._av(p)}<span class="w"><strong>${this._mk(m)}${esc(m)}</strong><span class="p">${esc(p)}${sub ? ` · ${esc(sub)}` : ""}</span></span></div>${cells}`;
     }).join("");
     const last = new Date(end); last.setDate(last.getDate() - 1);
     const range = `${start.toLocaleDateString(this._locale, { day: "numeric", month: "short" })} – ${last.toLocaleDateString(this._locale, { day: "numeric", month: "short" })}`;

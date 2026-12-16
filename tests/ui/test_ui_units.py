@@ -107,3 +107,14 @@ def test_unit_box_keeps_its_width_when_the_names_change(open_panel, lang, width)
     assert max(widths) - min(widths) < 0.5
     longest = p.el("(() => { const s = el.$('unit'); const c = document.createElement('canvas').getContext('2d'); c.font = getComputedStyle(s).font; return Math.max(...[...s.options].flatMap((o) => [el._unit(o.value), el._unit(o.value, '1')]).map((t) => c.measureText(t).width)); })()")
     assert widths[0] > longest
+
+
+@pytest.mark.parametrize("width", [344, 360, 390])
+def test_dose_amount_and_unit_stay_on_one_line(open_panel, width):
+    p = open_panel("classic", width, 900, lang="pt")
+    amount, unit = p.q("#amount").bounding_box(), p.q("#unit").bounding_box()
+    assert abs(amount["y"] - unit["y"]) < 2
+    p.q("#amount").fill("1")
+    amount, unit = p.q("#amount").bounding_box(), p.q("#unit").bounding_box()
+    assert abs(amount["y"] - unit["y"]) < 2
+    assert p.el("el.$('unit').getBoundingClientRect().right <= el.$('formPanel').getBoundingClientRect().right + 1")

@@ -5,6 +5,7 @@ import re
 import uuid
 from datetime import date, datetime, time, timedelta, tzinfo
 
+from .colors import MED_COLORS, pick_color
 from .permissions import clean_permissions
 
 DATE_FMT = "%Y-%m-%d %H:%M"
@@ -148,9 +149,21 @@ def _clean_medications(values, people: list[str] | None = None) -> list[dict]:
             "name": name,
             "min_interval_h": _num(m.get("min_interval_h"), 0, 168),
             "max_per_day": int(_num(m.get("max_per_day"), 0, 50)),
+            "color": str(m.get("color") or "").upper() if str(m.get("color") or "").upper() in MED_COLORS else "",
             "notes": str(m.get("notes") or "").strip()[:MAX_MED_NOTES],
             "posology": clean_posology(m.get("posology"), people or []),
         })
+    used: list[str] = []
+    for m in meds:
+        if m["color"] in used:
+            m["color"] = ""
+        if m["color"]:
+            used.append(m["color"])
+    for m in meds:
+        if not m["color"]:
+            m["color"] = pick_color(used)
+            if m["color"]:
+                used.append(m["color"])
     return sorted(meds, key=lambda x: x["name"].casefold())
 
 

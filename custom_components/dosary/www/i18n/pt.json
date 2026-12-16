@@ -251,7 +251,13 @@
     "med_notes": "Notas",
     "posology": "Posologia",
     "add_posology": "Adicionar Dose",
-    "posology_person": "Pessoa"
+    "posology_person": "Pessoa",
+    "color": "Cor",
+    "color_used": "Usada por {name}",
+    "color_n": "Cor {n}",
+    "color_auto": "Sem escolha, a app atribui a cor livre mais diferente das que já existem.",
+    "color_full": "Todas as cores estão em uso. Pode reutilizar a cor de um medicamento sem registos há mais de 90 dias.",
+    "color_preview": "Pré-visualização"
   },
   "toast": {
     "load_failed": "Não foi possível carregar: {error}",

@@ -1,4 +1,5 @@
 import io
+import zipfile
 
 import openpyxl
 import pypdf
@@ -82,7 +83,9 @@ def test_excel_export_is_a_real_workbook(open_panel):
     assert ws["B2"].value.startswith("Exportado da app Dosary em") and ws["B3"].value == "Todos os registos"
     assert [c.value for c in ws[5]] == ["Dia", "Hora", "Pessoa", "Medicamento", "Dose", "Unidade", "Estado", "Intervalo", "Notas", "Registado por"]
     assert ws.freeze_panes == "A6" and ws.auto_filter.ref.startswith("A5:J")
-    assert len(ws._images) == 1
+    files = zipfile.ZipFile(io.BytesIO(data)).namelist()
+    assert [n for n in files if n.startswith("xl/media/")] == ["xl/media/logo.png"]
+    assert "xl/drawings/drawing1.xml" in files and "xl/worksheets/_rels/sheet1.xml.rels" in files
     rows = [[c.value for c in r] for r in ws.iter_rows(min_row=6)]
     assert len(rows) == p.rows()
     anna = next(r for r in rows if r[2] == "Anna" and r[3] == "Paracetamol" and r[7] != "Primeira")
