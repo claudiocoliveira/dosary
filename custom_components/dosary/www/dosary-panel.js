@@ -347,7 +347,6 @@ const STYLE = `
   .mk.lg { width: 14px; height: 14px; border-radius: 4px; margin-right: 10px; align-self: center; }
   .chip[aria-pressed="true"] .mk { box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.85); }
   .h-row.has-med { border-left: 3px solid var(--med); padding-left: 9px; }
-  .nc-item.has-med { border-left: 3px solid var(--med); }
   .color-field { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin-top: 12px; min-width: 0; }
   .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(32px, 1fr)); gap: 8px; max-width: 460px; }
   .sw { position: relative; aspect-ratio: 1; border: 0; border-radius: 9px; background: var(--sw); cursor: pointer; padding: 0; }
@@ -4277,7 +4276,7 @@ const LayoutMixin = {
     const doseTxt = dose.amount ? ` ${this._doseText(dose.amount, dose.unit)}` : "";
     const sub = r.mode === "interval" ? this.t("reminders.every", { interval: this._fmtDuration(r.interval_h) }) : this._timesText(r);
     const tag = late ? `<span class="late-tag">${esc(this.t("layout.late_for", { when: this._fmtDuration((Date.now() - due) / 3600000) }))}</span>` : "";
-    return `<div class="nc-item${late ? " late" : ""}${this._medColor(r.medication) ? " has-med" : ""}"${this._medStyle(r.medication)}>
+    return `<div class="nc-item${late ? " late" : ""}">
       <div class="what">${this._av(r.person, "avatar lg")}
         <div><p class="m">${this._mk(r.medication)}${esc(r.medication + doseTxt)}</p>${tag}<p class="s">${esc(r.person)} · ${esc(sub)}</p>${this._medInfo(r.medication)?.notes ? `<p class="s card-note">${esc(this._medInfo(r.medication).notes)}</p>` : ""}</div></div>
       <div class="btns">

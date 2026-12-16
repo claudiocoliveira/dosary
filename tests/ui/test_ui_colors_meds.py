@@ -122,3 +122,13 @@ def test_pdf_draws_the_medication_color(open_panel):
     reader = pypdf.PdfReader(io.BytesIO(data))
     content = reader.pages[0].get_contents().get_data().decode("latin-1")
     assert "0.220 0.486 0.698 rg" in content
+
+
+def test_next_card_has_no_color_bar(open_panel):
+    p = open_panel("a", 390, 1000, lang="pt")
+    item = p.q(".nc-item").first
+    assert item.locator(".mk").count() == 1
+    widths = item.evaluate("(n) => [n, ...n.querySelectorAll('*')].map((x) => getComputedStyle(x).borderLeftWidth)")
+    assert set(widths) <= {"0px"} or all(w == "0px" for w in widths[:3])
+    assert item.evaluate("(n) => getComputedStyle(n).borderLeftWidth") == "0px"
+    assert item.locator(".what").evaluate("(n) => getComputedStyle(n).borderLeftWidth") == "0px"
