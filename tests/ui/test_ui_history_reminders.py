@@ -187,6 +187,7 @@ def test_times_can_be_typed_without_a_colon(open_panel):
 def test_times_help(open_panel):
     p = open_panel("a", 390, 844)
     p.tab("reminders")
+    p.click("#newRem")
     assert p.q("#rTimes").get_attribute("inputmode") == "decimal"
     assert not p.visible("#help-times")
     p.click('button.help[data-help="times"]')
@@ -208,7 +209,7 @@ def test_skip_and_restore_next_alert(open_panel):
 def test_reminder_columns_are_aligned(open_panel):
     p = open_panel("classic", 1280, 800)
     p.tab("reminders")
-    tops = p.js("() => [...document.querySelector('dosary-panel').shadowRoot.querySelectorAll('#tab-reminders .split > *')].map((x) => Math.round(x.getBoundingClientRect().top))")
+    tops = p.js("() => [...document.querySelector('dosary-panel').shadowRoot.querySelectorAll('#tab-reminders .split > :not(.new-rem)')].map((x) => Math.round(x.getBoundingClientRect().top))")
     assert len(set(tops)) == 1
 
 

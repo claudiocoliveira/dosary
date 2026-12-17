@@ -205,7 +205,8 @@
     "repeat_month_nth": "am {ord} {weekday}",
     "repeat_each_month": "jedes Monats",
     "preview": "Nächste Erinnerungen: {list}",
-    "preview_none": "Keine Erinnerungen mit diesen Optionen"
+    "preview_none": "Keine Erinnerungen mit diesen Optionen",
+    "create": "Erinnerung Erstellen"
   },
   "settings": {
     "language_title": "Sprache",

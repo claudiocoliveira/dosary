@@ -205,7 +205,8 @@
     "repeat_month_nth": "{ord} {weekday}",
     "repeat_each_month": "de cada mês",
     "preview": "Próximos avisos: {list}",
-    "preview_none": "Sem avisos com estas opções"
+    "preview_none": "Sem avisos com estas opções",
+    "create": "Criar Lembrete"
   },
   "settings": {
     "language_title": "Idioma",

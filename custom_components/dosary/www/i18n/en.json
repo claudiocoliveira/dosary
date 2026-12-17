@@ -205,7 +205,8 @@
     "repeat_month_nth": "{ord} {weekday}",
     "repeat_each_month": "of every month",
     "preview": "Next reminders: {list}",
-    "preview_none": "No reminders with these options"
+    "preview_none": "No reminders with these options",
+    "create": "Create Reminder"
   },
   "settings": {
     "language_title": "Language",

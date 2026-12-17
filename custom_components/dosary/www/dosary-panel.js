@@ -343,6 +343,14 @@ const STYLE = `
   .row-item:last-child { border-bottom: 0; }
   .row-item .grow { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 550; }
   .rem-field { display: grid; gap: 8px; }
+  .new-rem { display: none; }
+  @media (max-width: 759px) {
+    #remPanel:not(.open) { display: none; }
+    #remPanel { scroll-margin-top: 112px; }
+    .new-rem { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; }
+    #remPanel.open ~ .new-rem { display: none; }
+    .new-rem svg { width: 20px; height: 20px; }
+  }
   .mk { display: inline-block; width: 10px; height: 10px; border-radius: 3px; background: var(--mk); margin-right: 7px; vertical-align: 0.05em; flex: none; }
   .mk.lg { width: 14px; height: 14px; border-radius: 4px; margin-right: 10px; align-self: center; }
   .chip[aria-pressed="true"] .mk { box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.85); }
@@ -1377,6 +1385,7 @@ class DosaryPanel extends HTMLElement {
                 </div>
               </div>
             </div>
+            <button class="btn new-rem need-reminders" id="newRem" type="button">${PLUS_SVG}<span>${t("reminders.create")}</span></button>
             <div class="panel">
               <h2>${t("reminders.list")}</h2>
               <div id="reminders"></div>
@@ -1651,7 +1660,8 @@ class DosaryPanel extends HTMLElement {
     });
     this.$("remPanel").addEventListener("change", () => this._renderRemPreview());
     this.$("addReminder").addEventListener("click", () => this._addReminder());
-    this.$("cancelRem").addEventListener("click", () => this._endReminderEdit());
+    this.$("cancelRem").addEventListener("click", () => { const editing = !!this._remEdit; this._clearReminderForm(); if (!editing || this._remOpen) this._openRemForm(false); });
+    this.$("newRem").addEventListener("click", () => this._openRemForm(true));
     this.$("reminders").addEventListener("click", (e) => this._onReminderClick(e));
     this.$("reminders").addEventListener("change", (e) => this._onReminderChange(e));
 
@@ -1733,7 +1743,7 @@ class DosaryPanel extends HTMLElement {
   }
 
   _tab(name, keepScroll) {
-    if (this._tabName === "reminders" && name !== "reminders") this._clearReminderForm();
+    if (this._tabName === "reminders" && name !== "reminders") { this._clearReminderForm(); this._openRemForm(false); }
     this._tabName = name;
     this.shadowRoot.querySelectorAll("nav button").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.tab === name)));
     ["home", "log", "history", "reminders", "settings"].forEach((n) => { this.$(`tab-${n}`).hidden = n !== name; });
@@ -3027,7 +3037,7 @@ class DosaryPanel extends HTMLElement {
     if (editing) next.reminders = next.reminders.map((x) => (x.id === r.id ? r : x));
     else next.reminders.push(r);
     const okKey = editing ? "toast.reminder_updated" : this._settings.notify.length ? "toast.reminder_added" : "toast.reminder_added_no_notify";
-    if (await this._saveSettings(next, okKey)) this._endReminderEdit();
+    if (await this._saveSettings(next, okKey)) { this._endReminderEdit(); this._openRemForm(false); }
   }
 
   _startReminderEdit(id) {
@@ -3054,6 +3064,7 @@ class DosaryPanel extends HTMLElement {
     this.$("addReminder").textContent = this.t("form.save_edit");
     this.$("cancelRem").hidden = false;
     this.$("remPanel").classList.add("editing");
+    this._openRemForm(true, false);
     this._renderReminders();
     this.$("remPanel").scrollIntoView({ behavior: "smooth", block: "start" });
     this.$("rPerson").focus({ preventScroll: true });
@@ -3076,6 +3087,20 @@ class DosaryPanel extends HTMLElement {
     this._toggleMode();
   }
 
+  _openRemForm(open, focus = true) {
+    this._remOpen = open;
+    this.$("remPanel").classList.toggle("open", open);
+    this.$("newRem").setAttribute("aria-expanded", String(open));
+    this.$("cancelRem").hidden = !this._remEdit && !(open && this._remPhone());
+    if (open && focus && this._remPhone()) {
+      this.$("remPanel").scrollIntoView({ behavior: "smooth", block: "start" });
+      this.$("rPerson").focus({ preventScroll: true });
+    }
+    if (!open && this._remPhone() && document.activeElement === this) this.$("newRem").focus({ preventScroll: true });
+  }
+
+  _remPhone() { return this.getBoundingClientRect().width < 760; }
+
   _endReminderEdit() {
     this._remEdit = "";
     this._remUntilShown = "";
@@ -3089,7 +3114,7 @@ class DosaryPanel extends HTMLElement {
     this._fillRepeat({ mode: this.$("rMode").value });
     this.$("remTitle").textContent = this.t("reminders.new");
     this.$("addReminder").textContent = this.t("reminders.add");
-    this.$("cancelRem").hidden = true;
+    this.$("cancelRem").hidden = !(this._remOpen && this._remPhone());
     this.$("remPanel").classList.remove("editing");
     this._renderReminders();
   }

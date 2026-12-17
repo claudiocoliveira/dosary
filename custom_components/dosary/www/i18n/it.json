@@ -205,7 +205,8 @@
     "repeat_month_nth": "{ord} {weekday}",
     "repeat_each_month": "di ogni mese",
     "preview": "Prossimi promemoria: {list}",
-    "preview_none": "Nessun promemoria con queste opzioni"
+    "preview_none": "Nessun promemoria con queste opzioni",
+    "create": "Crea Promemoria"
   },
   "settings": {
     "language_title": "Lingua",

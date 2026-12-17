@@ -205,7 +205,8 @@
     "repeat_month_nth": "{ord} {weekday}",
     "repeat_each_month": "de chaque mois",
     "preview": "Prochains rappels : {list}",
-    "preview_none": "Aucun rappel avec ces options"
+    "preview_none": "Aucun rappel avec ces options",
+    "create": "Créer un Rappel"
   },
   "settings": {
     "language_title": "Langue",

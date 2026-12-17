@@ -34,7 +34,8 @@
 
 | | |
 | --- | --- |
-| 💊 **Log in two taps** | Person, medication, dose and time. The dose is suggested from the last one and the time defaults to now. |
+| 💊 **Log in two taps** | Person, medication, dose and time. The dose comes from the person's dosage or the last one, and the time defaults to now. |
+| 🏷️ **Medications** | A color for each medication across the app and exports, notes, and a dosage per person. |
 | ⏰ **Reminders** | At fixed times every day, every few days, on chosen weekdays or monthly, or every X hours from the last dose (for example an antibiotic every 8 hours for 3 days). |
 | 📱 **Actionable alerts** | Every phone alert has **Taken** and **Not Taken** buttons that log the answer without opening the app. |
 | 🔔 **Alarm mode** | Alerts are heard on silent or vibrate: read aloud on Android, critical alerts on iPhone. |
@@ -56,7 +57,7 @@ Choose one in **Settings › General › Appearance**. The choice is saved on ea
 | 🕒 **Timeline** | Phones. Today as a timeline, newest first, with the doses due now on top, each with **Log Now** and **Skip Alert**. |
 | 👥 **By Person** | Families. A card per person; open someone to log one of their medications in one tap, with Undo. |
 | 🌙 **Step by Step** | Night time. One question at a time in large type, on a dark screen. |
-| 🗓️ **Weekly** | Tablets and computers. The week as a pill organiser, one row per person and medication, with up to three doses per row in each day. |
+| 🗓️ **Weekly** | Tablets and computers. The week as a pill organiser, one row per person and medication, with up to three doses per row in each day, each dot in the color of its medication. |
 | 📋 **Classic** | The original single form. |
 
 **Automatic** (the default) uses Timeline on phones and Weekly on screens 1000 px wide or more. All layouts follow the Home Assistant light or dark theme.
@@ -94,7 +95,13 @@ The page appears in the sidebar as **Dosary**, including in the Home Assistant a
 
 ## ⏰ Reminders and alerts
 
+Reminders are created and edited in the **Reminders** tab. On a phone, the form opens from the **Create Reminder** button, so the existing reminders stay in view.
+
 Choose which devices receive alerts in **Settings › General › Alert Destinations**. Each device is listed with its name in Home Assistant and the account it belongs to; to change a name, rename the device in **Settings › Devices & services** in Home Assistant.
+
+<p align="center">
+  <img src="docs/images/reminders.png" alt="New reminder repeating on Mondays and Thursdays" width="80%">
+</p>
 
 - **At fixed times** (for example 08:00, 20:00): the alert rings at that time and stops 2 hours later. A dose logged up to 2 hours before or after the time counts for it, and the next alert stays at the next fixed time. On a phone keyboard without a colon, type 7.30, 7h30 or 730 for 07:30, and 20 for 20:00.
 - **Repeat**: fixed-time reminders can repeat **every day**, **an interval in days** (every 2, 3 or more days), on **days of the week** (optionally every 2 or more weeks), or **monthly**, on a day of the month (the last day when the month is shorter) or on the first, second, third, fourth or last weekday of the month, optionally every 2 or more months. These count from a start date, and the form shows the next alerts before saving.
@@ -188,7 +195,20 @@ Only administrators add, remove or link people. An account linked to a person ca
 - **Not taken doses**: editing one and saving it with **Save as Taken** records it as taken, with the usual dose filled in.
 - **Export**: choose **Excel (.xlsx)**, **CSV (.csv)** or **PDF**. All include only the filtered entries and the interval between doses. The Excel and PDF files have the Dosary logo, a title, when and from where they were exported, and the filters used; the Excel file has real dates and times, a frozen header and filters on every column. Files are made on the device.
 
-Medications are managed in **Settings › Medications**, with a search box once the list grows. When adding one, you can set its minimum interval and daily maximum straight away, or leave them empty for no limit. Each medication has a **color**, chosen from 30 distinct colors that never repeat and stay clear of the colors used for late or not-taken doses; if you don't choose one, the most different free color is assigned. The color shows as a small square next to the name across the app, as a side bar in the history, on the weekly view dots, as a tinted cell in Excel and as a square in the PDF. When all colors are in use, the color of a medication with no doses in the last 90 days can be reused. Each medication can also have **Notes** (for example "shake first") and a **Dosage** per person (for example 9 drops for one person and 12 for another). The notes show under the medication when logging, on the next-dose card and in the details of each dose; the dosage fills in the dose when logging for that person, and can still be changed before saving. Each one can be renamed; the new name is used everywhere, including past doses and reminders. Renaming to a name already in use merges the two, after confirmation.
+## 💊 Medications
+
+<p align="center">
+  <img src="docs/images/medications.png" alt="Editing a medication with its color, notes and dosage" width="40%">
+</p>
+
+Medications are managed in **Settings › Medications**, with a search box once the list grows. When adding one, the same fields below can be filled in straight away.
+
+- **Limits**: optional minimum interval between doses and daily maximum, with a warning before logging a dose that breaks them. Leave them empty for no limit.
+- **Color**: chosen from 30 distinct colors that never repeat and stay clear of the colors used for late or not-taken doses. If you don't choose one, the most different free color is assigned. The color shows as a small square next to the name across the app, as a side bar in the history, on the weekly view dots, as a tinted cell in Excel and as a square in the PDF. When all colors are in use, the color of a medication with no doses in the last 90 days can be reused.
+- **Notes**: for example "shake first". They show under the medication when logging, on the next-dose card and in the details of each dose.
+- **Dosage**: the usual dose per person, chosen from the configured people (for example 9 drops for one and 12 for another). It fills in the dose when logging for that person, and can still be changed before saving.
+- **Units**: mg, g, mcg, ml, drops, tablets, capsules, sachets, puffs, suppositories, patches, ampoules, sprays and IU, in each language, in the singular for a dose of one.
+- **Rename**: the new name is used everywhere, including past doses and reminders. Renaming to a name already in use merges the two, after confirmation, keeping the notes and dosages.
 
 ## 🌍 Languages
 
