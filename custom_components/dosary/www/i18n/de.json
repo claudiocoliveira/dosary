@@ -310,7 +310,8 @@
     "next_in_past": "Die nächste Erinnerung muss in der Zukunft liegen",
     "end_needs_date": "Wählen Sie auch das Enddatum",
     "choose_weekdays": "Mindestens einen Wochentag auswählen",
-    "bad_repeat": "Wiederholungswerte prüfen"
+    "bad_repeat": "Wiederholungswerte prüfen",
+    "person_name_taken": "Es gibt bereits eine Person namens {name}. Nur ein Administrator kann sie zusammenführen."
   },
   "confirm": {
     "delete_entry": "Einnahme von {medication} für {person} ({when}) löschen?",
@@ -354,7 +355,8 @@
     "no_devices": "Dieses Konto hat keine Telefone, die Benachrichtigungen erhalten. Wählen Sie sie in den Einstellungen.",
     "name_taken": "Ein Medikament mit diesem Namen existiert bereits",
     "forbidden": "Sie haben keine Berechtigung dafür. Fragen Sie einen Dosary-Administrator.",
-    "last_admin": "Es muss mindestens einen Administrator geben. Wählen Sie zuerst einen anderen aus."
+    "last_admin": "Es muss mindestens einen Administrator geben. Wählen Sie zuerst einen anderen aus.",
+    "storage_damaged": "Die Datendateien von Dosary konnten nicht gelesen werden und sind vor Änderungen geschützt. Siehe den Hinweis oben auf der Seite oder in den Home-Assistant-Benachrichtigungen."
   },
   "summary": {
     "pick": "Person und Medikament auswählen",
@@ -544,5 +546,11 @@
     "no_filters": "Alle Einträge",
     "exported": "Aus der Dosary-App exportiert am {when}",
     "footer": "Aus der Dosary-App exportiert"
+  },
+  "storage": {
+    "intro": "Dosary ist schreibgeschützt, damit keine Daten verloren gehen.",
+    "lines": "{file}: {count} Zeile(n) konnten nicht gelesen werden (Zeilen {lines}). Die Originaldatei wurde nach {backup} kopiert.",
+    "unreadable": "{file} konnte nicht gelesen werden. Die Originaldatei wurde nach {backup} kopiert.",
+    "fix": "Korrigiere die Datei im Ordner /config/dosary (oder stelle die Kopie wieder her) und lade die Integration unter Einstellungen › Geräte & Dienste › Dosary › Neu laden neu. Bis dahin wird nichts gespeichert."
   }
 }

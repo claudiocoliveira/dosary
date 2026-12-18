@@ -3,6 +3,7 @@ from __future__ import annotations
 import os
 
 from homeassistant.components import frontend, panel_custom
+from homeassistant.components import persistent_notification
 from homeassistant.core import HomeAssistant
 
 from .alerts import AlertEngine
@@ -26,13 +27,24 @@ class Runtime:
     async def async_setup(self) -> None:
         self.t = Translator(await self.hass.async_add_executor_job(load_languages))
         await self.store.async_load()
-        if self.store.needs_permissions:
+        if self.store.needs_permissions and not self.store.read_only:
             users = await self.async_users()
             await self.store.async_set_permissions(initial([(u.id, u.is_admin) for u in users]))
+        if self.store.read_only:
+            self._notify_problems()
         await self.engine.async_load()
         mtime = await self.hass.async_add_executor_job(os.path.getmtime, os.path.join(WWW, PANEL_JS))
         self._module_url = f"{STATIC_URL}/{PANEL_JS}?v={VERSION}-{int(mtime)}"
         await self.async_update_panel()
+
+    def _notify_problems(self) -> None:
+        lang = self.language()
+        lines = []
+        for p in self.store.problems:
+            key = "storage.lines" if p["kind"] == "lines" else "storage.unreadable"
+            lines.append(self.t(lang, key, file=p["file"], count=p["count"], lines=", ".join(map(str, p["lines"])), backup=p["backup"]))
+        message = "\n\n".join([self.t(lang, "storage.intro"), *lines, self.t(lang, "storage.fix")])
+        persistent_notification.async_create(self.hass, message, "Dosary", "dosary_storage_damaged")
 
     async def async_users(self) -> list:
         return [u for u in await self.hass.auth.async_get_users() if u.is_active and not u.system_generated]

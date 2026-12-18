@@ -93,7 +93,7 @@ async def full_payload(hass: HomeAssistant, rt, user) -> dict:
         key=lambda x: x["name"].casefold(),
     )
     files_version = await hass.async_add_executor_job(read_version)
-    payload = {**rt.store.snapshot(), "version": VERSION, "files_version": files_version, "targets": targets, "profiles": profiles,
+    payload = {**rt.store.snapshot(), "problems": rt.store.problems, "version": VERSION, "files_version": files_version, "targets": targets, "profiles": profiles,
                "me": {"id": user.id if user else "", "perms": sorted(perms), **_my_language(rt, user)}}
     if "admin" in perms:
         active = await rt.async_users()
@@ -115,6 +115,8 @@ class EntriesView(_Base):
         rt = self._runtime()
         if not rt:
             return self._unavailable()
+        if rt.store.read_only:
+            return self._error(rt, "storage_damaged", HTTPStatus.CONFLICT)
         user, perms, denied = await self._allowed(request, rt, "log")
         if denied:
             return denied
@@ -148,6 +150,8 @@ class EntryView(_Base):
         rt = self._runtime()
         if not rt:
             return self._unavailable()
+        if rt.store.read_only:
+            return self._error(rt, "storage_damaged", HTTPStatus.CONFLICT)
         if denied := await self._may_change(request, rt, entry_id):
             return denied
         body = await self._body(request)
@@ -169,6 +173,8 @@ class EntryView(_Base):
         rt = self._runtime()
         if not rt:
             return self._unavailable()
+        if rt.store.read_only:
+            return self._error(rt, "storage_damaged", HTTPStatus.CONFLICT)
         if denied := await self._may_change(request, rt, entry_id):
             return denied
         try:
@@ -186,6 +192,8 @@ class SettingsView(_Base):
         rt = self._runtime()
         if not rt:
             return self._unavailable()
+        if rt.store.read_only:
+            return self._error(rt, "storage_damaged", HTTPStatus.CONFLICT)
         body = await self._body(request)
         if not isinstance(body, dict):
             return self._error(rt, "bad_request", HTTPStatus.BAD_REQUEST)
@@ -206,6 +214,8 @@ class LanguageView(_Base):
         rt = self._runtime()
         if not rt:
             return self._unavailable()
+        if rt.store.read_only:
+            return self._error(rt, "storage_damaged", HTTPStatus.CONFLICT)
         user, _, _ = await self._allowed(request, rt)
         body = await self._body(request)
         if user is None or not isinstance(body, dict) or body.get("language") not in LANGUAGE_CHOICES:
@@ -249,6 +259,8 @@ class SkipView(_Base):
         rt = self._runtime()
         if not rt:
             return self._unavailable()
+        if rt.store.read_only:
+            return self._error(rt, "storage_damaged", HTTPStatus.CONFLICT)
         user, _, denied = await self._allowed(request, rt, "alerts")
         if denied:
             return denied
@@ -281,6 +293,8 @@ class RenameMedicationView(_Base):
         rt = self._runtime()
         if not rt:
             return self._unavailable()
+        if rt.store.read_only:
+            return self._error(rt, "storage_damaged", HTTPStatus.CONFLICT)
         _, _, denied = await self._allowed(request, rt, "meds")
         if denied:
             return denied
@@ -309,6 +323,8 @@ class PersonView(_Base):
         rt = self._runtime()
         if not rt:
             return self._unavailable()
+        if rt.store.read_only:
+            return self._error(rt, "storage_damaged", HTTPStatus.CONFLICT)
         body = await self._body(request)
         if not isinstance(body, dict) or not body.get("name"):
             return self._error(rt, "bad_request", HTTPStatus.BAD_REQUEST)
@@ -316,7 +332,7 @@ class PersonView(_Base):
         if "admin" not in perms:
             infos = rt.store.settings.get("person_info", {})
             linked = next((v.get("user_id") for k, v in infos.items() if same(k, str(body["name"]))), "")
-            if not user or linked != user.id or "user_id" in body:
+            if not user or linked != user.id or "user_id" in body or body.get("merge"):
                 return self._error(rt, "forbidden", HTTPStatus.FORBIDDEN)
         def opt(key):
             return None if key not in body or body[key] is None else str(body[key])
@@ -342,6 +358,8 @@ class PermissionsView(_Base):
         rt = self._runtime()
         if not rt:
             return self._unavailable()
+        if rt.store.read_only:
+            return self._error(rt, "storage_damaged", HTTPStatus.CONFLICT)
         user, _, denied = await self._allowed(request, rt, "admin")
         if denied:
             return denied

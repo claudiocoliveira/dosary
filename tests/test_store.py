@@ -34,20 +34,24 @@ def test_csv_is_semicolon_separated_with_a_header(ha):
     assert lines[1].split(";")[1:6] == ["2026-12-06 10:00", "Anna", "Paracetamol", "500", "mg"]
 
 
-def test_invalid_csv_lines_are_skipped(ha, tmp_path):
+def test_invalid_csv_lines_make_the_store_read_only(ha, tmp_path):
     with open(ha.rt.store.csv_path, "a", encoding="utf-8") as f:
         f.write("x1;not a date;Anna;Paracetamol;;;taken;;Tom\n")
         f.write(";2026-12-06 09:00;Anna;Paracetamol;;;taken;;Tom\n")
+    before = open(ha.rt.store.csv_path, encoding="utf-8").read()
     fresh, again = reload(ha, tmp_path)
+    assert again.read_only and again.problems[0]["lines"] == [2]
     assert len(again.entries) == 1 and again.entries[0]["id"]
+    assert open(again.csv_path, encoding="utf-8").read() == before
     fresh.loop.close()
 
 
-def test_broken_settings_file_falls_back_to_defaults(ha, tmp_path):
+def test_broken_settings_file_is_kept(ha, tmp_path):
     with open(ha.rt.store.settings_path, "w", encoding="utf-8") as f:
         f.write("{ not json")
     fresh, again = reload(ha, tmp_path)
-    assert again.settings["people"] == [] and again.settings["user_languages"] == {}
+    assert again.read_only and again.settings["people"] == []
+    assert open(again.settings_path, encoding="utf-8").read() == "{ not json"
     fresh.loop.close()
 
 

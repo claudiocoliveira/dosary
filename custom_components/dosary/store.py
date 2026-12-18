@@ -3,10 +3,13 @@ from __future__ import annotations
 import asyncio
 import copy
 import csv
+import filecmp
 import json
 import logging
 import os
+import shutil
 import uuid
+from datetime import datetime
 
 from homeassistant.core import HomeAssistant
 
@@ -16,6 +19,23 @@ from .logic import InvalidInput, _name, clean_avatar, clean_entry, clean_setting
 _LOGGER = logging.getLogger(__name__)
 
 FIELDS = ["id", "taken_at", "person", "medication", "dose_amount", "dose_unit", "status", "notes", "logged_by"]
+MAX_LISTED_LINES = 10
+
+
+class StorageDamaged(InvalidInput):
+    def __init__(self) -> None:
+        super().__init__("storage_damaged")
+
+
+def backup(path: str) -> str:
+    """Copy a file that could not be read next to it, once per distinct content."""
+    folder, name = os.path.split(path)
+    for existing in sorted(os.listdir(folder)):
+        if existing.startswith(name + ".") and existing.endswith(".bak") and filecmp.cmp(path, os.path.join(folder, existing), shallow=False):
+            return existing
+    target = f"{name}.{datetime.now().strftime('%Y%m%d-%H%M%S')}.bak"
+    shutil.copy2(path, os.path.join(folder, target))
+    return target
 
 
 class DoseStore:
@@ -27,40 +47,98 @@ class DoseStore:
         self.entries: list[dict] = []
         self.settings: dict = clean_settings({})
         self.lock = asyncio.Lock()
+        self.problems: list[dict] = []
+        self.needs_permissions = False
 
     async def async_load(self) -> None:
         await self.hass.async_add_executor_job(self._load)
 
     def _load(self) -> None:
+        """Read both files without ever writing to them.
+
+        A file that cannot be read in full is copied to a .bak file and left untouched;
+        Dosary then stays read-only until the file is fixed and the integration reloaded.
+        """
         os.makedirs(self.folder, exist_ok=True)
+        self.problems = []
 
         entries: list[dict] = []
         if os.path.exists(self.csv_path):
-            with open(self.csv_path, newline="", encoding="utf-8-sig") as f:
-                for row in csv.DictReader(f, delimiter=";"):
-                    try:
-                        entry = clean_entry(row)
-                    except InvalidInput:
-                        _LOGGER.warning("Skipping invalid line in %s: %s", self.csv_path, row)
-                        continue
-                    entry["id"] = (row.get("id") or "").strip() or uuid.uuid4().hex[:12]
-                    entry["logged_by"] = (row.get("logged_by") or "").strip()
-                    entries.append(entry)
+            bad: list[int] = []
+            try:
+                with open(self.csv_path, newline="", encoding="utf-8-sig") as f:
+                    reader = csv.DictReader(f, delimiter=";")
+                    if reader.fieldnames is not None and not {"taken_at", "person", "medication"} <= set(reader.fieldnames):
+                        raise ValueError("missing columns")
+                    for row in reader:
+                        try:
+                            if None in row:
+                                raise InvalidInput("bad_request")
+                            entry = clean_entry(row)
+                        except InvalidInput:
+                            bad.append(reader.line_num)
+                            continue
+                        entry["id"] = (row.get("id") or "").strip() or uuid.uuid4().hex[:12]
+                        entry["logged_by"] = (row.get("logged_by") or "").strip()
+                        entries.append(entry)
+                if bad:
+                    self._problem(self.csv_path, "lines", bad)
+            except (OSError, UnicodeDecodeError, ValueError, csv.Error) as err:
+                _LOGGER.error("Could not read %s: %s", self.csv_path, err)
+                entries = []
+                self._problem(self.csv_path, "unreadable", [])
         self.entries = entries
 
-        self.needs_permissions = True
         if os.path.exists(self.settings_path):
             try:
                 with open(self.settings_path, encoding="utf-8") as f:
                     raw = json.load(f)
+                if not isinstance(raw, dict):
+                    raise ValueError("not an object")
                 self.settings = clean_settings(raw)
-                self.needs_permissions = not isinstance(raw, dict) or "permissions" not in raw
-            except (OSError, ValueError) as err:
+                self.needs_permissions = "permissions" not in raw
+            except (OSError, UnicodeDecodeError, ValueError) as err:
                 _LOGGER.error("Could not read %s: %s", self.settings_path, err)
+                self.settings = clean_settings({})
+                self._problem(self.settings_path, "unreadable", [])
+        else:
+            self.needs_permissions = True
 
-        self._write_all()
+        if not self.problems:
+            if not os.path.exists(self.csv_path):
+                self._write_entries()
+            if not os.path.exists(self.settings_path):
+                self._write_settings()
+
+    def _problem(self, path: str, kind: str, lines: list[int]) -> None:
+        try:
+            copy_name = backup(path)
+        except OSError as err:
+            _LOGGER.error("Could not back up %s: %s", path, err)
+            copy_name = ""
+        name = os.path.basename(path)
+        if kind == "lines":
+            _LOGGER.error("%d line(s) of %s could not be read (lines %s). Dosary is read-only until the file is fixed; a copy was saved as %s",
+                          len(lines), path, ", ".join(map(str, lines[:MAX_LISTED_LINES])), copy_name)
+        else:
+            _LOGGER.error("%s could not be read. Dosary is read-only until the file is fixed; a copy was saved as %s", path, copy_name)
+        self.problems.append({"file": name, "kind": kind, "lines": lines[:MAX_LISTED_LINES], "count": len(lines), "backup": copy_name})
+
+    @property
+    def read_only(self) -> bool:
+        return bool(self.problems)
+
+    def _check_writable(self) -> None:
+        if self.problems:
+            raise StorageDamaged()
 
     def _write_all(self) -> None:
+        if self.problems:
+            raise StorageDamaged()
+        self._write_entries()
+        self._write_settings()
+
+    def _write_entries(self) -> None:
         tmp = self.csv_path + ".tmp"
         with open(tmp, "w", newline="", encoding="utf-8-sig") as f:
             writer = csv.DictWriter(f, fieldnames=FIELDS, delimiter=";", extrasaction="ignore")
@@ -69,6 +147,7 @@ class DoseStore:
                 writer.writerow(e)
         os.replace(tmp, self.csv_path)
 
+    def _write_settings(self) -> None:
         tmp = self.settings_path + ".tmp"
         with open(tmp, "w", encoding="utf-8") as f:
             json.dump(self.settings, f, ensure_ascii=False, indent=2)
@@ -81,6 +160,7 @@ class DoseStore:
         return {"entries": copy.deepcopy(self.entries), "settings": settings}
 
     async def async_add(self, data, user: str, reminder: tuple[float, float] | None = None) -> dict:
+        self._check_writable()
         entry = clean_entry(data)
         entry["id"] = uuid.uuid4().hex[:12]
         entry["logged_by"] = user
@@ -98,6 +178,7 @@ class DoseStore:
         return entry
 
     async def async_update(self, entry_id: str, data) -> None:
+        self._check_writable()
         clean = clean_entry(data)
         async with self.lock:
             for e in self.entries:
@@ -112,6 +193,7 @@ class DoseStore:
             await self.hass.async_add_executor_job(self._write_all)
 
     async def async_delete(self, entry_id: str) -> None:
+        self._check_writable()
         async with self.lock:
             before = len(self.entries)
             self.entries = [e for e in self.entries if e["id"] != entry_id]
@@ -120,6 +202,7 @@ class DoseStore:
             await self.hass.async_add_executor_job(self._write_all)
 
     async def async_save_settings(self, raw: dict) -> None:
+        self._check_writable()
         clean = clean_settings(raw)
         async with self.lock:
             current = {r["id"]: r.get("skips", {}) for r in self.settings.get("reminders", [])}
@@ -132,6 +215,7 @@ class DoseStore:
             await self.hass.async_add_executor_job(self._write_all)
 
     async def async_set_language(self, user_id: str, choice: str, detected: str) -> None:
+        self._check_writable()
         async with self.lock:
             languages = dict(self.settings.get("user_languages", {}))
             languages[user_id] = {"choice": choice, "detected": detected}
@@ -139,12 +223,14 @@ class DoseStore:
             await self.hass.async_add_executor_job(self._write_all)
 
     async def async_set_permissions(self, perms: dict[str, list[str]]) -> None:
+        self._check_writable()
         async with self.lock:
             self.settings["permissions"] = perms
             self.needs_permissions = False
             await self.hass.async_add_executor_job(self._write_all)
 
     async def async_rename_medication(self, old: str, new: str, merge: bool = False) -> dict:
+        self._check_writable()
         old, new = _name(old), _name(new)
         if not old or not new:
             raise InvalidInput("bad_request")
@@ -197,6 +283,7 @@ class DoseStore:
 
     async def async_update_person(self, name: str, new_name: str | None = None, avatar: str | None = None,
                                   user_id: str | None = None, merge: bool = False) -> dict:
+        self._check_writable()
         old = _name(name)
         new = _name(new_name) if new_name is not None else old
         if not old or not new:
@@ -241,6 +328,7 @@ class DoseStore:
         return {"name": final, "merged": bool(target)}
 
     async def async_set_skip(self, reminder_id: str, user_id: str, when: str | None) -> None:
+        self._check_writable()
         async with self.lock:
             reminder = next((r for r in self.settings["reminders"] if r["id"] == reminder_id), None)
             if reminder is None:

@@ -67,3 +67,23 @@ def test_bad_photo_is_ignored(ha, users, views):
     _add_people(ha, users, views, "Anna")
     _, body = ha.call(views.PersonView, "post", users["Tom"], {"name": "Anna", "avatar": "javascript:alert(1)"})
     assert "Anna" not in body["settings"]["person_info"]
+
+
+def test_linked_account_cannot_merge_its_person(ha, users, views):
+    _add_people(ha, users, views, "Anna", "Mia")
+    ha.call(views.PersonView, "post", users["Tom"], {"name": "Anna", "user_id": "u2"})
+    ha.call(views.EntriesView, "post", users["Tom"], {"person": "Anna", "medication": "Paracetamol", "taken_at": "2026-12-06 10:00"})
+    anna = users["Anna"]
+    assert ha.call(views.PersonView, "post", anna, {"name": "Anna", "new_name": "Mia", "merge": True})[0] == 403
+    assert ha.call(views.PersonView, "post", anna, {"name": "Anna", "new_name": "Mia"})[0] == 409
+    people = ha.rt.store.settings["people"]
+    assert "Anna" in people and "Mia" in people
+    assert ha.rt.store.settings["person_info"]["Anna"]["user_id"] == "u2"
+    assert any(e["person"] == "Anna" for e in ha.rt.store.entries)
+    assert ha.call(views.PersonView, "post", anna, {"name": "Anna", "new_name": "Annie"})[0] == 200
+
+
+def test_admin_can_still_merge(ha, users, views):
+    _add_people(ha, users, views, "Anna", "Mia")
+    status, body = ha.call(views.PersonView, "post", users["Tom"], {"name": "Anna", "new_name": "Mia", "merge": True})
+    assert status == 200 and body["merged"]

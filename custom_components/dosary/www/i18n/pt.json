@@ -310,7 +310,8 @@
     "next_in_past": "O próximo aviso tem de ser no futuro",
     "end_needs_date": "Escolha também a data de fim",
     "choose_weekdays": "Escolha pelo menos um dia da semana",
-    "bad_repeat": "Verifique os valores da repetição"
+    "bad_repeat": "Verifique os valores da repetição",
+    "person_name_taken": "Já existe uma pessoa chamada {name}. Só um administrador pode juntar as duas."
   },
   "confirm": {
     "delete_entry": "Apagar o registo de {medication} de {person} ({when})?",
@@ -354,7 +355,8 @@
     "no_devices": "Esta conta não tem dispositivos a receber os avisos. Escolha-os em Definições.",
     "name_taken": "Já existe um medicamento com esse nome",
     "forbidden": "Não tem permissão para fazer isto. Peça a um administrador do Dosary.",
-    "last_admin": "Tem de existir pelo menos um administrador. Defina outro antes de retirar este."
+    "last_admin": "Tem de existir pelo menos um administrador. Defina outro antes de retirar este.",
+    "storage_damaged": "Os ficheiros de dados do Dosary não puderam ser lidos e estão protegidos contra alterações. Veja o aviso no topo da página ou nas notificações do Home Assistant."
   },
   "summary": {
     "pick": "Selecione a pessoa e o medicamento",
@@ -544,5 +546,11 @@
     "no_filters": "Todos os registos",
     "exported": "Exportado da app Dosary em {when}",
     "footer": "Exportado da app Dosary"
+  },
+  "storage": {
+    "intro": "O Dosary está só de leitura para não perder dados.",
+    "lines": "{file}: {count} linha(s) não puderam ser lidas (linhas {lines}). O ficheiro original foi copiado para {backup}.",
+    "unreadable": "{file} não pôde ser lido. O ficheiro original foi copiado para {backup}.",
+    "fix": "Corrija o ficheiro na pasta /config/dosary (ou reponha a cópia) e recarregue a integração em Definições › Dispositivos e serviços › Dosary › Recarregar. Até lá, nada é gravado."
   }
 }

@@ -310,7 +310,8 @@
     "next_in_past": "Il prossimo avviso deve essere nel futuro",
     "end_needs_date": "Scegli anche la data di fine",
     "choose_weekdays": "Scegli almeno un giorno della settimana",
-    "bad_repeat": "Controlla i valori della ripetizione"
+    "bad_repeat": "Controlla i valori della ripetizione",
+    "person_name_taken": "Esiste già una persona chiamata {name}. Solo un amministratore può unirle."
   },
   "confirm": {
     "delete_entry": "Eliminare l'assunzione di {medication} di {person} ({when})?",
@@ -354,7 +355,8 @@
     "no_devices": "Questo account non ha telefoni che ricevono gli avvisi. Sceglili nelle Impostazioni.",
     "name_taken": "Esiste già un farmaco con questo nome",
     "forbidden": "Non ha il permesso di farlo. Chieda a un amministratore di Dosary.",
-    "last_admin": "Deve esserci almeno un amministratore. Ne scelga un altro prima di rimuovere questo."
+    "last_admin": "Deve esserci almeno un amministratore. Ne scelga un altro prima di rimuovere questo.",
+    "storage_damaged": "I file di dati di Dosary non sono stati letti e sono protetti dalle modifiche. Vedi l'avviso in cima alla pagina o nelle notifiche di Home Assistant."
   },
   "summary": {
     "pick": "Seleziona la persona e il farmaco",
@@ -544,5 +546,11 @@
     "no_filters": "Tutte le voci",
     "exported": "Esportato dall'app Dosary il {when}",
     "footer": "Esportato dall'app Dosary"
+  },
+  "storage": {
+    "intro": "Dosary è in sola lettura per non perdere dati.",
+    "lines": "{file}: {count} riga/e non sono state lette (righe {lines}). Il file originale è stato copiato in {backup}.",
+    "unreadable": "{file} non è stato letto. Il file originale è stato copiato in {backup}.",
+    "fix": "Correggi il file nella cartella /config/dosary (o ripristina la copia) e ricarica l'integrazione in Impostazioni › Dispositivi e servizi › Dosary › Ricarica. Fino ad allora, non viene salvato nulla."
   }
 }

@@ -95,7 +95,8 @@ class Harness:
             self.rt.engine.async_clear_for = nop
             self.rt.engine.async_send = nop
         self.run(self.rt.store.async_load())
-        self.run(self.rt.store.async_set_permissions(initial([(u.id, u.is_admin) for u in USERS])))
+        if not self.rt.store.read_only:
+            self.run(self.rt.store.async_set_permissions(initial([(u.id, u.is_admin) for u in USERS])))
         self.hass.data["dosary"] = self.rt
         persistent_notification.created.clear()
         persistent_notification.dismissed.clear()

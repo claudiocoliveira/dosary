@@ -275,6 +275,12 @@ class AlertEngine:
                 "dose_amount": last["dose_amount"] if last else "",
                 "dose_unit": last["dose_unit"] if last else "",
             }
+        if store.read_only:
+            _LOGGER.error("Dose from notification not saved: Dosary is read-only until its data files are fixed")
+            persistent_notification.async_create(
+                self.hass, self.runtime.t(self.runtime.language(), "errors.storage_damaged"), "Dosary", "dosary_storage_damaged"
+            )
+            return
         await store.async_add(entry, user_name)
         self.hass.bus.async_fire(EVENT_UPDATED, {})
         await self._clear(reminder_tag(reminder_id))

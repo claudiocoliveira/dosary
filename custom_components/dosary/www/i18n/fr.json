@@ -310,7 +310,8 @@
     "next_in_past": "Le prochain rappel doit être dans le futur",
     "end_needs_date": "Choisissez aussi la date de fin",
     "choose_weekdays": "Choisissez au moins un jour de la semaine",
-    "bad_repeat": "Vérifiez les valeurs de répétition"
+    "bad_repeat": "Vérifiez les valeurs de répétition",
+    "person_name_taken": "Une personne appelée {name} existe déjà. Seul un administrateur peut les fusionner."
   },
   "confirm": {
     "delete_entry": "Supprimer la prise de {medication} de {person} ({when}) ?",
@@ -354,7 +355,8 @@
     "no_devices": "Ce compte n'a aucun téléphone qui reçoit les alertes. Choisissez-les dans les Paramètres.",
     "name_taken": "Un médicament porte déjà ce nom",
     "forbidden": "Vous n'avez pas l'autorisation de faire cela. Demandez à un administrateur de Dosary.",
-    "last_admin": "Il doit y avoir au moins un administrateur. Choisissez-en un autre avant de retirer celui-ci."
+    "last_admin": "Il doit y avoir au moins un administrateur. Choisissez-en un autre avant de retirer celui-ci.",
+    "storage_damaged": "Les fichiers de données de Dosary n'ont pas pu être lus et sont protégés contre les modifications. Consultez l'avis en haut de la page ou dans les notifications de Home Assistant."
   },
   "summary": {
     "pick": "Sélectionnez la personne et le médicament",
@@ -544,5 +546,11 @@
     "no_filters": "Toutes les entrées",
     "exported": "Exporté depuis l'app Dosary le {when}",
     "footer": "Exporté depuis l'app Dosary"
+  },
+  "storage": {
+    "intro": "Dosary est en lecture seule pour ne perdre aucune donnée.",
+    "lines": "{file} : {count} ligne(s) n'ont pas pu être lues (lignes {lines}). Le fichier d'origine a été copié dans {backup}.",
+    "unreadable": "{file} n'a pas pu être lu. Le fichier d'origine a été copié dans {backup}.",
+    "fix": "Corrigez le fichier dans le dossier /config/dosary (ou restaurez la copie) et rechargez l'intégration dans Paramètres › Appareils et services › Dosary › Recharger. D'ici là, rien n'est enregistré."
   }
 }

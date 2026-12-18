@@ -177,11 +177,11 @@ There must always be at least one administrator, so the last one cannot be remov
 
 In **Settings › People**, select **Edit** on a person to:
 
-- **Change the name**: it changes everywhere, including past doses and reminders. It saves when you leave the field. Using a name that already exists merges the two, after confirmation.
+- **Change the name**: it changes everywhere, including past doses and reminders. It saves when you leave the field. Using a name that already exists merges the two, after confirmation; only administrators can do this.
 - **Change the photo**: choose an image, then drag and zoom it inside the circle. The photo is stored in Dosary and never changes the one in Home Assistant.
 - **Link a Home Assistant profile**: the person then shows the photo of that Home Assistant user, unless a photo was chosen in Dosary. When you add a person with the same name as a Home Assistant user, Dosary offers to link them.
 
-Only administrators add, remove or link people. An account linked to a person can change that person's name and photo, but not remove it.
+Only administrators add, remove, merge or link people. An account linked to a person can change that person's name and photo, but not remove it or merge it into another person.
 
 ## 📒 History
 
@@ -231,7 +231,9 @@ Settings are split into four sections: **General** (appearance, color, language,
 
 CSV columns: `id`, `taken_at` (`YYYY-MM-DD HH:MM`, local time), `person`, `medication`, `dose_amount`, `dose_unit`, `status` (`taken` or `skipped`), `notes`, `logged_by`.
 
-Both files are included in Home Assistant backups. If you edit the CSV by hand, reload the integration afterwards (**Settings › Devices & services › Dosary › Reload**), otherwise the next change from the page overwrites it.
+Both files are included in Home Assistant backups. If you edit the CSV by hand, keep the `;` separator and the `YYYY-MM-DD HH:MM` dates, and reload the integration afterwards (**Settings › Devices & services › Dosary › Reload**).
+
+Dosary never writes to these files while loading them. If a line of `doses.csv` or the `settings.json` file can't be read (for example after Excel saved the dates in another format or with another separator), the original file is copied next to it as a `.bak` file, left untouched, and Dosary becomes **read-only**: the page and a Home Assistant notification say which file and which lines are affected, and nothing is saved until the file is fixed (or the copy restored) and the integration reloaded.
 
 <details>
 <summary>🔌 <b>HTTP API</b></summary>
@@ -247,7 +249,7 @@ All endpoints require a logged-in Home Assistant user.
 | PUT | `/api/dosary/settings` | Replace the settings |
 | POST / DELETE | `/api/dosary/reminders/{id}/skip` | Skip the next alert for the calling account: `{"at": "YYYY-MM-DD HH:MM"}` (DELETE restores it) |
 | POST | `/api/dosary/medications/rename` | Rename a medication everywhere: `{"from", "to", "merge"}` |
-| POST | `/api/dosary/people/update` | Rename a person, change the photo or linked account: `{"name", "new_name", "avatar", "user_id", "merge"}` |
+| POST | `/api/dosary/people/update` | Rename a person, change the photo or linked account: `{"name", "new_name", "avatar", "user_id", "merge"}` (`user_id` and `merge` are for administrators only) |
 | PUT | `/api/dosary/permissions` | Change permissions (admins only): `{"permissions": {"<user id>": [...]}}` |
 | POST | `/api/dosary/test` | Send a test alert |
 

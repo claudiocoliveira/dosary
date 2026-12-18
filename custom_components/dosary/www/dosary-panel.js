@@ -120,6 +120,7 @@ const STYLE = `
   }
   .chip[aria-pressed="true"] .avatar { box-shadow: 0 0 0 2px var(--primary-ink); }
   .avatar.sm { width: 22px; height: 22px; font-size: 11px; }
+  .storage-banner p { margin: 6px 0 0; font-weight: 400; }
   .update-banner { margin: 0 0 16px; padding: 12px 16px; border-radius: 12px; background: var(--amber-soft); color: var(--amber); font-weight: 600; font-size: 15px; line-height: 1.4; }
   .avatar.xl { width: 72px; height: 72px; font-size: 26px; }
   .pic { background-size: cover !important; background-position: center !important; background-repeat: no-repeat !important; }
@@ -1115,6 +1116,7 @@ class DosaryPanel extends HTMLElement {
     if (data.targets) this._targets = data.targets;
     if (data.profiles) this._profiles = data.profiles;
     if ("me" in data) this._checkVersion(data.version, data.files_version);
+    if ("me" in data) this._checkStorage(data.problems);
     if (data.me) {
       const before = JSON.stringify(this._me && this._me.perms);
       this._me = data.me;
@@ -1188,6 +1190,7 @@ class DosaryPanel extends HTMLElement {
       </div>
       <main>
         <div class="update-banner" id="updateBanner" hidden></div>
+        <div class="update-banner storage-banner" id="storageBanner" role="alert" hidden></div>
         <section id="tab-home" hidden><div id="home"></div></section>
         <section id="tab-log">
           <div class="split">
@@ -3404,6 +3407,19 @@ class DosaryPanel extends HTMLElement {
     this.$("setTitle").textContent = this.t(titles[sub]);
   }
 
+  _checkStorage(problems) {
+    const banner = this.$("storageBanner");
+    if (!banner) return;
+    const list = Array.isArray(problems) ? problems : [];
+    this._readOnly = list.length > 0;
+    banner.hidden = !list.length;
+    this.classList.toggle("read-only", this._readOnly);
+    if (!list.length) { banner.innerHTML = ""; return; }
+    const line = (p) => esc(this.t(p.kind === "lines" ? "storage.lines" : "storage.unreadable",
+      { file: p.file, count: p.count, lines: (p.lines || []).join(", "), backup: p.backup || "" }));
+    banner.innerHTML = `<strong>${esc(this.t("storage.intro"))}</strong>${list.map((p) => `<p>${line(p)}</p>`).join("")}<p>${esc(this.t("storage.fix"))}</p>`;
+  }
+
   _checkVersion(server, files) {
     this._serverVersion = server || URL_VERSION || "";
     if (files !== undefined) this._filesVersion = files || "";
@@ -3515,6 +3531,11 @@ class DosaryPanel extends HTMLElement {
       const value = name.value.trim();
       if (!value || value === old) { name.value = old; return; }
       const target = same(old, value) ? "" : this._settings.people.find((p) => same(p, value));
+      if (target && !this._can("admin")) {
+        name.value = old;
+        this._toast(this.t("toast.person_name_taken", { name: target }));
+        return;
+      }
       if (target && !(await this._confirm(this.t("confirm.merge_person", { old, name: target }), this.t("dialog.merge")))) {
         name.value = old;
         return;
