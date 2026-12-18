@@ -66,7 +66,16 @@ class DataView(_Base):
         rt = self._runtime()
         if not rt:
             return self._unavailable()
-        return self.json(await full_payload(self.hass, rt, request.get("hass_user")))
+        user = request.get("hass_user")
+        if not await rt.async_perms(user):
+            return self.json(no_access_payload(rt, user))
+        return self.json(await full_payload(self.hass, rt, user))
+
+
+def no_access_payload(rt, user) -> dict:
+    """Accounts without any Dosary permission see nobody's medication data."""
+    return {"entries": [], "settings": {}, "problems": [], "version": VERSION, "files_version": VERSION, "targets": {}, "profiles": [],
+            "me": {"id": user.id if user else "", "perms": [], **_my_language(rt, user)}}
 
 
 def _my_language(rt, user) -> dict[str, str]:

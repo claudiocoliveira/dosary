@@ -121,6 +121,9 @@ const STYLE = `
   .chip[aria-pressed="true"] .avatar { box-shadow: 0 0 0 2px var(--primary-ink); }
   .avatar.sm { width: 22px; height: 22px; font-size: 11px; }
   .storage-banner p { margin: 6px 0 0; font-weight: 400; }
+  .no-access { max-width: 440px; margin: 15vh auto 0; padding: 24px; text-align: center; color: var(--ink); }
+  .no-access h1 { font-size: 24px; margin: 16px 0 8px; }
+  .no-access p { color: var(--muted); line-height: 1.5; margin: 0; }
   .update-banner { margin: 0 0 16px; padding: 12px 16px; border-radius: 12px; background: var(--amber-soft); color: var(--amber); font-weight: 600; font-size: 15px; line-height: 1.4; }
   .avatar.xl { width: 72px; height: 72px; font-size: 26px; }
   .pic { background-size: cover !important; background-position: center !important; background-repeat: no-repeat !important; }
@@ -1117,6 +1120,14 @@ class DosaryPanel extends HTMLElement {
     if (data.profiles) this._profiles = data.profiles;
     if ("me" in data) this._checkVersion(data.version, data.files_version);
     if ("me" in data) this._checkStorage(data.problems);
+    if (data.me && Array.isArray(data.me.perms) && !data.me.perms.length) {
+      this._me = data.me;
+      this._data = data;
+      this._lang = this._resolveLanguage();
+      this._buildNoAccess();
+      return;
+    }
+    if (this._noAccess) { this._noAccess = false; this._built = false; this._lang = ""; }
     if (data.me) {
       const before = JSON.stringify(this._me && this._me.perms);
       this._me = data.me;
@@ -1544,6 +1555,17 @@ class DosaryPanel extends HTMLElement {
     const open = bubble.hidden;
     bubble.hidden = !open;
     btn.setAttribute("aria-expanded", String(open));
+  }
+
+  _buildNoAccess() {
+    this._noAccess = true;
+    this._built = false;
+    this.shadowRoot.innerHTML = `<style>${STYLE}</style>
+      <div class="no-access" role="status">
+        <img src="${new URL("./logo.png", import.meta.url)}" alt="" width="64" height="64">
+        <h1>${esc(this.t("access.title"))}</h1>
+        <p>${esc(this.t("access.text"))}</p>
+      </div>`;
   }
 
   _build() {
@@ -2749,7 +2771,8 @@ class DosaryPanel extends HTMLElement {
       const [date, time] = e.taken_at.split(" ");
       rows.push([date, time, e.person, e.medication, e.dose_amount || "", e.dose_amount ? this._unit(e.dose_unit, e.dose_amount) : "", status, gap, e.notes || "", e.logged_by || ""]);
     });
-    const csv = "\ufeff" + rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(";")).join("\r\n");
+    const cell = (c) => { const v = String(c); return /^[=+\-@\t\r]/.test(v) ? `'${v}` : v; };
+    const csv = "\ufeff" + rows.map((r) => r.map((c) => `"${cell(c).replace(/"/g, '""')}"`).join(";")).join("\r\n");
     this._download(new Blob([csv], { type: "text/csv;charset=utf-8" }), "csv");
   }
 

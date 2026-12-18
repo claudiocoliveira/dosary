@@ -552,5 +552,9 @@
     "lines": "{file}: {count} linha(s) não puderam ser lidas (linhas {lines}). O ficheiro original foi copiado para {backup}.",
     "unreadable": "{file} não pôde ser lido. O ficheiro original foi copiado para {backup}.",
     "fix": "Corrija o ficheiro na pasta /config/dosary (ou reponha a cópia) e recarregue a integração em Definições › Dispositivos e serviços › Dosary › Recarregar. Até lá, nada é gravado."
+  },
+  "access": {
+    "title": "Sem acesso ao Dosary",
+    "text": "Esta conta não tem nenhuma permissão no Dosary. Peça a um administrador que as atribua em Definições › Utilizadores."
   }
 }

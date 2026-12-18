@@ -171,7 +171,7 @@ In **Settings › Users**, an administrator chooses what each Home Assistant acc
 | **Reminders** | Create, change and delete reminders |
 | **Own alerts** | Choose which of their own devices receive alerts and skip alerts just for themselves |
 
-There must always be at least one administrator, so the last one cannot be removed. When upgrading, Home Assistant administrators become Dosary administrators and every other account keeps all the other permissions. Accounts added later start with **Log doses** and **Own alerts**. The rules are enforced by the server, not just hidden in the page.
+There must always be at least one administrator, so the last one cannot be removed. When upgrading, Home Assistant administrators become Dosary administrators and every other account keeps all the other permissions. Accounts added later start with **Log doses** and **Own alerts**. The rules are enforced by the server, not just hidden in the page. An account with no permissions at all sees no medication data, only a message asking an administrator for access.
 
 ## 👥 People
 
@@ -260,12 +260,13 @@ All endpoints require a logged-in Home Assistant user.
 Every push runs two sets of automated tests on GitHub:
 
 - **Server** (`tests/`): validation, reminders and alerts, files, permissions, people, the HTTP API and the translations, against a small stand-in for Home Assistant.
+- **Security** (`tests/test_security.py`, `tests/test_storage_safety.py`, `tests/ui/test_ui_security.py`): what each permission allows and refuses on every endpoint, that settings can't be used to grant permissions or link accounts, hostile and malformed requests, oversized text and unsafe photos, ids that try to reach other files, forged notification actions, spreadsheet formulas in names and notes, names and notes that try to run code in the page, damaged or hand-edited data files, concurrent and failed writes.
 - **Page** (`tests/ui/`): every layout and color, logging and undoing doses, safety warnings, history filters, details, deleting, exporting to Excel and PDF, each account's language, reminders, settings, photos, permissions, and that every screen size and language fits, in a real browser against a test page.
 
 To run them locally:
 
 ```bash
-pip install pytest playwright
+pip install pytest playwright pypdf openpyxl
 python -m playwright install chromium
 pytest
 ```

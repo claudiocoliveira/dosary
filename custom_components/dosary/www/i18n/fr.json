@@ -552,5 +552,9 @@
     "lines": "{file} : {count} ligne(s) n'ont pas pu être lues (lignes {lines}). Le fichier d'origine a été copié dans {backup}.",
     "unreadable": "{file} n'a pas pu être lu. Le fichier d'origine a été copié dans {backup}.",
     "fix": "Corrigez le fichier dans le dossier /config/dosary (ou restaurez la copie) et rechargez l'intégration dans Paramètres › Appareils et services › Dosary › Recharger. D'ici là, rien n'est enregistré."
+  },
+  "access": {
+    "title": "Pas d'accès à Dosary",
+    "text": "Ce compte n'a aucune permission dans Dosary. Demandez à un administrateur de les accorder dans Paramètres › Utilisateurs."
   }
 }

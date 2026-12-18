@@ -552,5 +552,9 @@
     "lines": "{file}: {count} Zeile(n) konnten nicht gelesen werden (Zeilen {lines}). Die Originaldatei wurde nach {backup} kopiert.",
     "unreadable": "{file} konnte nicht gelesen werden. Die Originaldatei wurde nach {backup} kopiert.",
     "fix": "Korrigiere die Datei im Ordner /config/dosary (oder stelle die Kopie wieder her) und lade die Integration unter Einstellungen › Geräte & Dienste › Dosary › Neu laden neu. Bis dahin wird nichts gespeichert."
+  },
+  "access": {
+    "title": "Kein Zugriff auf Dosary",
+    "text": "Dieses Konto hat keine Berechtigungen in Dosary. Bitte einen Administrator, sie unter Einstellungen › Benutzer zu erteilen."
   }
 }

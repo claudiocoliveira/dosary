@@ -552,5 +552,9 @@
     "lines": "{file}: {count} line(s) could not be read (lines {lines}). The original file was copied to {backup}.",
     "unreadable": "{file} could not be read. The original file was copied to {backup}.",
     "fix": "Fix the file in the /config/dosary folder (or restore the copy) and reload the integration in Settings › Devices & services › Dosary › Reload. Until then, nothing is saved."
+  },
+  "access": {
+    "title": "No access to Dosary",
+    "text": "This account has no permissions in Dosary. Ask an administrator to grant them in Settings › Users."
   }
 }

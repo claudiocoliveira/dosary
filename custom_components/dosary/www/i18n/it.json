@@ -552,5 +552,9 @@
     "lines": "{file}: {count} riga/e non sono state lette (righe {lines}). Il file originale è stato copiato in {backup}.",
     "unreadable": "{file} non è stato letto. Il file originale è stato copiato in {backup}.",
     "fix": "Correggi il file nella cartella /config/dosary (o ripristina la copia) e ricarica l'integrazione in Impostazioni › Dispositivi e servizi › Dosary › Ricarica. Fino ad allora, non viene salvato nulla."
+  },
+  "access": {
+    "title": "Nessun accesso a Dosary",
+    "text": "Questo account non ha alcun permesso in Dosary. Chiedi a un amministratore di concederli in Impostazioni › Utenti."
   }
 }

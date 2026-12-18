@@ -20,6 +20,19 @@ _LOGGER = logging.getLogger(__name__)
 
 FIELDS = ["id", "taken_at", "person", "medication", "dose_amount", "dose_unit", "status", "notes", "logged_by"]
 MAX_LISTED_LINES = 10
+TEXT_FIELDS = ("person", "medication", "notes", "logged_by")
+FORMULA_START = ("=", "+", "-", "@", "\t", "\r")
+
+
+def to_csv_text(value: str) -> str:
+    """Stop spreadsheets from running text as a formula when the file is opened."""
+    value = str(value or "")
+    return "'" + value if value.startswith(FORMULA_START) else value
+
+
+def from_csv_text(value: str) -> str:
+    value = str(value or "")
+    return value[1:] if value.startswith("'") and value[1:].startswith(FORMULA_START) else value
 
 
 class StorageDamaged(InvalidInput):
@@ -74,6 +87,7 @@ class DoseStore:
                         try:
                             if None in row:
                                 raise InvalidInput("bad_request")
+                            row = {k: from_csv_text(v) if k in TEXT_FIELDS else v for k, v in row.items()}
                             entry = clean_entry(row)
                         except InvalidInput:
                             bad.append(reader.line_num)
@@ -144,7 +158,7 @@ class DoseStore:
             writer = csv.DictWriter(f, fieldnames=FIELDS, delimiter=";", extrasaction="ignore")
             writer.writeheader()
             for e in sorted(self.entries, key=lambda x: x["taken_at"]):
-                writer.writerow(e)
+                writer.writerow({k: to_csv_text(v) if k in TEXT_FIELDS else v for k, v in e.items()})
         os.replace(tmp, self.csv_path)
 
     def _write_settings(self) -> None:

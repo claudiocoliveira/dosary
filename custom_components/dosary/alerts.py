@@ -30,6 +30,7 @@ ACTION_SKIPPED = "DOSARY_SKIPPED"
 ACTION_TEST = "DOSARY_TEST"
 SPEAK_STREAM = "alarm_stream_max"
 NOTIFICATION_ACTION_EVENT = "mobile_app_notification_action"
+ACTION_MAX_AGE_DAYS = 2
 
 
 def reminder_tag(reminder_id: str) -> str:
@@ -232,7 +233,11 @@ class AlertEngine:
         try:
             kind, reminder_id, due_ts = action.split("|")
             due = datetime.fromtimestamp(int(due_ts), dt_util.get_default_time_zone())
-        except ValueError:
+        except (ValueError, OverflowError, OSError):
+            return
+        now = dt_util.now()
+        if not now - timedelta(days=ACTION_MAX_AGE_DAYS) <= due <= now + timedelta(minutes=5):
+            _LOGGER.warning("Ignoring notification action for %s: the time is not a recent alert", reminder_id)
             return
 
         store = self.runtime.store

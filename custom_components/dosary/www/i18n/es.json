@@ -552,5 +552,9 @@
     "lines": "{file}: {count} línea(s) no se pudieron leer (líneas {lines}). El archivo original se copió a {backup}.",
     "unreadable": "{file} no se pudo leer. El archivo original se copió a {backup}.",
     "fix": "Corrija el archivo en la carpeta /config/dosary (o restaure la copia) y recargue la integración en Ajustes › Dispositivos y servicios › Dosary › Recargar. Hasta entonces, no se guarda nada."
+  },
+  "access": {
+    "title": "Sin acceso a Dosary",
+    "text": "Esta cuenta no tiene ningún permiso en Dosary. Pida a un administrador que se los conceda en Ajustes › Usuarios."
   }
 }
