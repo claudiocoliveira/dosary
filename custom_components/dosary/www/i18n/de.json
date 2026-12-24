@@ -155,7 +155,7 @@
     "for": "{medication} für {person}",
     "overdue": "Wartet auf die Erfassung der nächsten Einnahme",
     "until_when": "bis {when}",
-    "skip": "Nächste Erinnerung Überspringen",
+    "skip": "Nächste Überspringen",
     "unskip": "Erinnerung Wiederherstellen",
     "skipped_next": "Erinnerung von {skipped} übersprungen. Nächste: {when}",
     "skipped": "Erinnerung von {skipped} übersprungen",

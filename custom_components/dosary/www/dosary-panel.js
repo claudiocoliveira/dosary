@@ -163,6 +163,13 @@ const STYLE = `
   .when-edit .field { width: auto; flex: 1 1 150px; }
   .link { background: none; border: 0; padding: 6px 2px; min-height: 40px; color: var(--primary); font-weight: 600; font-size: 15px; cursor: pointer; }
   .link.danger { color: var(--danger); }
+  .pill-btn { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; flex: none; border: 1px solid var(--line); background: var(--surface); color: var(--primary);
+    border-radius: 999px; min-height: 36px; padding: 4px 13px 4px 11px; font: inherit; font-size: 14px; font-weight: 600; line-height: 1.2; cursor: pointer; }
+  .pill-btn svg, .ibtn svg { width: 17px; height: 17px; flex: none; }
+  .pill-btn:hover, .ibtn:hover { background: var(--sunk); }
+  .pill-btn.danger, .ibtn.danger { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 35%, transparent); background: color-mix(in srgb, var(--danger) 7%, var(--surface)); }
+  .pill-btn.danger:hover, .ibtn.danger:hover { background: color-mix(in srgb, var(--danger) 14%, var(--surface)); }
+  .ibtn { width: 36px; height: 36px; flex: none; display: inline-grid; place-items: center; padding: 0; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--primary); cursor: pointer; }
 
   .ticket {
     margin-top: 6px; border-radius: var(--radius-md);
@@ -216,14 +223,16 @@ const STYLE = `
   .dose .what strong { font-weight: 600; }
   .dose .what .amount { color: var(--muted); font-weight: 500; }
   .dose .who { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); margin-top: 3px; flex-wrap: wrap; }
-  .dose .actions { display: flex; gap: 14px; }
+  .dose .actions { display: flex; gap: 8px; align-items: center; }
   .dose .note { font-size: 14px; color: var(--ink); margin-top: 4px; overflow-wrap: anywhere; }
   .dose.skipped .what strong { color: var(--muted); font-weight: 500; text-decoration: line-through; text-decoration-thickness: 1px; }
   .dose.skipped .t { color: var(--muted); }
   .tag { display: inline-block; font-size: 12px; font-weight: 650; padding: 2px 8px; border-radius: 999px; background: var(--amber-soft); color: var(--amber); margin-left: 6px; vertical-align: 2px; text-decoration: none; }
-  .compact .dose { grid-template-columns: 58px 1fr; }
-  .compact .dose .actions { grid-column: 2; }
-  .compact .dose .actions .link { padding-top: 2px; }
+  .compact .dose { grid-template-columns: 58px 1fr auto; }
+  @media (max-width: 599px) {
+    .compact .dose { grid-template-columns: 58px 1fr; }
+    .compact .dose .actions { grid-column: 2; margin-top: 4px; }
+  }
   .empty { color: var(--muted); padding: 8px 0; }
   .upcoming { display: grid; grid-template-columns: 58px 1fr; gap: 4px 12px; padding: 10px 0; border-bottom: 1px solid var(--line); align-items: center; }
   .upcoming:last-child { border-bottom: 0; }
@@ -310,13 +319,13 @@ const STYLE = `
   }
   .more { display: block; margin: 14px auto 0; }
 
-  .rem-actions { display: grid; gap: 8px; justify-items: end; }
-  @media (max-width: 600px) {
-    .rem { grid-template-columns: auto 1fr; row-gap: 8px; }
-    .rem-actions { grid-column: 2; display: flex; flex-wrap: wrap; gap: 6px 18px; justify-content: flex-start; }
+  .rem-actions { grid-column: 2; display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-start; }
+  @media (max-width: 420px) {
+    .rem-actions { grid-column: 1 / -1; }
+    .rem-actions .pill-btn { font-size: 13px; padding: 4px 11px 4px 9px; gap: 5px; }
   }
   #remPanel { scroll-margin-top: 72px; }
-  .rem { display: grid; grid-template-columns: auto 1fr auto; gap: 14px; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--line); }
+  .rem { display: grid; grid-template-columns: auto 1fr; gap: 8px 14px; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--line); }
   .rem:last-child { border-bottom: 0; }
   .rem.off .rem-body { opacity: .5; }
   .rem-body strong { font-weight: 600; }
@@ -351,9 +360,9 @@ const STYLE = `
   @media (max-width: 759px) {
     #remPanel:not(.open) { display: none; }
     #remPanel { scroll-margin-top: 112px; }
-    .new-rem { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; }
+    .new-rem { display: block; position: sticky; bottom: calc(80px + env(safe-area-inset-bottom)); z-index: 3; }
+    .new-rem .cta { box-shadow: 0 8px 20px rgba(0,0,0,.18); }
     #remPanel.open ~ .new-rem { display: none; }
-    .new-rem svg { width: 20px; height: 20px; }
   }
   .mk { display: inline-block; width: 10px; height: 10px; border-radius: 3px; background: var(--mk); margin-right: 7px; vertical-align: 0.05em; flex: none; }
   .mk.lg { width: 14px; height: 14px; border-radius: 4px; margin-right: 10px; align-self: center; }
@@ -532,6 +541,11 @@ const CSV_SVG = ICON('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0
 const CHEVRON_SVG = ICON('<path d="m9 6 6 6-6 6"/>');
 const PLUS_SVG = ICON('<path d="M12 5v14M5 12h14"/>');
 const X_SVG = ICON('<path d="M18 6 6 18M6 6l12 12"/>');
+const EDIT_SVG = ICON('<path d="M4 20h4L18.5 9.5a2.83 2.83 0 0 0-4-4L4 16v4M13.5 6.5l4 4"/>');
+const TRASH_SVG = ICON('<path d="M4 7h16M10 11v6M14 11v6M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/>');
+const BELL_OFF_SVG = ICON('<path d="M9.4 5.4A6 6 0 0 1 18 11v3l1.5 3H17M14 17H4.5L6 14v-3a6 6 0 0 1 .6-2.6M10 20a2 2 0 0 0 4 0M3 3l18 18"/>');
+const BELL_SVG = ICON('<path d="M6 11a6 6 0 1 1 12 0v3l1.5 3h-15L6 14zM10 20a2 2 0 0 0 4 0"/>');
+const RESET_SVG = ICON('<path d="M4 4v5h5M4.6 15a8 8 0 1 0 .9-7.2L4 9"/>');
 const NOTE_SVG = ICON('<path d="M5 4h11l3 3v13H5zM8.5 10h7M8.5 13.5h7M8.5 17h4"/>');
 const HELVETICA = [278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584];
 const HELVETICA_BOLD = [278,333,474,556,556,889,722,238,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,333,333,584,584,584,611,975,722,722,722,722,667,611,778,722,278,556,722,611,833,722,778,667,778,722,667,611,722,667,944,667,667,611,333,278,333,584,556,333,556,611,556,611,556,333,611,611,278,278,556,278,889,611,611,611,611,389,556,333,611,556,778,556,556,500,389,280,389,584];
@@ -1399,11 +1413,11 @@ class DosaryPanel extends HTMLElement {
                 </div>
               </div>
             </div>
-            <button class="btn new-rem need-reminders" id="newRem" type="button">${PLUS_SVG}<span>${t("reminders.create")}</span></button>
             <div class="panel">
               <h2>${t("reminders.list")}</h2>
               <div id="reminders"></div>
             </div>
+            <div class="new-rem need-reminders"><button class="cta" id="newRem" type="button">${t("reminders.create")}</button></div>
           </div>
         </section>
 
@@ -2287,8 +2301,8 @@ class DosaryPanel extends HTMLElement {
     const note = e.notes ? `<div class="note">${esc(e.notes)}</div>` : "";
     const by = e.logged_by && !same(e.logged_by, e.person) ? `<span>${esc(this.t("history.logged_by", { name: e.logged_by }))}</span>` : "";
     const actions = withActions && this._canEdit(e) ? `<div class="actions">
-        <button class="link" data-edit="${esc(e.id)}">${esc(this.t("history.edit"))}</button>
-        <button class="link danger" data-del="${esc(e.id)}">${esc(this.t("history.delete"))}</button>
+        <button class="ibtn" data-edit="${esc(e.id)}" aria-label="${esc(this.t("history.edit"))}" data-tip="${esc(this.t("history.edit"))}">${EDIT_SVG}</button>
+        <button class="ibtn danger" data-del="${esc(e.id)}" aria-label="${esc(this.t("history.delete"))}" data-tip="${esc(this.t("history.delete"))}">${TRASH_SVG}</button>
       </div>` : "<div></div>";
     return `<div class="dose${skipped ? " skipped" : ""}">
       <span class="t">${toTimeStr(d)}</span>
@@ -3197,11 +3211,11 @@ class DosaryPanel extends HTMLElement {
         </div>
         <div class="rem-actions">
           ${this._skipActive(r)
-            ? `<button class="link" data-unskip="${esc(r.id)}">${esc(this.t("reminders.unskip"))}</button>`
-            : r.enabled && this._nextDue(r) ? `<button class="link" data-skip="${esc(r.id)}">${esc(this.t("reminders.skip"))}</button>` : ""}
-          ${this._override(r) && this._override(r) > new Date() ? `<button class="link need-reminders" data-resetnext="${esc(r.id)}">${esc(this.t("reminders.reset_next"))}</button>` : ""}
-          <button class="link need-reminders" data-editrem="${esc(r.id)}">${esc(this.t("history.edit"))}</button>
-          <button class="link danger need-reminders" data-rmrem="${esc(r.id)}">${esc(this.t("history.delete"))}</button>
+            ? `<button class="pill-btn" data-unskip="${esc(r.id)}">${BELL_SVG}<span>${esc(this.t("reminders.unskip"))}</span></button>`
+            : r.enabled && this._nextDue(r) ? `<button class="pill-btn" data-skip="${esc(r.id)}">${BELL_OFF_SVG}<span>${esc(this.t("reminders.skip"))}</span></button>` : ""}
+          ${this._override(r) && this._override(r) > new Date() ? `<button class="pill-btn need-reminders" data-resetnext="${esc(r.id)}">${RESET_SVG}<span>${esc(this.t("reminders.reset_next"))}</span></button>` : ""}
+          <button class="pill-btn need-reminders" data-editrem="${esc(r.id)}">${EDIT_SVG}<span>${esc(this.t("history.edit"))}</span></button>
+          <button class="pill-btn danger need-reminders" data-rmrem="${esc(r.id)}">${TRASH_SVG}<span>${esc(this.t("history.delete"))}</span></button>
         </div>
       </div>`;
     }).join("");
@@ -3495,7 +3509,7 @@ class DosaryPanel extends HTMLElement {
       const head = `
         <div class="row-item med-head">${this._av(p)}
           <span class="grow"><span class="med-name">${esc(p)}</span>${profile ? `<span class="sub">${t("people.linked", { name: profile.name })}</span>` : ""}</span>
-          ${editable ? `<button class="link" data-personopen="${esc(p)}" aria-expanded="${open}">${t(open ? "meds.close" : "meds.edit")}</button>` : ""}</div>`;
+          ${editable ? `<button class="pill-btn" data-personopen="${esc(p)}" aria-expanded="${open}">${open ? X_SVG : EDIT_SVG}<span>${t(open ? "meds.close" : "meds.edit")}</span></button>` : ""}</div>`;
       if (!open) return `<div class="med-item">${head}</div>`;
       const options = (this._profiles || []).map((o) => `<option value="${esc(o.id)}" ${o.id === info.user_id ? "selected" : ""}>${esc(o.name)}</option>`).join("");
       return `<div class="med-item open">${head}
@@ -3503,13 +3517,13 @@ class DosaryPanel extends HTMLElement {
           <div class="photo-row">${this._av(p, "avatar xl")}
             <div class="photo-actions">
               <button class="btn quiet" data-photo="${esc(p)}">${t("people.photo_change")}</button>
-              ${info.avatar ? `<button class="link" data-photorm="${esc(p)}">${t("people.photo_remove")}</button>` : ""}
+              ${info.avatar ? `<button class="pill-btn danger" data-photorm="${esc(p)}">${TRASH_SVG}<span>${t("people.photo_remove")}</span></button>` : ""}
             </div></div>
           <label class="name-field">${t("people.name")}
             <input class="field" data-pname="${esc(p)}" value="${esc(p)}" maxlength="60" autocomplete="off"></label>
           ${admin ? `<label class="name-field">${t("people.profile")}
             <select class="field" data-pprofile="${esc(p)}"><option value="">${t("people.profile_none")}</option>${options}</select></label>` : ""}
-          ${admin ? `<div class="med-actions"><button class="link danger" data-rmperson="${esc(p)}">${t("settings.remove")}</button></div>` : ""}
+          ${admin ? `<div class="med-actions"><button class="pill-btn danger" data-rmperson="${esc(p)}">${TRASH_SVG}<span>${t("settings.remove")}</span></button></div>` : ""}
         </div></div>`;
     };
     this.$("peopleSettings").innerHTML = people.length ? people.map(row).join("") : `<div class="empty">${t("settings.people_empty")}</div>`;
@@ -3818,7 +3832,7 @@ class DosaryPanel extends HTMLElement {
       const head = `
         <div class="row-item med-head">
           ${m.color ? `<span class="mk lg" style="--mk:${m.color}" aria-hidden="true"></span>` : ""}<span class="grow"><span class="med-name">${esc(m.name)}</span><span class="sub">${esc(this._medSummary(m))}</span></span>
-          <button class="link need-meds" data-medopen="${esc(m.name)}" aria-expanded="${open}">${t(open ? "meds.close" : "meds.edit")}</button></div>`;
+          <button class="pill-btn need-meds" data-medopen="${esc(m.name)}" aria-expanded="${open}">${open ? X_SVG : EDIT_SVG}<span>${t(open ? "meds.close" : "meds.edit")}</span></button></div>`;
       if (!open) return `<div class="med-item">${head}</div>`;
       return `<div class="med-item open">${head}
         <label class="name-field">${t("people.name")}
@@ -3836,7 +3850,7 @@ class DosaryPanel extends HTMLElement {
           ${this._posologyEditor(m.posology || [], m.name)}
         </div>
         <div class="med-actions">
-          <button class="link danger" data-rmmed="${esc(m.name)}">${t("settings.remove")}</button>
+          <button class="pill-btn danger" data-rmmed="${esc(m.name)}">${TRASH_SVG}<span>${t("settings.remove")}</span></button>
         </div></div>`;
     };
     this.$("medSettings").innerHTML = !all.length ? `<div class="empty">${t("settings.medications_empty")}</div>`
@@ -4091,7 +4105,7 @@ const LAYOUT_STYLE = `
   .ha-line .miss .m, .ha-line li.miss .m { text-decoration: line-through; color: var(--muted); }
   .ha-line li.miss .s { color: var(--amber); font-weight: 600; }
   .ha-line li.plan .m, .ha-line li.plan .t { color: var(--primary); }
-  .ha-line .edit { background: none; border: 0; color: var(--primary); font-weight: 600; font-size: 14px; padding: 2px 0 10px 8px; cursor: pointer; min-height: 32px; }
+  .ha-line .edit { margin: 0 0 8px 8px; }
   .ha-cta { position: sticky; bottom: calc(80px + env(safe-area-inset-bottom)); z-index: 3; }
   .ha-cta .cta { box-shadow: 0 8px 20px rgba(0,0,0,.18); }
   @media (min-width: 760px) { .ha-cta { bottom: 16px; } }
@@ -4411,7 +4425,7 @@ const LayoutMixin = {
       const sub = skipped ? this.t("history.skipped") + (e.notes ? ` · ${e.notes}` : "") : [e.notes, e.logged_by && !same(e.logged_by, e.person) ? this.t("history.logged_by", { name: e.logged_by }) : ""].filter(Boolean).join(" · ");
       return `<li class="${skipped ? "miss" : ""}"><span class="t">${toTimeStr(x.at)}</span><span class="rail"><span class="dot${skipped ? " miss" : ""}"></span><span class="rl"></span></span>
         <div class="body"><p class="m">${esc(e.medication + dose)} · ${esc(e.person)}</p>${sub ? `<p class="s">${esc(sub)}</p>` : ""}</div>
-        ${this._canEdit(e) ? `<button class="edit" data-edit="${esc(e.id)}">${esc(this.t("history.edit"))}</button>` : "<span></span>"}</li>`;
+        ${this._canEdit(e) ? `<button class="ibtn edit" data-edit="${esc(e.id)}" aria-label="${esc(this.t("history.edit"))}" data-tip="${esc(this.t("history.edit"))}">${EDIT_SVG}</button>` : "<span></span>"}</li>`;
     }).join("");
     this.$("homeMain").innerHTML = `
       <div style="display:grid;gap:18px">

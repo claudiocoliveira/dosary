@@ -50,3 +50,16 @@ def test_computer_keeps_the_form_open(open_panel):
     p = open_panel("classic", 1280, 900, lang="pt")
     p.tab("reminders")
     assert p.visible("#remPanel") and not p.visible("#newRem") and not p.visible("#cancelRem")
+
+
+def test_create_button_floats_like_log_dose(open_panel):
+    p = open_panel("a", 390, 844, lang="pt")
+    log = p.q(".ha-cta .cta").bounding_box()
+    p.tab("reminders")
+    btn = p.q("#newRem")
+    assert btn.get_attribute("class") == "cta"
+    assert p.q(".new-rem").evaluate("(n) => getComputedStyle(n).position") == "sticky"
+    box = btn.bounding_box()
+    assert abs(box["y"] - log["y"]) < 2 and abs(box["width"] - log["width"]) < 2 and abs(box["height"] - log["height"]) < 2
+    nav = p.q("nav").last.bounding_box()
+    assert box["y"] + box["height"] <= nav["y"]
