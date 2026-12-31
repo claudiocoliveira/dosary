@@ -356,7 +356,8 @@
     "name_taken": "Un médicament porte déjà ce nom",
     "forbidden": "Vous n'avez pas l'autorisation de faire cela. Demandez à un administrateur de Dosary.",
     "last_admin": "Il doit y avoir au moins un administrateur. Choisissez-en un autre avant de retirer celui-ci.",
-    "storage_damaged": "Les fichiers de données de Dosary n'ont pas pu être lus et sont protégés contre les modifications. Consultez l'avis en haut de la page ou dans les notifications de Home Assistant."
+    "storage_damaged": "Les fichiers de données de Dosary n'ont pas pu être lus et sont protégés contre les modifications. Consultez l'avis en haut de la page ou dans les notifications de Home Assistant.",
+    "reminder_fixed_exists": "Un rappel à heures fixes existe déjà pour ce médicament et cette personne."
   },
   "summary": {
     "pick": "Sélectionnez la personne et le médicament",
@@ -411,7 +412,12 @@
     "replaces": "Ceci remplace le rappel actuel toutes les {interval}{until}.",
     "summary": "Rappels toutes les {interval} jusqu'à {when}.",
     "existing_next": "Le rappel toutes les {interval}{until} est maintenu : le prochain rappel passe à {when}. Inutile d'en créer un autre.",
-    "existing_last": "Le rappel toutes les {interval}{until} est maintenu. C'est la dernière prise de la période."
+    "existing_last": "Le rappel toutes les {interval}{until} est maintenu. C'est la dernière prise de la période.",
+    "change": "Modifier le Rappel",
+    "keep": "Garder le Rappel Actuel",
+    "has_fixed": "Un rappel à heures fixes existe déjà ({when}). Ses alertes continuent ; pour le modifier, utilisez l'onglet Rappels.",
+    "off_interval": "Un rappel toutes les {interval} existe, désactivé. Activer ceci le remplace.",
+    "off_fixed": "Un rappel à heures fixes est désactivé ({when}). Activer ceci en crée un autre, à intervalles réguliers."
   },
   "help": {
     "label": "Aide",

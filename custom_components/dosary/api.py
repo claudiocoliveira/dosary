@@ -135,6 +135,9 @@ class EntriesView(_Base):
             new = clean_entry(body)
             if (reminder and not perms & {"admin", "reminders"}) or self._adds_names_without_permission(rt, perms, new):
                 return self._error(rt, "forbidden", HTTPStatus.FORBIDDEN)
+            if reminder and any(r["mode"] == "times" and r["enabled"] and same(r["person"], new["person"]) and same(r["medication"], new["medication"])
+                                for r in rt.store.settings["reminders"]):
+                return self._error(rt, "reminder_fixed_exists", HTTPStatus.CONFLICT)
             entry = await rt.store.async_add(body, user.name if user and user.name else "", reminder)
         except InvalidInput as err:
             return self._error(rt, err.key, HTTPStatus.BAD_REQUEST)

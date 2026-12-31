@@ -356,7 +356,8 @@
     "name_taken": "Ya existe un medicamento con ese nombre",
     "forbidden": "No tiene permiso para hacer esto. Pídaselo a un administrador de Dosary.",
     "last_admin": "Debe haber al menos un administrador. Elija otro antes de quitar este.",
-    "storage_damaged": "Los archivos de datos de Dosary no se pudieron leer y están protegidos contra cambios. Consulte el aviso en la parte superior de la página o en las notificaciones de Home Assistant."
+    "storage_damaged": "Los archivos de datos de Dosary no se pudieron leer y están protegidos contra cambios. Consulte el aviso en la parte superior de la página o en las notificaciones de Home Assistant.",
+    "reminder_fixed_exists": "Ya existe un recordatorio a horas fijas para este medicamento y esta persona."
   },
   "summary": {
     "pick": "Seleccione la persona y el medicamento",
@@ -411,7 +412,12 @@
     "replaces": "Esto sustituye al recordatorio actual cada {interval}{until}.",
     "summary": "Recordatorios cada {interval} hasta {when}.",
     "existing_next": "El recordatorio cada {interval}{until} se mantiene: el próximo aviso pasa a {when}. No es necesario crear otro.",
-    "existing_last": "El recordatorio cada {interval}{until} se mantiene. Esta es la última toma del periodo."
+    "existing_last": "El recordatorio cada {interval}{until} se mantiene. Esta es la última toma del periodo.",
+    "change": "Cambiar Recordatorio",
+    "keep": "Mantener Recordatorio Actual",
+    "has_fixed": "Ya existe un recordatorio a horas fijas ({when}). Sus avisos continúan; para cambiarlo, use la pestaña Recordatorios.",
+    "off_interval": "Hay un recordatorio cada {interval}, desactivado. Activar esto lo sustituye.",
+    "off_fixed": "Hay un recordatorio a horas fijas desactivado ({when}). Activar esto crea otro, a intervalos regulares."
   },
   "help": {
     "label": "Ayuda",

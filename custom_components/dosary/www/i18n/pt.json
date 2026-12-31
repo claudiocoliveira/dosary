@@ -356,7 +356,8 @@
     "name_taken": "Já existe um medicamento com esse nome",
     "forbidden": "Não tem permissão para fazer isto. Peça a um administrador do Dosary.",
     "last_admin": "Tem de existir pelo menos um administrador. Defina outro antes de retirar este.",
-    "storage_damaged": "Os ficheiros de dados do Dosary não puderam ser lidos e estão protegidos contra alterações. Veja o aviso no topo da página ou nas notificações do Home Assistant."
+    "storage_damaged": "Os ficheiros de dados do Dosary não puderam ser lidos e estão protegidos contra alterações. Veja o aviso no topo da página ou nas notificações do Home Assistant.",
+    "reminder_fixed_exists": "Já existe um lembrete a horas fixas para este medicamento e esta pessoa."
   },
   "summary": {
     "pick": "Selecione a pessoa e o medicamento",
@@ -411,7 +412,12 @@
     "replaces": "Isto substitui o lembrete atual a cada {interval}{until}.",
     "summary": "Lembretes a cada {interval} até {when}.",
     "existing_next": "O lembrete a cada {interval}{until} mantém-se: o próximo aviso passa para {when}. Não é necessário criar outro.",
-    "existing_last": "O lembrete a cada {interval}{until} mantém-se. Esta é a última toma do período."
+    "existing_last": "O lembrete a cada {interval}{until} mantém-se. Esta é a última toma do período.",
+    "change": "Alterar Lembrete",
+    "keep": "Manter Lembrete Atual",
+    "has_fixed": "Já existe um lembrete a horas fixas ({when}). Os avisos desse lembrete continuam; para o mudar, use o separador Lembretes.",
+    "off_interval": "Existe um lembrete a cada {interval}, desligado. Ligar aqui substitui-o.",
+    "off_fixed": "Existe um lembrete a horas fixas desligado ({when}). Ligar aqui cria outro, em intervalos regulares."
   },
   "help": {
     "label": "Ajuda",

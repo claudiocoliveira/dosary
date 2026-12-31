@@ -227,3 +227,21 @@ def test_language_of_an_account(ha, users, views):
     assert ha.rt.language_of("u2") == "fr"
     assert ha.rt.language_of("u1") == "en"
     assert ha.rt.language() == "en"
+
+
+def test_dose_cannot_add_an_interval_reminder_next_to_a_fixed_one(ha, users, views):
+    tom = users["Tom"]
+    s = ha.rt.store.snapshot()["settings"]
+    s["reminders"] = [{"person": "Anna", "medication": "Paracetamol", "mode": "times", "times": ["08:00", "20:00"]}]
+    assert ha.call(views.SettingsView, "put", tom, s)[0] == 200
+    status, _ = ha.call(views.EntriesView, "post", tom, {"person": "Anna", "medication": "Paracetamol", "taken_at": "2026-12-06 10:00",
+                                                          "reminder": {"interval_h": 8, "days": 3}})
+    assert status == 409
+    assert ha.rt.store.entries == [] and len(ha.rt.store.settings["reminders"]) == 1
+    assert ha.call(views.EntriesView, "post", tom, {"person": "Anna", "medication": "Paracetamol", "taken_at": "2026-12-06 10:00"})[0] == 200
+    s = ha.rt.store.snapshot()["settings"]
+    s["reminders"][0]["enabled"] = False
+    ha.call(views.SettingsView, "put", tom, s)
+    status, body = ha.call(views.EntriesView, "post", tom, {"person": "Anna", "medication": "Paracetamol", "taken_at": "2026-12-06 14:00",
+                                                             "reminder": {"interval_h": 8, "days": 3}})
+    assert status == 200 and {r["mode"] for r in body["settings"]["reminders"]} == {"times", "interval"}

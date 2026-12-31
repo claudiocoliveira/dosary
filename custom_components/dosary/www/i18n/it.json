@@ -356,7 +356,8 @@
     "name_taken": "Esiste già un farmaco con questo nome",
     "forbidden": "Non ha il permesso di farlo. Chieda a un amministratore di Dosary.",
     "last_admin": "Deve esserci almeno un amministratore. Ne scelga un altro prima di rimuovere questo.",
-    "storage_damaged": "I file di dati di Dosary non sono stati letti e sono protetti dalle modifiche. Vedi l'avviso in cima alla pagina o nelle notifiche di Home Assistant."
+    "storage_damaged": "I file di dati di Dosary non sono stati letti e sono protetti dalle modifiche. Vedi l'avviso in cima alla pagina o nelle notifiche di Home Assistant.",
+    "reminder_fixed_exists": "Esiste già un promemoria a orari fissi per questo farmaco e questa persona."
   },
   "summary": {
     "pick": "Seleziona la persona e il farmaco",
@@ -411,7 +412,12 @@
     "replaces": "Questo sostituisce il promemoria attuale ogni {interval}{until}.",
     "summary": "Promemoria ogni {interval} fino a {when}.",
     "existing_next": "Il promemoria ogni {interval}{until} resta attivo: il prossimo avviso passa a {when}. Non serve crearne un altro.",
-    "existing_last": "Il promemoria ogni {interval}{until} resta attivo. Questa è l'ultima assunzione del periodo."
+    "existing_last": "Il promemoria ogni {interval}{until} resta attivo. Questa è l'ultima assunzione del periodo.",
+    "change": "Modifica Promemoria",
+    "keep": "Mantieni Promemoria Attuale",
+    "has_fixed": "Esiste già un promemoria a orari fissi ({when}). I suoi avvisi continuano; per modificarlo, usa la scheda Promemoria.",
+    "off_interval": "Esiste un promemoria ogni {interval}, disattivato. Attivare questo lo sostituisce.",
+    "off_fixed": "Esiste un promemoria a orari fissi disattivato ({when}). Attivare questo ne crea un altro, a intervalli regolari."
   },
   "help": {
     "label": "Aiuto",

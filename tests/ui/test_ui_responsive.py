@@ -56,3 +56,10 @@ def test_every_language_fits_a_small_phone(open_panel, lang, layout, font):
 def test_dark_and_light_themes_load(open_panel, dark):
     p = open_panel("a", 390, 844, extra=f"&dark={dark}")
     assert p.el("el.classList.contains('dark')") == (dark == "1")
+
+
+def test_top_bar_adds_no_status_bar_margin_of_its_own(open_panel):
+    # Home Assistant (2025.5+) already keeps panels clear of the phone's status bar.
+    p = open_panel("a", 390, 844)
+    assert p.el("getComputedStyle(el.shadowRoot.querySelector('.bar')).paddingTop") == "0px"
+    assert "safe-area-inset-top" not in p.el("[...el.shadowRoot.querySelectorAll('style')].map((s) => s.textContent).join('')")

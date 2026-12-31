@@ -60,7 +60,6 @@ const STYLE = `
   .bar {
     position: sticky; top: 0; z-index: 3;
     background: var(--paper);
-    padding-top: env(safe-area-inset-top);
     border-bottom: 1px solid var(--line);
   }
   .bar-inner { max-width: 1180px; margin: 0 auto; display: flex; align-items: center; gap: 4px; padding: 6px 12px 0; }
@@ -283,7 +282,8 @@ const STYLE = `
   .h-row[aria-current="true"] { background: var(--primary-soft); }
   .h-row:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
   @media (min-width: 760px) {
-    .h-headrow, .h-row { grid-template-columns: 64px minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 0.9fr) minmax(0, 1.1fr) 20px; grid-template-areas: "t med who gap note chev"; }
+    .h-headrow, .h-row { grid-template-columns: 60px minmax(0, 1.4fr) minmax(0, 1fr) minmax(112px, 0.9fr) minmax(0, 1.6fr) 20px; grid-template-areas: "t med who gap note chev"; }
+    #history .day-head:first-child { margin-top: 16px; }
     .h-row .h-gap { font-size: 15px; color: var(--ink); }
     .h-row .h-gap b { font-weight: 500; }
     .h-row .h-gap .g-long { display: none; }
@@ -305,8 +305,9 @@ const STYLE = `
   .pane-head h2 { margin: 0; }
   .pane-foot { display: grid; gap: 8px; }
   .hist-scrim[hidden] { display: none; }
+  :host(.on-history) main, :host(.on-history) .bar-inner, :host(.on-history) nav { max-width: 1480px; }
   @media (min-width: 1000px) {
-    .hist-layout { grid-template-columns: 250px minmax(0, 1fr) 300px; }
+    .hist-layout { grid-template-columns: 230px minmax(0, 1fr) 290px; }
     .hist-pane { position: sticky; top: 12px; }
     .hist-pane .pane-close, .hist-pane .pane-only, .hist-tools #openFilters, .hist-main .filters.quick { display: none; }
     .hist-scrim { display: none; }
@@ -496,6 +497,8 @@ const STYLE = `
   }
   .bubble::before { content: ""; position: absolute; top: -6px; left: 18px; width: 12px; height: 12px; background: var(--sunk); transform: rotate(45deg); }
   .toggle-row { display: flex; align-items: center; gap: 12px; cursor: pointer; font-size: 16px; font-weight: 550; }
+  #remindChange { margin-top: 10px; }
+  #remindChange[hidden], #remindToggleRow[hidden] { display: none; }
   .remind-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
   .remind-fields label { display: grid; gap: 6px; font-size: 14px; font-weight: 600; color: var(--muted); }
   .remind-fields label, .hist-filters label, .form-grid label, .med-limits label { align-content: end; }
@@ -881,6 +884,7 @@ class DosaryPanel extends HTMLElement {
       remindOn: false,
       remindEvery: "",
       remindDays: "",
+      remindChange: "",
       notes: "",
       status: "taken",
     };
@@ -1255,7 +1259,7 @@ class DosaryPanel extends HTMLElement {
                 <input class="field" id="notes" maxlength="200" placeholder="${t("form.notes_placeholder")}" autocomplete="off">
               </div>
               <div class="step need-reminders" id="remindStep">
-                <div class="with-help">
+                <div class="with-help" id="remindToggleRow">
                   <label class="toggle-row"><span class="switch"><input type="checkbox" id="remindOn"><span></span></span>${t("remind.toggle")}</label>
                   ${this._helpButton("remind")}
                 </div>
@@ -1265,6 +1269,7 @@ class DosaryPanel extends HTMLElement {
                   <label>${t("remind.days")}<input class="field" type="number" id="remindDays" min="1" max="365" step="1" inputmode="numeric" placeholder="${t("form.example", { value: "3" })}"></label>
                 </div>
                 <div class="hint" id="remindHint"></div>
+                <button type="button" class="pill-btn" id="remindChange" hidden></button>
               </div>
               <div class="ticket-dock">
                 <div class="ticket">
@@ -1610,6 +1615,7 @@ class DosaryPanel extends HTMLElement {
     this.$("notes").addEventListener("input", () => { this._form.notes = this.$("notes").value; });
     ["input", "change", "click"].forEach((type) => this.$("formPanel").addEventListener(type, () => setTimeout(() => this._armFormIdle(), 0)));
     root.addEventListener("click", (e) => { const b = e.target.closest("button.help"); if (b) this._toggleHelp(b); });
+    this.$("remindChange").addEventListener("click", () => this._toggleRemindChange());
     this.$("remindOn").addEventListener("change", () => { this._form.remindOn = this.$("remindOn").checked; const ex = this._existingIntervalReminder(); if (this._form.remindOn && ex && !this._form.remindEvery) this._form.remindEvery = String(ex.interval_h); this._renderRemind(); this._renderTicket(); if (this._form.remindOn && !this.$("remindEvery").value) this.$("remindEvery").focus(); });
     this.$("remindEvery").addEventListener("input", () => { this._form.remindEvery = this.$("remindEvery").value.trim(); this._renderTicket(); });
     this.$("remindDays").addEventListener("input", () => { this._form.remindDays = this.$("remindDays").value.trim(); this._renderTicket(); });
@@ -1784,6 +1790,7 @@ class DosaryPanel extends HTMLElement {
   _tab(name, keepScroll) {
     if (this._tabName === "reminders" && name !== "reminders") { this._clearReminderForm(); this._openRemForm(false); }
     this._tabName = name;
+    this.classList.toggle("on-history", name === "history");
     this.shadowRoot.querySelectorAll("nav button").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.tab === name)));
     ["home", "log", "history", "reminders", "settings"].forEach((n) => { this.$(`tab-${n}`).hidden = n !== name; });
     if (name === "settings") {
@@ -1873,6 +1880,44 @@ class DosaryPanel extends HTMLElement {
     return this._settings.reminders.find((r) => r.mode === "interval" && same(r.person, person) && same(r.medication, medication)) || null;
   }
 
+  _remindersFor() {
+    const person = this._person(), medication = this._medication();
+    if (!person || !medication) return [];
+    return this._settings.reminders.filter((r) => same(r.person, person) && same(r.medication, medication));
+  }
+
+  _remindState() {
+    const list = this._remindersFor();
+    const times = list.find((r) => r.mode === "times" && r.enabled);
+    if (times) return { kind: "times", r: times };
+    const interval = list.find((r) => r.mode === "interval" && r.enabled);
+    if (interval) return { kind: "interval", r: interval };
+    const off = list.find((r) => !r.enabled);
+    if (off) return { kind: "off", r: off };
+    return { kind: "none", r: null };
+  }
+
+  _toggleRemindChange() {
+    const f = this._form;
+    const { kind, r } = this._remindState();
+    if (kind !== "interval") return;
+    if (f.remindChange === r.id) {
+      f.remindChange = "";
+      f.remindOn = false;
+      f.remindEvery = "";
+      f.remindDays = "";
+    } else {
+      f.remindChange = r.id;
+      f.remindOn = true;
+      f.remindEvery = String(r.interval_h);
+      const ends = r.ends_at ? parseTakenAt(r.ends_at) : null;
+      f.remindDays = ends && ends > new Date() ? String(Math.max(1, Math.ceil((ends - new Date()) / 86400000))) : "";
+    }
+    this._renderRemind();
+    this._renderTicket();
+    if (f.remindChange) this.$("remindEvery").focus();
+  }
+
   _remindValues() {
     const every = parseFloat(String(this._form.remindEvery).replace(",", "."));
     const days = parseFloat(String(this._form.remindDays).replace(",", "."));
@@ -1881,7 +1926,15 @@ class DosaryPanel extends HTMLElement {
 
   _renderRemind() {
     const f = this._form;
+    const { kind, r } = this._remindState();
+    const changing = kind === "interval" && f.remindChange === r.id;
+    if (!changing && f.remindChange) { f.remindChange = ""; f.remindOn = false; f.remindEvery = ""; f.remindDays = ""; }
+    if (kind === "times" || (kind === "interval" && !changing)) f.remindOn = false;
     this.$("remindStep").hidden = !!f.editing;
+    this.$("remindToggleRow").hidden = kind === "times" || kind === "interval";
+    const change = this.$("remindChange");
+    change.hidden = kind !== "interval" || !!f.editing;
+    change.innerHTML = changing ? `${X_SVG}<span>${esc(this.t("remind.keep"))}</span>` : `${EDIT_SVG}<span>${esc(this.t("remind.change"))}</span>`;
     this.$("remindOn").checked = f.remindOn;
     this.$("remindFields").hidden = !f.remindOn;
     if (this.shadowRoot.activeElement !== this.$("remindEvery")) this.$("remindEvery").value = f.remindEvery;
@@ -1891,9 +1944,17 @@ class DosaryPanel extends HTMLElement {
 
   _renderRemindHint() {
     const f = this._form;
-    const existing = this._existingIntervalReminder();
     const hint = this.$("remindHint");
-    if (!existing || !existing.enabled || f.editing) { hint.textContent = ""; return; }
+    const state = this._remindState();
+    if (f.editing || state.kind === "none") { hint.textContent = ""; return; }
+    if (state.kind === "times") { hint.textContent = this.t("remind.has_fixed", { when: this._timesText(state.r) }); return; }
+    if (state.kind === "off") {
+      hint.textContent = state.r.mode === "interval"
+        ? this.t("remind.off_interval", { interval: this._fmtDuration(state.r.interval_h) })
+        : this.t("remind.off_fixed", { when: this._timesText(state.r) });
+      return;
+    }
+    const existing = state.r;
     const ends = existing.ends_at ? parseTakenAt(existing.ends_at) : null;
     const until = ends ? this.t("remind.until", { when: this._fmtWhen(ends) }) : "";
     const values = { interval: this._fmtDuration(existing.interval_h), until };
@@ -2128,7 +2189,7 @@ class DosaryPanel extends HTMLElement {
     }
     const extra = this.$("ticketExtra");
     const rv = this._remindValues();
-    if (this._form.remindOn && !this._form.editing && person && medication && rv.valid && !isNaN(d)) {
+    if (this._form.remindOn && !this._form.editing && person && medication && rv.valid && !isNaN(d) && this._remindState().kind !== "times") {
       const end = new Date(d.getTime() + rv.days * 86400000);
       extra.textContent = this.t("remind.summary", { interval: this._fmtDuration(rv.every), when: this._fmtWhen(end) });
     } else {
@@ -2212,7 +2273,7 @@ class DosaryPanel extends HTMLElement {
       dose_amount: amount, dose_unit: amount ? this._form.unit : "",
       notes: this._form.notes.trim(), status: "taken",
     };
-    const withReminder = this._form.remindOn && !this._form.editing;
+    const withReminder = this._form.remindOn && !this._form.editing && this._remindState().kind !== "times";
     if (withReminder) body.reminder = { interval_h: rv.every, days: rv.days };
     this._busy = true;
     this.$("save").disabled = true;

@@ -1,3 +1,4 @@
+import pytest
 import io
 import zipfile
 
@@ -179,3 +180,23 @@ def test_details_use_the_exact_interval_while_the_list_rounds(open_panel):
     assert row.locator(".h-gap b").first.text_content() == "3 semanas"
     row.click()
     assert "3 semanas 2 dias 12h30" in p.q("#histDetailBody").text_content()
+
+
+def test_desktop_history_has_room_under_the_header(open_panel):
+    p = open_panel("classic", 1280, 900, lang="pt")
+    p.tab("history")
+    head = p.q("#tab-history .h-headrow").bounding_box()
+    day = p.q("#history .day-head").first.bounding_box()
+    assert day["y"] - (head["y"] + head["height"]) >= 12
+
+
+@pytest.mark.parametrize("width", [1280, 1600])
+def test_desktop_history_columns_are_wide_enough(open_panel, width):
+    p = open_panel("classic", width, 900, lang="pt")
+    p.tab("history")
+    cols = p.el("[...el.shadowRoot.querySelectorAll('#tab-history .h-headrow > *')].map((n) => Math.round(n.getBoundingClientRect().width))")
+    assert cols[3] >= 112 and cols[4] >= 150
+    if width > 1480:
+        assert p.q("#tab-history .hist-main").bounding_box()["width"] >= 850
+    p.tab("log")
+    assert p.el("getComputedStyle(el.shadowRoot.querySelector('main')).maxWidth") == "1180px"

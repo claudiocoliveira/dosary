@@ -356,7 +356,8 @@
     "name_taken": "There is already a medication with that name",
     "forbidden": "You do not have permission to do this. Ask a Dosary administrator.",
     "last_admin": "There must be at least one administrator. Choose another one before removing this one.",
-    "storage_damaged": "Dosary's data files could not be read and are protected from changes. See the notice at the top of the page or in Home Assistant notifications."
+    "storage_damaged": "Dosary's data files could not be read and are protected from changes. See the notice at the top of the page or in Home Assistant notifications.",
+    "reminder_fixed_exists": "There is already a fixed-time reminder for this medication and person."
   },
   "summary": {
     "pick": "Select the person and the medication",
@@ -411,7 +412,12 @@
     "replaces": "This replaces the current reminder every {interval}{until}.",
     "summary": "Reminders every {interval} until {when}.",
     "existing_next": "The reminder every {interval}{until} stays active: the next alert moves to {when}. There is no need to create another one.",
-    "existing_last": "The reminder every {interval}{until} stays active. This is the last dose of the period."
+    "existing_last": "The reminder every {interval}{until} stays active. This is the last dose of the period.",
+    "change": "Change Reminder",
+    "keep": "Keep Current Reminder",
+    "has_fixed": "There is already a fixed-time reminder ({when}). Its alerts carry on; to change it, use the Reminders tab.",
+    "off_interval": "There is a reminder every {interval}, turned off. Turning this on replaces it.",
+    "off_fixed": "There is a fixed-time reminder turned off ({when}). Turning this on creates another one, at regular intervals."
   },
   "help": {
     "label": "Help",

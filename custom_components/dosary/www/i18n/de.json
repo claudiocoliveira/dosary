@@ -356,7 +356,8 @@
     "name_taken": "Ein Medikament mit diesem Namen existiert bereits",
     "forbidden": "Sie haben keine Berechtigung dafür. Fragen Sie einen Dosary-Administrator.",
     "last_admin": "Es muss mindestens einen Administrator geben. Wählen Sie zuerst einen anderen aus.",
-    "storage_damaged": "Die Datendateien von Dosary konnten nicht gelesen werden und sind vor Änderungen geschützt. Siehe den Hinweis oben auf der Seite oder in den Home-Assistant-Benachrichtigungen."
+    "storage_damaged": "Die Datendateien von Dosary konnten nicht gelesen werden und sind vor Änderungen geschützt. Siehe den Hinweis oben auf der Seite oder in den Home-Assistant-Benachrichtigungen.",
+    "reminder_fixed_exists": "Für dieses Medikament und diese Person gibt es bereits eine Erinnerung zu festen Zeiten."
   },
   "summary": {
     "pick": "Person und Medikament auswählen",
@@ -411,7 +412,12 @@
     "replaces": "Dies ersetzt die aktuelle Erinnerung alle {interval}{until}.",
     "summary": "Erinnerungen alle {interval} bis {when}.",
     "existing_next": "Die Erinnerung alle {interval}{until} bleibt bestehen: Die nächste Erinnerung verschiebt sich auf {when}. Eine neue ist nicht nötig.",
-    "existing_last": "Die Erinnerung alle {interval}{until} bleibt bestehen. Dies ist die letzte Einnahme des Zeitraums."
+    "existing_last": "Die Erinnerung alle {interval}{until} bleibt bestehen. Dies ist die letzte Einnahme des Zeitraums.",
+    "change": "Erinnerung Ändern",
+    "keep": "Aktuelle Erinnerung Behalten",
+    "has_fixed": "Es gibt bereits eine Erinnerung zu festen Zeiten ({when}). Ihre Hinweise laufen weiter; zum Ändern den Tab Erinnerungen verwenden.",
+    "off_interval": "Es gibt eine ausgeschaltete Erinnerung alle {interval}. Wird dies eingeschaltet, ersetzt es sie.",
+    "off_fixed": "Es gibt eine ausgeschaltete Erinnerung zu festen Zeiten ({when}). Wird dies eingeschaltet, entsteht eine weitere in regelmäßigen Abständen."
   },
   "help": {
     "label": "Hilfe",
